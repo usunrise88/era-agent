@@ -46,10 +46,14 @@ const bundledReleaseHistory = parseReleaseHistory(
   readFileSync(resolve(__dirname, 'resources/cherry-studio/release-history.json'), 'utf8')
 )
 
+const appBrand = resolveBrandId(process.env.APP_BRAND, process.env.CHERRY_EDITION)
+
 if (typeof bundledReleaseNotes !== 'string' || !bundledReleaseNotes.trim()) {
   throw new Error('electron-builder.yml must define non-empty releaseInfo.releaseNotes')
 }
-validateCurrentReleaseHistory({ releaseNotes: bundledReleaseNotes, version: pkg.version }, bundledReleaseHistory)
+if (appBrand === 'cherry') {
+  validateCurrentReleaseHistory({ releaseNotes: bundledReleaseNotes, version: pkg.version }, bundledReleaseHistory)
+}
 
 const visualizerPlugin = (type: 'renderer' | 'main') => {
   return process.env[`VISUALIZER_${type.toUpperCase()}`] ? [visualizer({ open: true })] : []
@@ -77,7 +81,6 @@ export function resolveRendererEdition(value: string | undefined): AppEdition {
   throw new Error(`Unsupported renderer edition: ${edition}`)
 }
 
-const appBrand = resolveBrandId(process.env.APP_BRAND, process.env.CHERRY_EDITION)
 const rendererEdition = resolveRendererEdition(
   isBrandId(process.env.CHERRY_EDITION?.trim().toLowerCase()) ? 'global' : process.env.CHERRY_EDITION
 )
