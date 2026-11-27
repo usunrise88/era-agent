@@ -65,9 +65,13 @@ export const BrandLoadingSpinner: FC<BrandLoadingSpinnerProps> = ({
       aria-hidden="true"
       data-testid="era-video-spinner"
       data-playback-rate={String(playbackRate)}
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        background: 'radial-gradient(circle at 35% 30%, #283C78 0%, #231450 58%, #1D1444 100%)'
+      }}
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#131830] ring-[1.5px] ring-primary/65 shadow-xs',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-[1.5px] ring-primary/75 shadow-xs',
         className
       )}>
       <video
@@ -81,7 +85,8 @@ export const BrandLoadingSpinner: FC<BrandLoadingSpinnerProps> = ({
         onLoadedMetadata={(event) => syncPlayback(event.currentTarget)}
         onCanPlay={(event) => syncPlayback(event.currentTarget)}
         onPlay={(event) => syncPlayback(event.currentTarget)}
-        className="pointer-events-none h-full w-full scale-105 object-cover brightness-[1.08] contrast-[1.12]"
+        style={{ mixBlendMode: 'screen' }}
+        className="pointer-events-none h-full w-full scale-[1.22] object-cover brightness-[1.22] contrast-[1.15]"
       />
     </span>
   )

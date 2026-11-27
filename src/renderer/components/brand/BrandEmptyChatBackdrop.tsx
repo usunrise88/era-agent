@@ -42,6 +42,14 @@ export const BrandEmptyChatBackdrop: FC<BrandEmptyChatBackdropProps> = ({ classN
       aria-hidden="true"
       data-testid="brand-empty-chat-backdrop"
       className={cn('pointer-events-none absolute inset-0 overflow-hidden select-none', className)}>
+      <div
+        className="absolute inset-0"
+        style={{
+          background: isDark
+            ? 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(40, 60, 120, 0.42) 0%, rgba(35, 20, 80, 0.28) 46%, rgba(13, 17, 36, 0) 80%)'
+            : 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(35, 57, 123, 0.08) 0%, rgba(248, 249, 252, 0.35) 56%, rgba(248, 249, 252, 0) 85%)'
+        }}
+      />
       <video
         ref={videoRef}
         data-testid="brand-empty-chat-video"
@@ -57,24 +65,22 @@ export const BrandEmptyChatBackdrop: FC<BrandEmptyChatBackdropProps> = ({ classN
             void Promise.resolve(event.currentTarget.play()).catch(() => undefined)
           }
         }}
-        className={cn(
-          'h-full w-full object-cover transition-opacity duration-300',
-          isDark ? 'opacity-80 brightness-[0.82] contrast-[1.12]' : 'opacity-90 brightness-[1.02] contrast-[1.08]'
-        )}
-      />
-      <div
-        className="absolute inset-0"
         style={{
-          background: isDark
-            ? 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(19, 24, 48, 0.22) 0%, rgba(13, 17, 36, 0.62) 66%, rgba(13, 17, 36, 0.94) 100%)'
-            : 'radial-gradient(ellipse 64% 56% at 50% 44%, rgba(255, 255, 255, 0.14) 0%, rgba(248, 249, 252, 0.44) 68%, rgba(248, 249, 252, 0.92) 100%)'
+          mixBlendMode: isDark ? 'screen' : 'multiply',
+          filter: isDark
+            ? 'brightness(0.86) contrast(1.16)'
+            : 'brightness(0.46) contrast(1.42) sepia(0.28) hue-rotate(195deg) saturate(1.85)'
         }}
+        className={cn(
+          'relative h-full w-full object-cover transition-opacity duration-300',
+          isDark ? 'opacity-80' : 'opacity-72'
+        )}
       />
       <div
         className="absolute inset-x-0 bottom-0 h-44"
         style={{
           background: isDark
-            ? 'linear-gradient(to top, rgba(13, 17, 36, 0.96) 0%, rgba(13, 17, 36, 0.55) 52%, transparent 100%)'
+            ? 'linear-gradient(to top, rgba(13, 17, 36, 0.96) 0%, rgba(13, 17, 36, 0.48) 52%, transparent 100%)'
             : 'linear-gradient(to top, rgba(248, 249, 252, 0.95) 0%, rgba(248, 249, 252, 0.45) 52%, transparent 100%)'
         }}
       />
