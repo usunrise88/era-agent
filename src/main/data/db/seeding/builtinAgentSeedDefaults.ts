@@ -2,6 +2,7 @@ import { app } from 'electron'
 
 import { parseBuiltinAgentDefaults } from '@data/services/builtinAgentDefaults'
 import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import assistantDefinition from '../../../../../resources/builtin-agents/cherry-assistant/agent.json'
 import supportDefinition from '../../../../../resources/builtin-agents/cherry-support/agent.json'
@@ -32,5 +33,8 @@ export function loadBuiltinAgentSeedDefaults(role: keyof typeof seedDefinitions,
     configuration: unknown
     disabled_tools?: string[]
   } = seedDefinitions[role]
-  return parseBuiltinAgentDefaults(role, { name: name[locale], type, configuration, disabledTools })
+  const brand = getActiveBrand()
+  const resolvedName =
+    brand.id === 'era' ? (role === BUILTIN_AGENT_ROLE.SUPPORT ? 'Era Support' : 'Era Agent') : name[locale]
+  return parseBuiltinAgentDefaults(role, { name: resolvedName, type, configuration, disabledTools })
 }

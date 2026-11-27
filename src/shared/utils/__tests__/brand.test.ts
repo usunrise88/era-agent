@@ -17,6 +17,12 @@ describe('brand config', () => {
     expect(BRAND_PROFILES.era.appId).toBe('ru.era-platform.agent')
     expect(BRAND_PROFILES.era.protocolScheme).toBe('era-agent')
     expect(BRAND_PROFILES.era.primaryColor).toBe('#E6372D')
+    expect(BRAND_PROFILES.era.docsUrl).toBe('https://wiki.era-platform.ru/')
+    expect(BRAND_PROFILES.era.websiteUrl).toBe('https://era-platform.ru/')
+    expect(BRAND_PROFILES.era.enterpriseUrl).toBe('https://era-platform.ru/')
+    expect(BRAND_PROFILES.era.repositoryUrl).toBe('https://github.com/usunrise88/era-agent')
+    expect(BRAND_PROFILES.era.releasesUrl).toBe('https://github.com/usunrise88/era-agent/releases')
+    expect(BRAND_PROFILES.era.issuesUrl).toBe('https://github.com/usunrise88/era-agent/issues')
   })
 
   it('resolves brand from APP_BRAND or CHERRY_EDITION', () => {

@@ -17,6 +17,7 @@ import { DoctorPopup } from '@renderer/components/doctor'
 import { useAccountSubmenu } from '@renderer/hooks/useAccountSubmenu'
 import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
 import { useOpenReleaseNotes } from '@renderer/hooks/useOpenReleaseNotes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('HelpMenu')
 
@@ -45,9 +46,14 @@ export function HelpMenu({
   }
 
   const openDocs = () => {
+    const activeBrand = getActiveBrand()
     const language = i18n.resolvedLanguage ?? i18n.language
     const url =
-      language === 'zh-CN' || language === 'zh-TW' ? 'https://cherryai.com.cn/docs' : 'https://cherryai.com/docs'
+      activeBrand.id === 'cherry'
+        ? language === 'zh-CN' || language === 'zh-TW'
+          ? 'https://cherryai.com.cn/docs'
+          : 'https://cherryai.com/docs'
+        : activeBrand.docsUrl
     openSmartMiniApp({
       appId: 'cherrystudio-guide',
       name: t('help.guide'),

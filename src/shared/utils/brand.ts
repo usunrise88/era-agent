@@ -21,6 +21,8 @@ export interface BrandProfile {
   readonly docsUrl: string
   readonly enterpriseUrl: string
   readonly repositoryUrl: string
+  readonly releasesUrl: string
+  readonly issuesUrl: string
   readonly primaryColor: string
   readonly primaryHoverColor: string
   readonly themeColorPresets: readonly string[]
@@ -44,9 +46,11 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     appId: 'ru.era-platform.agent',
     protocolScheme: 'era-agent',
     websiteUrl: 'https://era-platform.ru/',
-    docsUrl: 'https://era-platform.ru/',
+    docsUrl: 'https://wiki.era-platform.ru/',
     enterpriseUrl: 'https://era-platform.ru/',
-    repositoryUrl: 'https://era-platform.ru/',
+    repositoryUrl: 'https://github.com/usunrise88/era-agent',
+    releasesUrl: 'https://github.com/usunrise88/era-agent/releases',
+    issuesUrl: 'https://github.com/usunrise88/era-agent/issues',
     primaryColor: '#E6372D',
     primaryHoverColor: '#C31919',
     themeColorPresets: ['#E6372D', '#C31919', '#23397B', '#231450', '#0E212C'],
@@ -71,6 +75,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     docsUrl: 'https://cherryai.com/docs',
     enterpriseUrl: 'https://enterprise.cherry-ai.com',
     repositoryUrl: 'https://github.com/CherryHQ/cherry-studio',
+    releasesUrl: 'https://github.com/CherryHQ/cherry-studio/releases',
+    issuesUrl: 'https://github.com/CherryHQ/cherry-studio/issues/new/choose',
     primaryColor: LEGACY_DEFAULT_PRIMARY_COLOR,
     primaryHoverColor: '#009957',
     themeColorPresets: [LEGACY_DEFAULT_PRIMARY_COLOR, '#EF4444', '#F59E0B', '#3B82F6', '#8B5CF6'],

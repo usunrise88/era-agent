@@ -21,9 +21,12 @@ import { ipcApi } from '@renderer/ipc'
 import { openRoute } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { openExternalWebsite } from '@renderer/services/website'
+import { getActiveBrand } from '@shared/utils/brand'
 
-export const FEEDBACK_GITHUB_URL = 'https://github.com/CherryHQ/cherry-studio/issues/new/choose'
-const FEEDBACK_EMAIL = 'support@cherry-ai.com'
+const activeBrand = getActiveBrand()
+
+export const FEEDBACK_GITHUB_URL = activeBrand.issuesUrl
+const FEEDBACK_EMAIL = activeBrand.id === 'era' ? 'support@era-platform.ru' : 'support@cherry-ai.com'
 
 const logger = loggerService.withContext('FeedbackDialog')
 
@@ -98,7 +101,7 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
   const openEmailFeedback = async () => {
     const { version } = await ipcApi.request('app.get_info')
     const platform = window.electron.process.platform
-    const url = `mailto:${FEEDBACK_EMAIL}?subject=Cherry Studio Feedback&body=%0A%0AVersion: ${version} | Platform: ${platform}`
+    const url = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(`${activeBrand.productName} Feedback`)}&body=%0A%0AVersion: ${version} | Platform: ${platform}`
     await openExternalWebsite(url)
   }
 

@@ -32,6 +32,7 @@ import { registerImageModeChooser } from '@renderer/services/imageExportModeChoo
 import { getSidebarDefaultLandingUrl } from '@renderer/utils/sidebar'
 import { WindowFileEditRecovery } from '@renderer/windows/WindowFileEditRecovery'
 import type { Tab } from '@shared/data/cache/cacheValueTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { useAppUpdateHandler } from './hooks/useAppUpdateHandler'
 import { useAutoBackupEvents } from './hooks/useAutoBackupEvents'
@@ -113,7 +114,10 @@ export function MainWindowContent(): React.ReactElement {
     () => ({
       id: 'home',
       type: 'route',
-      url: getSidebarDefaultLandingUrl(sidebarShortcuts, defaultPaintingProvider) || '/app/launchpad',
+      url:
+        getActiveBrand().id === 'era'
+          ? '/app/chat'
+          : getSidebarDefaultLandingUrl(sidebarShortcuts, defaultPaintingProvider) || '/app/launchpad',
       title: '',
       lastAccessTime: Date.now(),
       isDormant: false

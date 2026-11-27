@@ -186,7 +186,7 @@ const AboutSettings: FC = () => {
             <button
               type="button"
               aria-label={t('settings.about.repository')}
-              onClick={() => onOpenWebsite(activeBrand.websiteUrl)}
+              onClick={() => onOpenWebsite(activeBrand.repositoryUrl)}
               className="relative cursor-pointer">
               <span aria-hidden="true">
                 {appUpdateState.downloading && appUpdateState.downloadProgress > 0 && (
@@ -201,12 +201,7 @@ const AboutSettings: FC = () => {
                     />
                   </div>
                 )}
-                <LogoAvatar
-                  logo={brandAssets.appIcon}
-                  size={72}
-                  className="rounded-2xl border border-border bg-white shadow-sm"
-                  alt=""
-                />
+                <LogoAvatar logo={brandAssets.appIcon} size={72} className="rounded-2xl shadow-md" alt="" />
               </span>
             </button>
 
@@ -220,13 +215,7 @@ const AboutSettings: FC = () => {
               <button
                 type="button"
                 aria-label={t('settings.about.releases.title')}
-                onClick={() =>
-                  onOpenWebsite(
-                    activeBrand.id === 'cherry'
-                      ? 'https://github.com/CherryHQ/cherry-studio/releases'
-                      : activeBrand.websiteUrl
-                  )
-                }
+                onClick={() => onOpenWebsite(activeBrand.releasesUrl)}
                 className="mt-1.5">
                 <Badge className="cursor-pointer rounded-md border-primary/20 bg-primary/10 px-1.5 py-0 text-[11px] leading-4 text-primary transition-colors hover:bg-primary/15">
                   v{version}
@@ -326,7 +315,7 @@ const AboutSettings: FC = () => {
           icon={<Rss className="size-4.5" />}
           title={t('settings.about.releases.title')}
           actionLabel={t('settings.about.releases.button')}
-          onAction={showReleases}
+          onAction={() => (activeBrand.id === 'cherry' ? showReleases() : onOpenWebsite(activeBrand.releasesUrl))}
         />
         <Divider className="my-3" />
         <AboutActionRow
