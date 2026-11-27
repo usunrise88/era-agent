@@ -1,0 +1,132 @@
+export const BRAND_IDS = ['era', 'cherry'] as const
+
+export type BrandId = (typeof BRAND_IDS)[number]
+
+/**
+ * Default brand for this fork. Add future brands (e.g. 'incoplax') to BRAND_IDS
+ * and BRAND_PROFILES without changing upstream Cherry Studio modules.
+ */
+export const DEFAULT_BRAND_ID: BrandId = 'era'
+
+/** Legacy upstream default primary color used to detect untouched user preferences. */
+export const LEGACY_DEFAULT_PRIMARY_COLOR = '#00b96b'
+
+export interface BrandProfile {
+  readonly id: BrandId
+  readonly productName: string
+  readonly shortName: string
+  readonly appId: string
+  readonly protocolScheme: string
+  readonly websiteUrl: string
+  readonly docsUrl: string
+  readonly enterpriseUrl: string
+  readonly repositoryUrl: string
+  readonly primaryColor: string
+  readonly primaryHoverColor: string
+  readonly themeColorPresets: readonly string[]
+  readonly windowBackground: {
+    readonly light: string
+    readonly dark: string
+  }
+  readonly titleBarSymbolColor: {
+    readonly light: string
+    readonly dark: string
+  }
+  readonly hasVideoBackdrop: boolean
+  readonly hasVideoSpinner: boolean
+}
+
+export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
+  era: {
+    id: 'era',
+    productName: 'Era Agent',
+    shortName: 'Era',
+    appId: 'ru.era-platform.agent',
+    protocolScheme: 'era-agent',
+    websiteUrl: 'https://era-platform.ru/',
+    docsUrl: 'https://era-platform.ru/',
+    enterpriseUrl: 'https://era-platform.ru/',
+    repositoryUrl: 'https://era-platform.ru/',
+    primaryColor: '#E6372D',
+    primaryHoverColor: '#C31919',
+    themeColorPresets: ['#E6372D', '#C31919', '#23397B', '#231450', '#0E212C'],
+    windowBackground: {
+      light: '#F8F9FC',
+      dark: '#0D1124'
+    },
+    titleBarSymbolColor: {
+      light: '#0E212C',
+      dark: '#F3F4F8'
+    },
+    hasVideoBackdrop: true,
+    hasVideoSpinner: true
+  },
+  cherry: {
+    id: 'cherry',
+    productName: 'Cherry Studio',
+    shortName: 'Cherry',
+    appId: 'com.kangfenmao.CherryStudio',
+    protocolScheme: 'cherrystudio',
+    websiteUrl: 'https://cherryai.com',
+    docsUrl: 'https://cherryai.com/docs',
+    enterpriseUrl: 'https://enterprise.cherry-ai.com',
+    repositoryUrl: 'https://github.com/CherryHQ/cherry-studio',
+    primaryColor: LEGACY_DEFAULT_PRIMARY_COLOR,
+    primaryHoverColor: '#009957',
+    themeColorPresets: [LEGACY_DEFAULT_PRIMARY_COLOR, '#EF4444', '#F59E0B', '#3B82F6', '#8B5CF6'],
+    windowBackground: {
+      light: '#FFFFFF',
+      dark: '#181818'
+    },
+    titleBarSymbolColor: {
+      light: '#191919',
+      dark: '#E8E8E8'
+    },
+    hasVideoBackdrop: false,
+    hasVideoSpinner: false
+  }
+}
+
+export function isBrandId(value: string | undefined): value is BrandId {
+  return value !== undefined && (BRAND_IDS as readonly string[]).includes(value)
+}
+
+export function resolveBrandId(envBrand?: string, envEdition?: string): BrandId {
+  const normalizedBrand = envBrand?.trim().toLowerCase()
+  if (normalizedBrand) {
+    if (isBrandId(normalizedBrand)) return normalizedBrand
+    throw new Error(`Unsupported application brand: ${normalizedBrand}`)
+  }
+
+  const normalizedEdition = envEdition?.trim().toLowerCase()
+  if (isBrandId(normalizedEdition)) {
+    return normalizedEdition
+  }
+
+  return DEFAULT_BRAND_ID
+}
+
+declare const __APP_BRAND__: BrandId | undefined
+
+export function getActiveBrandId(): BrandId {
+  if (typeof __APP_BRAND__ !== 'undefined' && isBrandId(__APP_BRAND__)) {
+    return __APP_BRAND__
+  }
+  return DEFAULT_BRAND_ID
+}
+
+export function getActiveBrand(): BrandProfile {
+  return BRAND_PROFILES[getActiveBrandId()]
+}
+
+export function resolveBrandPrimaryColor(
+  preferenceColor: string | undefined,
+  brand: BrandProfile = getActiveBrand()
+): string {
+  const trimmed = preferenceColor?.trim()
+  if (!trimmed) return brand.primaryColor
+  if (brand.id !== 'cherry' && trimmed.toLowerCase() === LEGACY_DEFAULT_PRIMARY_COLOR) {
+    return brand.primaryColor
+  }
+  return trimmed
+}

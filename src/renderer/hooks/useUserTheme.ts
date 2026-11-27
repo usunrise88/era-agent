@@ -2,11 +2,13 @@ import Color from 'color'
 
 import { usePreference } from '@data/hooks/usePreference'
 import { getForegroundColor } from '@renderer/utils/style'
+import { resolveBrandPrimaryColor } from '@shared/utils/brand'
 
 export default function useUserTheme() {
-  const [colorPrimary, setColorPrimary] = usePreference('ui.theme_user.color_primary')
+  const [rawColorPrimary, setColorPrimary] = usePreference('ui.theme_user.color_primary')
   const [userFontFamily, setUserFontFamily] = usePreference('ui.theme_user.font_family')
   const [userCodeFontFamily, setUserCodeFontFamily] = usePreference('ui.theme_user.code_font_family')
+  const colorPrimary = resolveBrandPrimaryColor(rawColorPrimary)
 
   const setOptionalCssVar = (name: string, value?: string) => {
     if (value?.trim()) {

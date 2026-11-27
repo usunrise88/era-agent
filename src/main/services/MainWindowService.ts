@@ -30,20 +30,24 @@ import { isAllowedHtmlArtifactRequest } from '@main/utils/htmlArtifactRequest'
 import { getWindowsBackgroundMaterial, replaceDevtoolsFont } from '@main/utils/windowUtil'
 import { IpcChannel } from '@shared/IpcChannel'
 import type { MainWindowInitData } from '@shared/types/mainWindow'
+import { getActiveBrand } from '@shared/utils/brand'
 import { normalizeBrowserEntryUrl, normalizeBrowserUrl } from '@shared/utils/browserUrl'
 import { resolveSafeExternalUrl } from '@shared/utils/externalUrlSafety'
 import { HTML_ARTIFACT_PREVIEW_DATA_URL_PREFIX, HTML_ARTIFACT_PREVIEW_PARTITION } from '@shared/utils/htmlArtifact'
 import { getWebviewPartition, getWebviewSecurityProfile, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
 import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH } from '@shared/utils/window'
 
+import eraIconPath from '../../../build/brand/era/icon.png?asset'
 import iconPath from '../../../build/icon.png?asset'
 import { isSafeExternalUrl } from '../utils/externalUrlSafety'
 import { contextMenu } from './ContextMenu'
 
 const logger = loggerService.withContext('MainWindowService')
+const activeBrand = getActiveBrand()
+const resolvedIconPath = activeBrand.id === 'era' ? eraIconPath : iconPath
 
 // Create nativeImage for Linux window icon (required for Wayland)
-const linuxIcon = isLinux ? nativeImage.createFromPath(iconPath) : undefined
+const linuxIcon = isLinux ? nativeImage.createFromPath(resolvedIconPath) : undefined
 // Matches the renderer's main tab bar height (AppShellTabBar `h-11`).
 const MAIN_TITLE_BAR_HEIGHT = 44
 
@@ -269,7 +273,9 @@ export class MainWindowService extends BaseService {
     const windowsBackgroundMaterial = getWindowsBackgroundMaterial()
     let mainWindowBackgroundColor: string | undefined
     if (!isMac && !windowsBackgroundMaterial) {
-      mainWindowBackgroundColor = nativeTheme.shouldUseDarkColors ? '#181818' : '#FFFFFF'
+      mainWindowBackgroundColor = nativeTheme.shouldUseDarkColors
+        ? activeBrand.windowBackground.dark
+        : activeBrand.windowBackground.light
     }
 
     // onWindowCreatedByType fires synchronously during open() on fresh-create,

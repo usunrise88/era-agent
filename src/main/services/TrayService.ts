@@ -12,10 +12,19 @@ import { getNormalizedExecutablePath } from '@main/core/preboot/userDataLocation
 import { t } from '@main/i18n'
 import { getApplicationId } from '@main/utils/appEdition'
 import { isRunningWindowsExecutableSigned } from '@main/utils/windowsExecutableSignature'
+import { getActiveBrand } from '@shared/utils/brand'
 
-import icon from '../../../build/tray_icon.png?asset'
-import iconDark from '../../../build/tray_icon_dark.png?asset'
-import iconLight from '../../../build/tray_icon_light.png?asset'
+import eraIcon from '../../../build/brand/era/tray_icon.png?asset'
+import eraIconDark from '../../../build/brand/era/tray_icon_dark.png?asset'
+import eraIconLight from '../../../build/brand/era/tray_icon_light.png?asset'
+import cherryIcon from '../../../build/tray_icon.png?asset'
+import cherryIconDark from '../../../build/tray_icon_dark.png?asset'
+import cherryIconLight from '../../../build/tray_icon_light.png?asset'
+
+const activeBrand = getActiveBrand()
+const icon = activeBrand.id === 'era' ? eraIcon : cherryIcon
+const iconDark = activeBrand.id === 'era' ? eraIconDark : cherryIconDark
+const iconLight = activeBrand.id === 'era' ? eraIconLight : cherryIconLight
 
 const logger = loggerService.withContext('TrayService')
 
@@ -79,7 +88,7 @@ export class TrayService extends BaseService implements Activatable {
       this.tray.setContextMenu(this.contextMenu)
     }
 
-    this.tray.setToolTip('Cherry Studio')
+    this.tray.setToolTip(activeBrand.productName)
 
     this.tray.on('right-click', () => {
       if (this.contextMenu) {

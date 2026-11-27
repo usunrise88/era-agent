@@ -17,7 +17,8 @@ import {
   Tooltip
 } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
-import AppLogo from '@renderer/assets/images/logo.png'
+import { getBrandAssets } from '@renderer/components/brand/brandAssets'
+import { BrandWordmark } from '@renderer/components/brand/BrandLogo'
 import { DoctorPopup } from '@renderer/components/doctor'
 import FeedbackDialog from '@renderer/components/feedback/FeedbackDialog'
 import LogoAvatar from '@renderer/components/icons/LogoAvatar'
@@ -37,7 +38,11 @@ import { toast } from '@renderer/services/toast'
 import { openExternalWebsite } from '@renderer/services/website'
 import { cn } from '@renderer/utils/style'
 import { UpgradeChannel } from '@shared/data/preference/preferenceTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 import { DOCTOR_OPEN_QUERY_PARAM, type DoctorPanel } from '@shared/utils/doctor'
+
+const activeBrand = getActiveBrand()
+const brandAssets = getBrandAssets(activeBrand.id)
 
 const AboutSettings: FC = () => {
   const [autoCheckUpdate, setAutoCheckUpdate] = usePreference('app.dist.auto_update.enabled')
@@ -92,7 +97,7 @@ const AboutSettings: FC = () => {
   }
 
   const showEnterprise = async () => {
-    onOpenWebsite('https://enterprise.cherry-ai.com')
+    onOpenWebsite(activeBrand.enterpriseUrl)
   }
 
   const currentChannelByVersion =
@@ -163,6 +168,10 @@ const AboutSettings: FC = () => {
   }, [])
 
   const onOpenDocs = () => {
+    if (activeBrand.id !== 'cherry') {
+      void openExternalWebsite(activeBrand.docsUrl)
+      return
+    }
     const isChinese = i18n.language.startsWith('zh')
     void openExternalWebsite(isChinese ? 'https://cherryai.com.cn/docs' : 'https://cherryai.com/docs')
   }
@@ -177,7 +186,7 @@ const AboutSettings: FC = () => {
             <button
               type="button"
               aria-label={t('settings.about.repository')}
-              onClick={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio')}
+              onClick={() => onOpenWebsite(activeBrand.websiteUrl)}
               className="relative cursor-pointer">
               <span aria-hidden="true">
                 {appUpdateState.downloading && appUpdateState.downloadProgress > 0 && (
@@ -188,21 +197,36 @@ const AboutSettings: FC = () => {
                       strokeWidth={4}
                       shape="square"
                       className="stroke-transparent"
-                      progressClassName="stroke-[#67ad5b]"
+                      progressClassName="stroke-primary"
                     />
                   </div>
                 )}
-                <LogoAvatar logo={AppLogo} size={72} className="rounded-full" alt="" />
+                <LogoAvatar
+                  logo={brandAssets.appIcon}
+                  size={72}
+                  className="rounded-2xl border border-border bg-white shadow-sm"
+                  alt=""
+                />
               </span>
             </button>
 
             <div className="flex min-h-18 flex-col items-start justify-center">
-              <div className="mb-1 text-lg font-bold text-foreground">Cherry Studio</div>
+              {activeBrand.id === 'era' ? (
+                <BrandWordmark markHeight={20} className="mb-1 gap-2" />
+              ) : (
+                <div className="mb-1 text-lg font-bold text-foreground">{activeBrand.productName}</div>
+              )}
               <div className="text-muted-foreground text-sm">{t('settings.about.description')}</div>
               <button
                 type="button"
                 aria-label={t('settings.about.releases.title')}
-                onClick={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio/releases')}
+                onClick={() =>
+                  onOpenWebsite(
+                    activeBrand.id === 'cherry'
+                      ? 'https://github.com/CherryHQ/cherry-studio/releases'
+                      : activeBrand.websiteUrl
+                  )
+                }
                 className="mt-1.5">
                 <Badge className="cursor-pointer rounded-md border-primary/20 bg-primary/10 px-1.5 py-0 text-[11px] leading-4 text-primary transition-colors hover:bg-primary/15">
                   v{version}
@@ -310,7 +334,13 @@ const AboutSettings: FC = () => {
           title={t('settings.about.website.title')}
           actionLabel={t('settings.about.website.button')}
           onAction={() =>
-            onOpenWebsite(i18n.language.startsWith('zh') ? 'https://cherryai.com.cn' : 'https://cherryai.com')
+            onOpenWebsite(
+              activeBrand.id === 'cherry'
+                ? i18n.language.startsWith('zh')
+                  ? 'https://cherryai.com.cn'
+                  : 'https://cherryai.com'
+                : activeBrand.websiteUrl
+            )
           }
         />
         <Divider className="my-3" />
@@ -323,7 +353,7 @@ const AboutSettings: FC = () => {
               {t('settings.about.repository.button')}
             </>
           }
-          onAction={() => onOpenWebsite('https://github.com/CherryHQ/cherry-studio')}
+          onAction={() => onOpenWebsite(activeBrand.repositoryUrl)}
         />
         <Divider className="my-3" />
         <AboutActionRow

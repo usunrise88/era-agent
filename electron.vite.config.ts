@@ -20,6 +20,7 @@ import { chunkExportGuardPlugin } from './scripts/checkChunkExports'
 import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 import { APP_EDITIONS, type AppEdition } from './src/shared/types/appEdition'
+import { isBrandId, resolveBrandId } from './src/shared/utils/brand'
 import { parseReleaseHistory, validateCurrentReleaseHistory } from './src/shared/utils/releaseNotes'
 import { getSentryBuildContext } from './src/shared/utils/sentry'
 
@@ -76,7 +77,10 @@ export function resolveRendererEdition(value: string | undefined): AppEdition {
   throw new Error(`Unsupported renderer edition: ${edition}`)
 }
 
-const rendererEdition = resolveRendererEdition(process.env.CHERRY_EDITION)
+const appBrand = resolveBrandId(process.env.APP_BRAND, process.env.CHERRY_EDITION)
+const rendererEdition = resolveRendererEdition(
+  isBrandId(process.env.CHERRY_EDITION?.trim().toLowerCase()) ? 'global' : process.env.CHERRY_EDITION
+)
 const sentryBuildContext = getSentryBuildContext(pkg.name, pkg.version, rendererEdition)
 const { sourceMapUploadEnabled } = resolveSentryBuildSettings(process.env)
 const sentrySourceMap = sourceMapUploadEnabled ? ('hidden' as const) : isDev
@@ -194,6 +198,7 @@ export default defineConfig({
   main: {
     define: {
       __APP_EDITION__: JSON.stringify(rendererEdition),
+      __APP_BRAND__: JSON.stringify(appBrand),
       __CLAUDE_CODE_BINARY_MANIFEST__: JSON.stringify(claudeCodeBinaryManifest(__dirname))
     },
     plugins: [
@@ -287,6 +292,7 @@ export default defineConfig({
   renderer: {
     define: {
       __APP_EDITION__: JSON.stringify(rendererEdition),
+      __APP_BRAND__: JSON.stringify(appBrand),
       __APP_RELEASE_HISTORY__: JSON.stringify(bundledReleaseHistory),
       __APP_RELEASE_NOTES__: JSON.stringify(bundledReleaseNotes),
       __APP_RELEASE_VERSION__: JSON.stringify(pkg.version)

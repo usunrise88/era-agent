@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button, MenuItem, MenuList, Popover, PopoverContent, PopoverTrigger } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
-import AppLogo from '@renderer/assets/images/logo.png'
+import { getBrandAssets } from '@renderer/components/brand/brandAssets'
 import { DoctorPopup } from '@renderer/components/doctor'
 import { useAccountSubmenu } from '@renderer/hooks/useAccountSubmenu'
 import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
@@ -52,7 +52,7 @@ export function HelpMenu({
       appId: 'cherrystudio-guide',
       name: t('help.guide'),
       url,
-      logo: AppLogo
+      logo: getBrandAssets().appIcon
     })
   }
 

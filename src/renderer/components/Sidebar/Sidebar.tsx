@@ -3,10 +3,14 @@ import { ChevronDown, Search } from 'lucide-react'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button, Separator, Tooltip } from '@cherrystudio/ui'
+import { getBrandAssets } from '@renderer/components/brand/brandAssets'
 import { useLeadingWindowControlsOverlay } from '@renderer/hooks/useLeadingWindowControlsOverlay'
 import useMacTransparentWindow from '@renderer/hooks/useMacTransparentWindow'
+import { useTheme } from '@renderer/hooks/useTheme'
 import { isMac } from '@renderer/utils/platform'
 import { cn } from '@renderer/utils/style'
+import { ThemeMode } from '@shared/data/preference/preferenceTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { getSidebarDisplayWidth, getSidebarLayout } from './constants'
 import { UserAvatar } from './primitives'
@@ -59,6 +63,9 @@ export function Sidebar({
 }: SidebarProps) {
   const isMacTransparentWindow = useMacTransparentWindow()
   const hasLeadingWindowControls = useLeadingWindowControlsOverlay()
+  const { theme } = useTheme()
+  const activeBrand = getActiveBrand()
+  const brandAssets = getBrandAssets(activeBrand.id)
   const { sidebarRef, startResizing } = useSidebarResize(width, setWidth, onResizePreview)
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
@@ -171,23 +178,49 @@ export function Sidebar({
       )}
     </Button>
   ) : null
-  const header =
-    !showUserInFooter && user && userButton ? (
+  const brandBadge =
+    activeBrand.id === 'era' ? (
       <div
+        data-testid="sidebar-brand-header"
         className={cn(
-          'relative flex shrink-0',
-          showHeaderDivider && 'mb-2',
-          contentLayout === 'icon' ? 'h-11 items-center' : 'h-12 items-center',
-          contentLayout === 'full' ? 'px-2' : 'justify-center'
+          'flex shrink-0 items-center select-none',
+          contentLayout === 'full' ? 'gap-2 px-3 pt-2.5 pb-1.5' : 'justify-center pt-2.5 pb-1'
         )}>
-        <Tooltip content={user.name} placement="right" delay={400} fullWidthTrigger={contentLayout === 'full'}>
-          {renderUserTrigger?.(userButton) ?? userButton}
-        </Tooltip>
-        {showHeaderDivider && (
-          <Separator className="absolute top-full left-1/2 -translate-x-1/2 data-[orientation=horizontal]:w-4" />
+        <img
+          src={theme === ThemeMode.dark ? brandAssets.markDarkSurface : brandAssets.markLightSurface}
+          alt={activeBrand.productName}
+          className={cn('w-auto object-contain', contentLayout === 'full' ? 'h-4' : 'h-3.5')}
+        />
+        {contentLayout === 'full' && (
+          <span className="truncate text-[13px] font-bold tracking-tight text-sidebar-foreground">
+            Era <span className="text-primary">Agent</span>
+          </span>
         )}
       </div>
     ) : null
+
+  const header =
+    !showUserInFooter && user && userButton ? (
+      <>
+        {brandBadge}
+        <div
+          className={cn(
+            'relative flex shrink-0',
+            showHeaderDivider && 'mb-2',
+            contentLayout === 'icon' ? 'h-11 items-center' : 'h-12 items-center',
+            contentLayout === 'full' ? 'px-2' : 'justify-center'
+          )}>
+          <Tooltip content={user.name} placement="right" delay={400} fullWidthTrigger={contentLayout === 'full'}>
+            {renderUserTrigger?.(userButton) ?? userButton}
+          </Tooltip>
+          {showHeaderDivider && (
+            <Separator className="absolute top-full left-1/2 -translate-x-1/2 data-[orientation=horizontal]:w-4" />
+          )}
+        </div>
+      </>
+    ) : (
+      brandBadge
+    )
 
   // --- Floating sidebar ---
   if (isFloating) {

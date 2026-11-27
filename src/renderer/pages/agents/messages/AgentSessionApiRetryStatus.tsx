@@ -1,7 +1,7 @@
 import { memo, type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BeatLoader } from 'react-spinners'
 
+import { BrandLoadingSpinner } from '@renderer/components/brand/BrandLoadingSpinner'
 import { useAgentSessionApiRetry } from '@renderer/hooks/agent/useAgentSessionApiRetry'
 import type { AgentSessionApiRetryState } from '@shared/ai/agentSessionApiRetry'
 
@@ -48,8 +48,8 @@ const AgentSessionApiRetryStatus = ({ sessionId, fallback = null }: { sessionId:
       title={tooltip}
       data-testid="agent-session-api-retry"
       className="flex min-h-7 flex-row items-center gap-1.5 py-0.5 text-[13px] leading-5 text-foreground-tertiary select-none">
+      <BrandLoadingSpinner size={20} />
       <span>{label}</span>
-      <BeatLoader color="currentColor" size={4} speedMultiplier={0.8} />
     </div>
   )
 }

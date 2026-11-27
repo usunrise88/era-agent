@@ -1,10 +1,20 @@
 import { type BrowserWindow, nativeTheme, type TitleBarOverlay } from 'electron'
 
-// Glyphs use the `--cs-foreground` light/dark tokens (sRGB). The overlay color stays fully
+import { getActiveBrand } from '@shared/utils/brand'
+
+const activeBrand = getActiveBrand()
+
+// Glyphs use the foreground light/dark tokens (sRGB). The overlay color stays fully
 // transparent so the app's top bar shows through, but Electron reads its RGB (alpha forced
 // opaque) as the inverted glyph color on hover for styles like Breeze — so it must contrast.
-const LIGHT_THEME_COLORS = { symbolColor: '#191919', color: 'rgba(255, 255, 255, 0)' }
-const DARK_THEME_COLORS = { symbolColor: '#e8e8e8', color: 'rgba(25, 25, 25, 0)' }
+const LIGHT_THEME_COLORS = {
+  symbolColor: activeBrand.titleBarSymbolColor.light,
+  color: 'rgba(255, 255, 255, 0)'
+}
+const DARK_THEME_COLORS = {
+  symbolColor: activeBrand.titleBarSymbolColor.dark,
+  color: 'rgba(13, 17, 36, 0)'
+}
 
 function getThemeColors(): Pick<TitleBarOverlay, 'color' | 'symbolColor'> {
   return nativeTheme.shouldUseDarkColors ? DARK_THEME_COLORS : LIGHT_THEME_COLORS

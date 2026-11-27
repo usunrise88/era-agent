@@ -1,6 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { BeatLoader } from 'react-spinners'
+
+import { BrandLoadingSpinner } from '@renderer/components/brand/BrandLoadingSpinner'
 
 interface PlaceholderBlockProps {
   isProcessing: boolean
@@ -78,16 +79,10 @@ const PlaceholderBlock: React.FC<PlaceholderBlockProps> = ({ isProcessing, statu
     return (
       <div
         role="status"
-        className="flex min-h-7 flex-row items-center gap-1.5 py-0.5 text-[13px] leading-5 text-foreground-tertiary select-none"
+        className="flex min-h-7 flex-row items-center gap-2 py-0.5 text-[13px] leading-5 text-foreground-tertiary select-none"
         data-testid="message-status-placeholder">
+        <BrandLoadingSpinner size={26} />
         <span data-testid="message-status-text">{t(PLACEHOLDER_LABEL_KEYS[status])}</span>
-        <BeatLoader
-          aria-hidden="true"
-          className="motion-reduce:[&>span]:animate-none!"
-          color="currentColor"
-          size={4}
-          speedMultiplier={0.8}
-        />
       </div>
     )
   }

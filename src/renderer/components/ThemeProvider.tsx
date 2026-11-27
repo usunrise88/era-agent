@@ -8,6 +8,7 @@ import useUserTheme from '@renderer/hooks/useUserTheme'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { isMac, isWin } from '@renderer/utils/platform'
 import { ThemeMode } from '@shared/data/preference/preferenceTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 interface ThemeProviderProps extends PropsWithChildren {
   defaultTheme?: ThemeMode
@@ -50,6 +51,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   }
 
   useEffect(() => {
+    const brand = getActiveBrand()
+    document.documentElement.setAttribute('data-brand', brand.id)
     // Set initial theme and OS attributes on body
     document.body.setAttribute('os', isMac ? 'mac' : isWin ? 'windows' : 'linux')
     if (actualTheme === ThemeMode.dark) {

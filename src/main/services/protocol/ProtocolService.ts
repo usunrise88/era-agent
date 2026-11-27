@@ -16,12 +16,14 @@ import { WindowType } from '@main/core/window/types'
 import { openSettingsInMainWindow } from '@main/services/mainWindowNavigation'
 import type { ProtocolMcpInstallRequest } from '@shared/data/types/mcpProtocolInstall'
 import type { McpServer } from '@shared/data/types/mcpServer'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { parseMcpInstallProtocolUrl } from './handlers/mcpInstall'
 import { handleNavigateProtocolUrl } from './handlers/navigate'
 import { handleProvidersProtocolUrl } from './handlers/providersImport'
 
 export const CHERRY_STUDIO_PROTOCOL = 'cherrystudio'
+const ACTIVE_PROTOCOL_SCHEMES = Array.from(new Set([getActiveBrand().protocolScheme, CHERRY_STUDIO_PROTOCOL]))
 
 const DESKTOP_FILE_NAME = 'cherrystudio-url-handler.desktop'
 const execAsync = promisify(exec)
@@ -77,7 +79,7 @@ export class ProtocolService extends BaseService {
     //      the app is running); surface the main window. MainWindowService is
     //      WhenReady, fully alive by the time any 'second-instance' can fire.
     const secondInstanceHandler = (_event: Electron.Event, argv: string[]) => {
-      const url = argv.find((arg) => arg.startsWith(`${CHERRY_STUDIO_PROTOCOL}://`))
+      const url = argv.find((arg) => ACTIVE_PROTOCOL_SCHEMES.some((scheme) => arg.startsWith(`${scheme}://`)))
       if (url) {
         this.handleProtocolUrl(url)
       } else {
@@ -145,19 +147,21 @@ export class ProtocolService extends BaseService {
   private registerProtocolScheme() {
     if (DEV_PROFILE_ROOT) return
 
-    // In dev, Electron needs the app entry as an absolute path; launchers often
-    // pass "." as argv[1], which becomes invalid when the OS invokes the
-    // protocol handler from a different cwd.
-    if (process.defaultApp) {
-      if (process.argv.length >= 2) {
-        const entry = process.argv[1]
-        const absoluteEntry = path.isAbsolute(entry) ? entry : path.resolve(process.cwd(), entry)
-        app.setAsDefaultProtocolClient(CHERRY_STUDIO_PROTOCOL, process.execPath, [absoluteEntry])
+    for (const scheme of ACTIVE_PROTOCOL_SCHEMES) {
+      // In dev, Electron needs the app entry as an absolute path; launchers often
+      // pass "." as argv[1], which becomes invalid when the OS invokes the
+      // protocol handler from a different cwd.
+      if (process.defaultApp) {
+        if (process.argv.length >= 2) {
+          const entry = process.argv[1]
+          const absoluteEntry = path.isAbsolute(entry) ? entry : path.resolve(process.cwd(), entry)
+          app.setAsDefaultProtocolClient(scheme, process.execPath, [absoluteEntry])
+        }
+      } else if (isWin && isPortable && process.env.PORTABLE_EXECUTABLE_FILE) {
+        app.setAsDefaultProtocolClient(scheme, process.env.PORTABLE_EXECUTABLE_FILE, [])
+      } else {
+        app.setAsDefaultProtocolClient(scheme)
       }
-    } else if (isWin && isPortable && process.env.PORTABLE_EXECUTABLE_FILE) {
-      app.setAsDefaultProtocolClient(CHERRY_STUDIO_PROTOCOL, process.env.PORTABLE_EXECUTABLE_FILE, [])
-    } else {
-      app.setAsDefaultProtocolClient(CHERRY_STUDIO_PROTOCOL)
     }
   }
 

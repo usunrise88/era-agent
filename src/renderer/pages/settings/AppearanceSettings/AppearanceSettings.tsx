@@ -40,19 +40,14 @@ import { isLinux, isMac } from '@renderer/utils/platform'
 import { cn } from '@renderer/utils/style'
 import type { MenuPresentationMode, TopicTabPosition } from '@shared/data/preference/preferenceTypes'
 import { ThemeMode } from '@shared/data/preference/preferenceTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 import { hasV1CustomCssMarker } from '@shared/utils/customCssMigration'
 
 import ThemeColorPicker from './components/ThemeColorPicker'
 
-const DEFAULT_COLOR_PRIMARY = '#00b96b'
+const activeBrand = getActiveBrand()
 const DEFAULT_ZOOM_FACTOR = 1
-const THEME_COLOR_PRESETS = [
-  DEFAULT_COLOR_PRIMARY,
-  '#EF4444', // Red
-  '#F59E0B', // Amber
-  '#3B82F6', // Blue
-  '#8B5CF6' // Purple
-]
+const THEME_COLOR_PRESETS = [...activeBrand.themeColorPresets]
 
 type TFunction = (key: string) => string
 type MenuPresentationModeChangeOptions = {

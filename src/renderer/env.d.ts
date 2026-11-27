@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
 
 import type { AppEdition } from '@shared/types/appEdition'
+import type { BrandId } from '@shared/utils/brand'
 
 declare global {
   const __APP_EDITION__: AppEdition
+  const __APP_BRAND__: BrandId
   const __APP_RELEASE_NOTES__: string
   const __APP_RELEASE_VERSION__: string
   const __APP_RELEASE_HISTORY__: ReadonlyArray<{

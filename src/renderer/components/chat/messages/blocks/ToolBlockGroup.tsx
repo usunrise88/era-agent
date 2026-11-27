@@ -18,9 +18,9 @@ import {
 } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { BeatLoader } from 'react-spinners'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@cherrystudio/ui'
+import { BrandLoadingSpinner } from '@renderer/components/brand/BrandLoadingSpinner'
 import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
 import { useProjectionPart, useProjectionPartValue } from '@renderer/hooks/agent/useProjectionPart'
 import type { MessagePartRows } from '@renderer/utils/message/messagePartRows'
@@ -74,7 +74,6 @@ function getItemEffectiveStatus(item: ToolRenderItem, partsMap: MessagePartRows 
 // ============ Sub-Components ============
 
 const LIVE_HEADER_MIN_DURATION_MS = 1200
-const TOOL_GROUP_PROGRESS_COLOR = 'var(--foreground-tertiary)'
 
 type ToolHeaderCandidate =
   | { key: string; kind: 'summary'; label: React.ReactNode }
@@ -466,7 +465,7 @@ const DynamicToolBlockGroupHeaderContent = React.memo(
           </span>
           {isLiveProgress && (
             <span aria-hidden="true" className="flex shrink-0 items-center">
-              <BeatLoader color={TOOL_GROUP_PROGRESS_COLOR} size={4} speedMultiplier={0.8} />
+              <BrandLoadingSpinner size={18} />
             </span>
           )}
         </div>,

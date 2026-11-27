@@ -86,9 +86,12 @@ vi.mock('@renderer/components/icons/LogoAvatar', () => ({
   default: ({ logo, alt }: { logo: string; alt?: string }) => <img src={logo} alt={alt} />
 }))
 
+import { getActiveBrand } from '@shared/utils/brand'
+
 import { AboutSettings } from '..'
 
-const REPOSITORY_URL = 'https://github.com/CherryHQ/cherry-studio'
+const activeBrand = getActiveBrand()
+const REPOSITORY_URL = activeBrand.repositoryUrl
 
 afterEach(cleanup)
 
@@ -203,10 +206,10 @@ describe('AboutSettings repository entry', () => {
   })
 
   it.each([
-    ['zh-CN', 'https://cherryai.com.cn'],
-    ['zh-TW', 'https://cherryai.com.cn'],
-    ['en-US', 'https://cherryai.com'],
-    ['ja-JP', 'https://cherryai.com']
+    ['zh-CN', activeBrand.id === 'cherry' ? 'https://cherryai.com.cn' : activeBrand.websiteUrl],
+    ['zh-TW', activeBrand.id === 'cherry' ? 'https://cherryai.com.cn' : activeBrand.websiteUrl],
+    ['en-US', activeBrand.id === 'cherry' ? 'https://cherryai.com' : activeBrand.websiteUrl],
+    ['ja-JP', activeBrand.id === 'cherry' ? 'https://cherryai.com' : activeBrand.websiteUrl]
   ])('opens the language-specific official website for %s', async (language, expectedUrl) => {
     const previousLanguage = i18n.language
     await i18n.changeLanguage(language)

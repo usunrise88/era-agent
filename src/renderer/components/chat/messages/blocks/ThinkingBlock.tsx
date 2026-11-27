@@ -1,8 +1,8 @@
 import { type CSSProperties, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import BeatLoader from 'react-spinners/BeatLoader'
 
 import { type MarkdownSource, ScrollArea } from '@cherrystudio/ui'
+import { BrandLoadingSpinner } from '@renderer/components/brand/BrandLoadingSpinner'
 import { useProjectionPart } from '@renderer/hooks/agent/useProjectionPart'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
@@ -200,7 +200,7 @@ const ThinkingBlock: React.FC<Props> = ({
                   aria-hidden="true"
                   className="flex shrink-0 items-center text-foreground-tertiary"
                   data-testid="thinking-loading-indicator">
-                  <BeatLoader color="currentColor" size={4} speedMultiplier={0.8} />
+                  <BrandLoadingSpinner size={20} />
                 </span>
                 {streamingPreviewText && (
                   <span
