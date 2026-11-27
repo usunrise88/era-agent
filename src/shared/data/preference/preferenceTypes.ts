@@ -292,6 +292,7 @@ export const WEB_SEARCH_PROVIDER_TYPES = ['api', 'mcp'] as const
 export type WebSearchProviderType = (typeof WEB_SEARCH_PROVIDER_TYPES)[number]
 
 export const WEB_SEARCH_PROVIDER_IDS = [
+  'open-websearch',
   'zhipu',
   'tavily',
   'searxng',
@@ -312,7 +313,7 @@ export const WEB_SEARCH_PROVIDER_IDS = [
   'searchapi',
   'serpkite',
   'duckduckgo'
-] as const satisfies readonly (RemoteProviderId | 'fetch' | 'duckduckgo')[]
+] as const satisfies readonly (RemoteProviderId | 'open-websearch' | 'fetch' | 'duckduckgo')[]
 
 export type WebSearchProviderId = (typeof WEB_SEARCH_PROVIDER_IDS)[number]
 

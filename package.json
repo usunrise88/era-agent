@@ -500,6 +500,7 @@
     "remark-parse": "11.0.0",
     "remark-stringify": "11.0.0",
     "remove-markdown": "^0.6.2",
+    "request-filtering-agent": "^3.3.1",
     "rollup-plugin-visualizer": "^5.12.0",
     "semver": "7.7.1",
     "smol-toml": "^1.7.1",

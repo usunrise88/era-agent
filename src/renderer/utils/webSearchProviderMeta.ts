@@ -33,6 +33,10 @@ type WebSearchProviderDisplayMeta = {
 }
 
 const WEB_SEARCH_PROVIDER_DISPLAY_META: Record<WebSearchProviderId, WebSearchProviderDisplayMeta> = {
+  'open-websearch': {
+    descriptionKey: 'settings.tool.websearch.provider_description.open_websearch',
+    officialWebsite: 'https://github.com/Aas-ee/open-webSearch'
+  },
   crawl4ai: {
     descriptionKey: 'settings.tool.websearch.provider_description.crawl4ai',
     officialWebsite: 'https://crawl4ai.com'

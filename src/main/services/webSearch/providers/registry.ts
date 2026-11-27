@@ -10,6 +10,7 @@ import { ExaProvider } from './api/ExaProvider'
 import { FetchProvider } from './api/FetchProvider'
 import { FirecrawlProvider } from './api/FirecrawlProvider'
 import { JinaProvider } from './api/JinaProvider'
+import { OpenWebSearchProvider } from './api/OpenWebSearchProvider'
 import { ParallelProvider } from './api/ParallelProvider'
 import { QueritProvider } from './api/QueritProvider'
 import { SearchApiProvider } from './api/SearchApiProvider'
@@ -29,6 +30,7 @@ type WebSearchProviderConstructor = new (
 ) => WebSearchProviderDriver
 
 export const WEB_SEARCH_PROVIDER_REGISTRY = {
+  'open-websearch': OpenWebSearchProvider,
   zhipu: ZhipuProvider,
   tavily: TavilyProvider,
   searxng: SearxngProvider,

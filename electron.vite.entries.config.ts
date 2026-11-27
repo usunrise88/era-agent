@@ -36,7 +36,8 @@ export default {
             'src/main/ai/localModel/runtime/utilityEntries/inferenceEmbedding.ts'
           ),
           'inference-ocr': resolve(__dirname, 'src/main/ai/localModel/runtime/utilityEntries/inferenceOcr.ts'),
-          'voice-audio': resolve(__dirname, 'src/main/ai/voice/localAdapters/utilityEntries/voiceAudio.ts')
+          'voice-audio': resolve(__dirname, 'src/main/ai/voice/localAdapters/utilityEntries/voiceAudio.ts'),
+          'open-web-search': resolve(__dirname, 'src/main/services/webSearch/utilityEntries/openWebSearch.ts')
         }
       },
       rolldownOptions: {

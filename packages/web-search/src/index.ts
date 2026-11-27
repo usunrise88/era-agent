@@ -1,6 +1,8 @@
 export { createWebSearchClient } from './createWebSearchClient'
-export { REMOTE_PROVIDER_IDS } from './types'
+export { LOCAL_PROVIDER_IDS, REMOTE_PROVIDER_IDS } from './types'
 export type {
+  CatalogProviderId,
+  LocalProviderId,
   ProviderRegistration,
   RemoteProviderId,
   WebSearchCall,

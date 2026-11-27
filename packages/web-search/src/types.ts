@@ -20,14 +20,17 @@ export const REMOTE_PROVIDER_IDS = Object.freeze([
 ] as const)
 
 export type RemoteProviderId = (typeof REMOTE_PROVIDER_IDS)[number]
+export const LOCAL_PROVIDER_IDS = Object.freeze(['open-websearch'] as const)
+export type LocalProviderId = (typeof LOCAL_PROVIDER_IDS)[number]
+export type CatalogProviderId = RemoteProviderId | LocalProviderId
 export type WebSearchCapability = 'searchKeywords' | 'fetchUrls' | 'searchImages'
 export type WebSearchCredentials = Readonly<{
   apiKey?: string
   basicAuth?: Readonly<{ username: string; password: string }>
 }>
 
-export type WebSearchProviderMetadata = Readonly<{
-  id: RemoteProviderId
+export type WebSearchProviderMetadata<Id extends CatalogProviderId = CatalogProviderId> = Readonly<{
+  id: Id
   name: string
   type: 'api' | 'mcp'
   capabilities: readonly Readonly<{
@@ -130,7 +133,7 @@ export type ProtocolContext = Readonly<{
 }>
 
 export type WebSearchProviderModule = Readonly<{
-  metadata: WebSearchProviderMetadata
+  metadata: WebSearchProviderMetadata<RemoteProviderId>
   execute(context: ProtocolContext): Promise<readonly (WebSearchResult | WebSearchImageResult)[]>
 }>
 

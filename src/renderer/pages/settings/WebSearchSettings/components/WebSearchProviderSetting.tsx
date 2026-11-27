@@ -180,7 +180,11 @@ export const WebSearchProviderSetting: FC<Props> = ({
     [llmProviderApiKeyEntries]
   )
   const showApiKeySettings =
-    provider.type === 'api' && provider.id !== 'fetch' && provider.id !== 'searxng' && provider.id !== 'duckduckgo'
+    provider.type === 'api' &&
+    provider.id !== 'fetch' &&
+    provider.id !== 'searxng' &&
+    provider.id !== 'duckduckgo' &&
+    provider.id !== 'open-websearch'
   const showInlineApiKeySettings = showApiKeySettings && !usesLlmProviderApiKey
   const supportsBasicAuth = provider.id === 'searxng'
   const descriptionKey = getWebSearchProviderDescriptionKey(provider.id)

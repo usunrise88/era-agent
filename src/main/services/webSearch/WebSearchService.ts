@@ -1,7 +1,7 @@
 import { application } from '@application'
 import { loggerService } from '@logger'
 import { TraceMethod } from '@main/ai/observability'
-import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { isAbortError } from '@main/utils/error'
 import { resolveRemoteFetchUrl } from '@main/utils/remoteUrlSafety'
 import type { WebSearchCapability, WebSearchProvider } from '@shared/data/preference/preferenceTypes'
@@ -13,6 +13,7 @@ import type {
 } from '@shared/data/types/webSearch'
 import { getWebSearchFallbackProviderIds, getWebSearchProviderReadiness } from '@shared/utils/webSearch'
 
+import { openWebSearchProcess } from './openWebSearchProcess'
 import { postProcessWebSearchResponse } from './postProcessing'
 import type { WebSearchProviderDriver } from './providers/factory'
 import { createWebSearchProvider } from './providers/factory'
@@ -51,11 +52,13 @@ type PreparedWebSearchContext = {
 
 @Injectable('WebSearchService')
 @ServicePhase(Phase.WhenReady)
+@DependsOn(['UtilityProcessManager'])
 export class WebSearchService extends BaseService {
   // Service-scoped state preserves API key rotation across IPC calls and is cleared on stop.
   private readonly apiKeyRotationState = new ApiKeyRotationState()
 
   protected onInit(): void {
+    application.getOptional('UtilityProcessManager')?.register(openWebSearchProcess)
     this.registerDisposable(() => this.apiKeyRotationState.clear())
   }
 

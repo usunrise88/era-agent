@@ -1,0 +1,11 @@
+Open-WebSearch embedded pure-HTTP core
+Derived from Aas-ee/open-webSearch (v2.2.0, https://github.com/Aas-ee/open-webSearch)
+Copyright 2025 Open-WebSearch MCP Server Contributors
+Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+Modifications for Era Agent:
+- Adapted for in-app Electron Utility Process execution in pure HTTP mode.
+- Removed Playwright browser automation and native koffi interop dependencies
+  (no native .node modules).
+- Added per-request proxy forwarding, AbortSignal propagation, and sequential
+  multi-engine fallback with URL deduplication.

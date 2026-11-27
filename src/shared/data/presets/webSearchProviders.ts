@@ -165,8 +165,19 @@ const remotePresets = Object.fromEntries(
   })
 ) as Record<RemoteProviderId, WebSearchProviderPresetConfig>
 
+const openWebSearchCatalog = WEB_SEARCH_PROVIDER_CATALOG['open-websearch']
+
 export const WEB_SEARCH_PROVIDER_PRESET_MAP: Record<WebSearchProviderId, WebSearchProviderPresetConfig> = {
   ...remotePresets,
+  'open-websearch': {
+    name: openWebSearchCatalog.name,
+    type: openWebSearchCatalog.type,
+    capabilities: openWebSearchCatalog.capabilities.map<WebSearchProviderFeatureCapability>((item) => ({
+      feature: item.capability,
+      requiresApiHost: item.requiresApiHost,
+      requiresApiKey: item.apiKey === 'required'
+    }))
+  },
   fetch: {
     name: 'fetch',
     type: 'api',
