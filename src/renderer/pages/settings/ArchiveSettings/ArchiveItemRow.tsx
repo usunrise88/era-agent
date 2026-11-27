@@ -1,5 +1,5 @@
-import { type LucideIcon, RotateCcw, Trash2 } from 'lucide-react'
-import type { FC } from 'react'
+import { RotateCcw, Trash2 } from 'lucide-react'
+import type { ComponentType, FC } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -18,7 +18,7 @@ import type { ArchiveItem } from './archive'
 import { computeDaysRemaining, formatDeletedTime } from './archive'
 
 interface ArchiveItemRowProps {
-  icon?: LucideIcon
+  icon?: ComponentType<{ className?: string; size?: number | string; strokeWidth?: number | string }>
   item: ArchiveItem
   retentionDays: number
   isRestoring: boolean

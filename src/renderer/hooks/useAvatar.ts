@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 
 import { usePreference } from '@data/hooks/usePreference'
-import UserAvatar from '@renderer/assets/images/avatar.svg'
+import EraUserAvatar from '@renderer/assets/brand/era/era-user-avatar.svg'
+import CherryUserAvatar from '@renderer/assets/images/avatar.svg'
 import { ipcApi } from '@renderer/ipc'
 import type { FileEntryId } from '@shared/data/types/file'
 import { STORED_FILE_REF_PREFIX } from '@shared/data/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 import { toFileUrl } from '@shared/utils/file'
 
 /** The `file_entry` id of an uploaded avatar (`file:<id>`), or undefined for emoji / default. */
@@ -49,6 +51,7 @@ export default function useAvatar(): string {
     }
   }, [storedId])
 
-  if (storedId) return resolvedSrc ?? UserAvatar
-  return avatar || UserAvatar
+  const defaultAvatar = getActiveBrand().id === 'era' ? EraUserAvatar : CherryUserAvatar
+  if (storedId) return resolvedSrc ?? defaultAvatar
+  return avatar || defaultAvatar
 }

@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus } from 'iconoir-react'
 import React, { createContext, memo, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -435,7 +435,7 @@ export const ComposerToolMenu = ({ unifiedPanelControl }: ComposerToolMenuProps)
       className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:text-foreground"
       aria-label={t('settings.quickPanel.title')}
       onClick={() => unifiedPanelControl.open()}>
-      <Plus size={18} className="dark:text-current!" />
+      <Plus width={18} height={18} strokeWidth={1.7} className="dark:text-current!" />
     </button>
   )
 }

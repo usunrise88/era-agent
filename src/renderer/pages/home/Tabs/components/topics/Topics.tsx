@@ -1,4 +1,4 @@
-import { Plus, Unlink } from 'lucide-react'
+import { LinkSlash, Plus } from 'iconoir-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -1246,7 +1246,7 @@ export function Topics({
 
         return (
           <span className="text-muted-foreground flex size-6 items-center justify-center rounded-full bg-background-subtle">
-            <Unlink aria-hidden="true" />
+            <LinkSlash aria-hidden="true" strokeWidth={1.65} />
           </span>
         )
       }
@@ -1597,7 +1597,7 @@ export function Topics({
               type="button"
               aria-label={headerCreateLabel}
               disabled={!onAddAssistant}
-              icon={<Plus />}
+              icon={<Plus strokeWidth={1.7} />}
               label={headerCreateLabel}
               onClick={handleHeaderCreate}
               actions={

@@ -5,9 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const ipcRequest = vi.fn()
 vi.mock('@renderer/ipc', () => ({ ipcApi: { request: (...args: any[]) => ipcRequest(...args) } }))
 
-import UserAvatar from '@renderer/assets/images/avatar.svg'
+import EraUserAvatar from '@renderer/assets/brand/era/era-user-avatar.svg'
+import CherryUserAvatar from '@renderer/assets/images/avatar.svg'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import useAvatar from '../useAvatar'
+
+const DefaultUserAvatar = getActiveBrand().id === 'era' ? EraUserAvatar : CherryUserAvatar
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -41,7 +45,7 @@ describe('useAvatar', () => {
     const { result } = renderHook(() => useAvatar())
 
     await waitFor(() => expect(ipcRequest).toHaveBeenCalled())
-    expect(result.current).toBe(UserAvatar)
+    expect(result.current).toBe(DefaultUserAvatar)
   })
 
   it('falls back to the default when the file IPC rejects', async () => {
@@ -51,7 +55,7 @@ describe('useAvatar', () => {
     const { result } = renderHook(() => useAvatar())
 
     await waitFor(() => expect(ipcRequest).toHaveBeenCalled())
-    expect(result.current).toBe(UserAvatar)
+    expect(result.current).toBe(DefaultUserAvatar)
   })
 
   it('keeps the current avatar when an older file resolution completes later', async () => {
@@ -67,7 +71,7 @@ describe('useAvatar', () => {
     MockUsePreferenceUtils.setPreferenceValue('app.user.avatar', 'file:id-4')
 
     const { result, rerender } = renderHook(() => useAvatar())
-    expect(result.current).toBe(UserAvatar)
+    expect(result.current).toBe(DefaultUserAvatar)
 
     MockUsePreferenceUtils.setPreferenceValue('app.user.avatar', 'file:id-5')
     rerender()

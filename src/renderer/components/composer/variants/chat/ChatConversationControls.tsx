@@ -1,10 +1,11 @@
-import { Bot, ChevronDown } from 'lucide-react'
+import { NavArrowDown, Sparks } from 'iconoir-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, EmojiIcon } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
+import { BrandAssistantGlyph } from '@renderer/components/brand/BrandAssistantGlyph'
 import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
 import { getProviderDisplayName, type ModelSelectorFilter } from '@renderer/components/ModelSelector'
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
@@ -13,6 +14,7 @@ import { getLeadingEmoji, getProviderDisplayNameById } from '@renderer/utils/nam
 import { cn } from '@renderer/utils/style'
 import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isNonChatModel } from '@shared/utils/model'
 
 import { SelectedModelsTrigger } from '../SelectedModelsTrigger'
@@ -140,7 +142,13 @@ export function ChatConversationControls({
       size={20}
       className="shrink-0 rounded-full object-cover"
       fallback={
-        assistantIcon ? <EmojiIcon emoji={assistantIcon} size={20} /> : iconOnly ? <Bot size={16} aria-hidden /> : null
+        getActiveBrand().id === 'era' ? (
+          <BrandAssistantGlyph size={20} />
+        ) : assistantIcon ? (
+          <EmojiIcon emoji={assistantIcon} size={20} />
+        ) : iconOnly ? (
+          <Sparks width={16} height={16} strokeWidth={1.65} aria-hidden />
+        ) : null
       }
     />
   )
@@ -169,8 +177,10 @@ export function ChatConversationControls({
       <span className={cn('max-w-40', labelClassName)}>{assistantName}</span>
       {assistantTriggerAction === 'edit' ? null : (
         // Beside the avatar, the chevron alone is the icon-only switch control.
-        <ChevronDown
-          size={14}
+        <NavArrowDown
+          width={14}
+          height={14}
+          strokeWidth={1.7}
           aria-hidden
           className={cn('text-muted-foreground', iconOnly && !avatarButton && 'hidden')}
         />
@@ -259,8 +269,10 @@ export function ChatConversationControls({
               <span className={cn('max-w-52', modelLabelClassName)} title={modelLabel}>
                 {modelLabel}
               </span>
-              <ChevronDown
-                size={14}
+              <NavArrowDown
+                width={14}
+                height={14}
+                strokeWidth={1.7}
                 aria-hidden
                 className={cn('text-muted-foreground', iconOnly && model && 'hidden')}
               />

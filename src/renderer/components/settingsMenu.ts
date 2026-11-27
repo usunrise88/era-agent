@@ -1,38 +1,42 @@
 import {
   Activity,
+  Antenna,
   Archive,
-  AudioLines,
   Bell,
+  Box,
   Cloud,
-  Command,
+  Code,
+  ControlSlider,
   Crop,
-  FileBox,
-  FileCode,
+  CursorPointer,
+  Flash,
   Globe,
   HardDrive,
-  Info,
-  MonitorSmartphone,
-  MousePointer2,
+  InfoCircle,
+  InputField,
+  KeyCommand,
+  MultiWindow,
   Package,
   Palette,
-  PictureInPicture2,
-  Radio,
-  ScanText,
+  PlugTypeA,
+  Scanning,
   Search,
-  Settings2,
+  ServerConnection,
+  SmartphoneDevice,
+  SoundHigh,
+  Suitcase,
   Terminal,
-  TextCursorInput,
-  ToolCase,
-  UserRound,
-  Zap
-} from 'lucide-react'
-import type { ReactNode } from 'react'
+  User
+} from 'iconoir-react'
+import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { createElement } from 'react'
 
-import { GatewayIcon } from '@renderer/components/icons/GatewayIcon'
-import { McpLogo } from '@renderer/components/icons/SvgIcon'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
 import { isSettingsPath } from '@shared/data/types/settingsPath'
+
+function menuIcon(Icon: ComponentType<SVGProps<SVGSVGElement>>): ReactNode {
+  return createElement(Icon, { width: 16, height: 16, strokeWidth: 1.65 })
+}
 
 /** Resolve the section label without changing the default settings tab title. */
 export function getSettingsSectionTitleKey(url: string): string | undefined {
@@ -63,151 +67,151 @@ export const BUILTIN_TOOLS_GROUP_KEY = 'settings.menuGroups.builtinTools'
  * title searchable — the settings search baseline is structural, not manual.
  */
 export const settingsMenu: readonly SettingsMenuEntry[] = [
-  { route: '/settings/profile', titleKey: 'settings.profile.title', icon: createElement(UserRound) },
-  { route: '/settings/provider', titleKey: 'settings.provider.title', icon: createElement(Cloud) },
-  { route: '/settings/model', titleKey: 'settings.model', icon: createElement(Package) },
+  { route: '/settings/profile', titleKey: 'settings.profile.title', icon: menuIcon(User) },
+  { route: '/settings/provider', titleKey: 'settings.provider.title', icon: menuIcon(Cloud) },
+  { route: '/settings/model', titleKey: 'settings.model', icon: menuIcon(Package) },
   {
     route: '/settings/local-models',
     titleKey: 'settings.dependencies.localModels.title',
-    icon: createElement(FileBox)
+    icon: menuIcon(Box)
   },
-  { route: '/settings/api-gateway', titleKey: 'apiGateway.title', icon: createElement(GatewayIcon) },
+  { route: '/settings/api-gateway', titleKey: 'apiGateway.title', icon: menuIcon(ServerConnection) },
   {
     route: '/settings/mcp',
     titleKey: 'agent.settings.toolsMcp.mcp.tab',
-    icon: createElement(McpLogo, { width: 16, height: 16, className: 'text-foreground' }),
+    icon: menuIcon(PlugTypeA),
     groupKey: 'settings.menuGroups.capabilities'
   },
   {
     route: '/settings/skills',
     titleKey: 'settings.skills.title',
-    icon: createElement(ToolCase),
+    icon: menuIcon(Suitcase),
     groupKey: 'settings.menuGroups.capabilities'
   },
   {
     route: '/settings/prompts',
     titleKey: 'settings.prompts.title',
-    icon: createElement(Zap),
+    icon: menuIcon(Flash),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
     route: '/settings/computer-use',
     titleKey: 'settings.computerUse.title',
-    icon: createElement(MousePointer2),
+    icon: menuIcon(CursorPointer),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
     route: '/settings/browser',
     titleKey: 'settings.browser.title',
-    icon: createElement(Globe),
+    icon: menuIcon(Globe),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
     route: '/settings/websearch',
     titleKey: 'settings.tool.websearch.title',
-    icon: createElement(Search),
+    icon: menuIcon(Search),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
     route: '/settings/file-processing',
     titleKey: 'settings.tool.file_processing.features.document_to_markdown.title',
-    icon: createElement(FileCode),
+    icon: menuIcon(Code),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
     route: '/settings/ocr',
     titleKey: 'settings.tool.file_processing.features.image_to_text.title',
-    icon: createElement(ScanText),
+    icon: menuIcon(Scanning),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
     route: '/settings/general',
     titleKey: 'settings.general.common.title',
-    icon: createElement(Settings2),
+    icon: menuIcon(ControlSlider),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/appearance',
     titleKey: 'settings.appearance.title',
-    icon: createElement(Palette),
+    icon: menuIcon(Palette),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/notifications',
     titleKey: 'settings.notification.title',
-    icon: createElement(Bell),
+    icon: menuIcon(Bell),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/voice',
     titleKey: 'settings.voice.title',
-    icon: createElement(AudioLines),
+    icon: menuIcon(SoundHigh),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/data',
     titleKey: 'settings.data.title',
-    icon: createElement(HardDrive),
+    icon: menuIcon(HardDrive),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/archive',
     titleKey: 'settings.data.trash.title',
-    icon: createElement(Archive),
+    icon: menuIcon(Archive),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/usage',
     titleKey: 'settings.usage.title',
-    icon: createElement(Activity),
+    icon: menuIcon(Activity),
     groupKey: 'settings.menuGroups.personal'
   },
   {
     route: '/settings/channels',
     titleKey: 'settings.channels.title',
-    icon: createElement(Radio),
+    icon: menuIcon(Antenna),
     groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/device-connections',
     titleKey: 'deviceConnections.title',
-    icon: createElement(MonitorSmartphone),
+    icon: menuIcon(SmartphoneDevice),
     groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/shortcut',
     titleKey: 'settings.shortcuts.title',
-    icon: createElement(Command),
+    icon: menuIcon(KeyCommand),
     groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/quick-assistant',
     titleKey: 'settings.quickAssistant.title',
-    icon: createElement(PictureInPicture2),
+    icon: menuIcon(MultiWindow),
     groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/selection-assistant',
     titleKey: 'selection.name',
-    icon: createElement(TextCursorInput),
+    icon: menuIcon(InputField),
     groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/screenshot',
     titleKey: 'settings.screenshot.title',
-    icon: createElement(Crop),
+    icon: menuIcon(Crop),
     groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/dependencies',
     titleKey: 'settings.dependencies.title',
-    icon: createElement(Terminal),
+    icon: menuIcon(Terminal),
     groupKey: 'settings.menuGroups.system'
   },
   {
     route: '/settings/about',
     titleKey: 'settings.about.label',
-    icon: createElement(Info),
+    icon: menuIcon(InfoCircle),
     groupKey: 'settings.menuGroups.system'
   }
 ]

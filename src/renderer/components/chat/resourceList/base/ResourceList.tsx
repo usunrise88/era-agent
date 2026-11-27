@@ -1,4 +1,4 @@
-import { SearchIcon, SquareMinus } from 'lucide-react'
+import { MinusSquare, Search as SearchIcon } from 'iconoir-react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import { createContext, use, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -126,7 +126,7 @@ function Search({ className, icon, wrapperClassName, ref, ...props }: SearchProp
   const state = useResourceListControlsState()
   const presentation = useResourceListPresentation()
   const presentationClassNames = RESOURCE_LIST_PRESENTATION_CLASS_NAMES[presentation]
-  const searchIcon = icon === undefined ? <SearchIcon size={12} /> : icon
+  const searchIcon = icon === undefined ? <SearchIcon width={12} height={12} strokeWidth={1.7} /> : icon
 
   return (
     <div className={cn(presentationClassNames.searchWrapper, wrapperClassName)}>
@@ -351,7 +351,7 @@ function SectionCollapseActionButton({
           actions.collapseGroups(groupIds)
         }}
         {...props}>
-        <SquareMinus className="block" />
+        <MinusSquare className="block" strokeWidth={1.65} />
       </GroupHeaderActionButton>
     </Tooltip>
   )

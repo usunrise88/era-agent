@@ -1,8 +1,11 @@
+import { ArrowUp } from 'iconoir-react'
 import type { FC, KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Tooltip } from '@cherrystudio/ui'
 import { TooltipLabelWithShortcut } from '@renderer/components/command'
+import { cn } from '@renderer/utils/style'
+import { getActiveBrand } from '@shared/utils/brand'
 
 interface Props {
   label?: string
@@ -16,6 +19,7 @@ interface Props {
 const SendMessageButton: FC<Props> = ({ disabled, onDisabledClick, sendMessage, label, shortcutLabel }) => {
   const { t } = useTranslation()
   const sendLabel = label ?? t('chat.input.send')
+  const isEra = getActiveBrand().id === 'era'
 
   const handleClick = () => {
     if (disabled) {
@@ -44,26 +48,48 @@ const SendMessageButton: FC<Props> = ({ disabled, onDisabledClick, sendMessage, 
       asChild
       isDisabled={disabled}
       content={<TooltipLabelWithShortcut label={sendLabel} shortcutLabel={shortcutLabel} />}>
-      <i
-        data-ui="chat.composer.action.send"
-        className="iconfont icon-ic_send flex size-7.5 shrink-0 items-center justify-center leading-none"
-        onMouseDown={(event) => {
-          // Pointer submission should keep focus in the composer.
-          if (event.button === 0) event.preventDefault()
-        }}
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        role="button"
-        aria-label={sendLabel}
-        aria-disabled={disabled}
-        tabIndex={disabled ? -1 : 0}
-        style={{
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          color: disabled ? 'var(--foreground-disabled)' : 'var(--primary)',
-          fontSize: 22,
-          transition: 'color 0.2s'
-        }}
-      />
+      {isEra ? (
+        <span
+          data-ui="chat.composer.action.send"
+          onMouseDown={(event) => {
+            if (event.button === 0) event.preventDefault()
+          }}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
+          role="button"
+          aria-label={sendLabel}
+          aria-disabled={disabled}
+          tabIndex={disabled ? -1 : 0}
+          className={cn(
+            'flex size-7.5 shrink-0 items-center justify-center rounded-full transition-colors',
+            disabled
+              ? 'cursor-not-allowed bg-muted text-muted-foreground/60'
+              : 'cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90'
+          )}>
+          <ArrowUp width={16} height={16} strokeWidth={2} aria-hidden="true" />
+        </span>
+      ) : (
+        <i
+          data-ui="chat.composer.action.send"
+          className="iconfont icon-ic_send flex size-7.5 shrink-0 items-center justify-center leading-none"
+          onMouseDown={(event) => {
+            // Pointer submission should keep focus in the composer.
+            if (event.button === 0) event.preventDefault()
+          }}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
+          role="button"
+          aria-label={sendLabel}
+          aria-disabled={disabled}
+          tabIndex={disabled ? -1 : 0}
+          style={{
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            color: disabled ? 'var(--foreground-disabled)' : 'var(--primary)',
+            fontSize: 22,
+            transition: 'color 0.2s'
+          }}
+        />
+      )}
     </Tooltip>
   )
 }

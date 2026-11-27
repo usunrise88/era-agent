@@ -1,4 +1,4 @@
-import { CirclePause } from 'lucide-react'
+import { Pause } from 'iconoir-react'
 import {
   type ComponentType,
   type DragEvent as ReactDragEvent,
@@ -338,10 +338,10 @@ function DeferredComposerSurface(props: ComposerSurfaceProps) {
       <button
         data-ui="chat.composer.action.pause"
         type="button"
-        className="text-error flex size-7.5 shrink-0 items-center justify-center rounded-full hover:bg-accent"
+        className="text-error flex size-7.5 shrink-0 items-center justify-center rounded-full border border-error/50 hover:bg-accent"
         aria-label={t('chat.input.pause')}
         onClick={() => void props.onPause()}>
-        <CirclePause size={20} />
+        <Pause width={15} height={15} strokeWidth={2} />
       </button>
     ) : (
       <SendMessageButton

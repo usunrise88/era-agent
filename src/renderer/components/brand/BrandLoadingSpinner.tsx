@@ -2,7 +2,9 @@ import type { FC } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { BeatLoader } from 'react-spinners'
 
+import { useTheme } from '@renderer/hooks/useTheme'
 import { cn } from '@renderer/utils/style'
+import { ThemeMode } from '@shared/data/preference/preferenceTypes'
 import { getActiveBrand } from '@shared/utils/brand'
 
 import { getBrandAssets } from './brandAssets'
@@ -10,24 +12,27 @@ import { getBrandAssets } from './brandAssets'
 const SPINNER_PLAYBACK_RATE = 3
 
 export interface BrandLoadingSpinnerProps {
-  /** Diameter of the circular spinner in pixels. */
+  /** Compact visual size in pixels. */
   size?: number
   className?: string
   playbackRate?: number
 }
 
 /**
- * Compact circular loading spinner rendered from the active brand's video
- * accelerated to 3x playback speed. Falls back to BeatLoader for non-video brands.
+ * Frameless, backgroundless miniature loading spinner rendered from the active
+ * brand's transparent 3D video accelerated to 3x playback speed. Falls back to
+ * BeatLoader for non-video brands.
  */
 export const BrandLoadingSpinner: FC<BrandLoadingSpinnerProps> = ({
-  size = 26,
+  size = 28,
   className,
   playbackRate = SPINNER_PLAYBACK_RATE
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const { theme } = useTheme()
   const brand = getActiveBrand()
   const assets = getBrandAssets(brand.id)
+  const isDark = theme === ThemeMode.dark
 
   const syncPlayback = useCallback(
     (video: HTMLVideoElement | null) => {
@@ -65,15 +70,9 @@ export const BrandLoadingSpinner: FC<BrandLoadingSpinnerProps> = ({
       aria-hidden="true"
       data-testid="era-video-spinner"
       data-playback-rate={String(playbackRate)}
-      style={{
-        width: size,
-        height: size,
-        background: 'radial-gradient(circle at 35% 30%, #283C78 0%, #231450 58%, #1D1444 100%)'
-      }}
-      className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ring-[1.5px] ring-primary/75 shadow-xs',
-        className
-      )}>
+      data-theme-surface={isDark ? 'dark' : 'light'}
+      style={{ width: size, height: size }}
+      className={cn('relative inline-flex shrink-0 items-center justify-center bg-transparent', className)}>
       <video
         ref={videoRef}
         src={assets.emptyChatVideo}
@@ -85,8 +84,13 @@ export const BrandLoadingSpinner: FC<BrandLoadingSpinnerProps> = ({
         onLoadedMetadata={(event) => syncPlayback(event.currentTarget)}
         onCanPlay={(event) => syncPlayback(event.currentTarget)}
         onPlay={(event) => syncPlayback(event.currentTarget)}
-        style={{ mixBlendMode: 'screen' }}
-        className="pointer-events-none h-full w-full scale-[1.22] object-cover brightness-[1.22] contrast-[1.15]"
+        style={{
+          mixBlendMode: isDark ? 'screen' : 'multiply',
+          filter: isDark
+            ? 'brightness(1.24) contrast(1.12)'
+            : 'brightness(0.28) contrast(1.5) sepia(0.24) hue-rotate(195deg) saturate(1.9)'
+        }}
+        className="pointer-events-none h-full w-full scale-[1.28] object-contain"
       />
     </span>
   )

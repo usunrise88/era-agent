@@ -1,4 +1,4 @@
-import { Mic, X } from 'lucide-react'
+import { Microphone, Xmark } from 'iconoir-react'
 import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -67,7 +67,7 @@ export function ComposerDictationButton({ inputAdapter }: { inputAdapter?: Quick
           data-active={launcher?.active || undefined}
           disabled={!launcher || launcher.disabled}
           onClick={() => launcher && dispatchLauncher(launcher, { source: 'root-panel', inputAdapter })}>
-          {launcher?.icon ?? <Mic />}
+          {launcher?.icon ?? <Microphone strokeWidth={1.65} />}
         </Button>
       </Tooltip>
       {discardLauncher && (
@@ -79,7 +79,7 @@ export function ComposerDictationButton({ inputAdapter }: { inputAdapter?: Quick
             className={COMPOSER_SEND_ACCESSORY_BUTTON_CLASS}
             aria-label={typeof discardLauncher.label === 'string' ? discardLauncher.label : undefined}
             onClick={() => dispatchLauncher(discardLauncher, { source: 'root-panel', inputAdapter })}>
-            <X className="size-4" />
+            <Xmark className="size-4" strokeWidth={1.7} />
           </Button>
         </Tooltip>
       )}

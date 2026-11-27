@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
-import { Search, Wrench } from 'lucide-react'
+import { Search, Wrench } from 'iconoir-react'
 import type { CSSProperties, FC, MouseEvent } from 'react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -84,7 +84,7 @@ const SettingsPage: FC = () => {
                     aria-label={t('settings.search.placeholder')}
                     onClick={() => setSearchOpen(true)}
                     className="text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent/40 hover:text-foreground">
-                    <Search className="size-4" />
+                    <Search className="size-4" strokeWidth={1.65} />
                   </button>
                 }
               />
@@ -99,7 +99,7 @@ const SettingsPage: FC = () => {
                         key={item.route}
                         className={settingsSubmenuItemClassName}
                         labelClassName={settingsSubmenuItemLabelClassName}
-                        icon={<Wrench />}
+                        icon={<Wrench width={16} height={16} strokeWidth={1.65} />}
                         label={t(BUILTIN_TOOLS_GROUP_KEY)}
                         active={activeBuiltinTool}
                         onClick={() => go(item.route)}

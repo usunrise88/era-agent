@@ -2,7 +2,7 @@ import type { JSONContent, TiptapEditorHTMLElement } from '@tiptap/core'
 import type { EditorView } from '@tiptap/pm/view'
 import type { Editor } from '@tiptap/react'
 import { EditorContent, type NodeViewProps } from '@tiptap/react'
-import { Check, ChevronRight, CirclePause, LocateFixed, Maximize2, Minimize2, Pencil, X } from 'lucide-react'
+import { Check, Collapse, Compass, EditPencil, Expand, NavArrowRight, Pause, Xmark } from 'iconoir-react'
 import React, {
   startTransition,
   use,
@@ -187,8 +187,9 @@ function EditingReasoningSection({ reasoning }: { reasoning: ComposerSurfaceEdit
           title={reasoning.actionLabel}
           onClick={() => setExpanded((value) => !value)}
           className="text-muted-foreground flex min-w-0 items-center gap-1.5 rounded-md text-left text-xs transition-colors hover:text-foreground focus-visible:bg-accent/50 focus-visible:outline-none">
-          <ChevronRight
+          <NavArrowRight
             aria-hidden="true"
+            strokeWidth={1.7}
             className={cn('size-3.5 shrink-0 transition-transform', expanded && 'rotate-90')}
           />
           <span className="font-medium">{reasoning.label}</span>
@@ -2377,16 +2378,16 @@ export default function ComposerSurfaceRuntime({
   const sendAccessoryElement =
     typeof sendAccessory === 'function' ? sendAccessory(inputAdapter, unifiedPanelControl) : sendAccessory
   const compactControls = renderCompactControls?.(inputAdapter, unifiedPanelControl)
-  const ExpandIcon = hasCustomHeight ? Minimize2 : Maximize2
+  const ExpandIcon = hasCustomHeight ? Collapse : Expand
   const sendAction = showPauseButton ? (
     <Tooltip content={t('chat.input.pause')} placement="top" asChild>
       <button
         data-ui="chat.composer.action.pause"
         type="button"
-        className="text-error flex size-7.5 shrink-0 items-center justify-center rounded-full hover:bg-accent"
+        className="text-error flex size-7.5 shrink-0 items-center justify-center rounded-full border border-error/50 hover:bg-accent"
         aria-label={t('chat.input.pause')}
         onClick={() => void onPause()}>
-        <CirclePause size={20} />
+        <Pause width={15} height={15} strokeWidth={2} />
       </button>
     </Tooltip>
   ) : (
@@ -2406,7 +2407,7 @@ export default function ComposerSurfaceRuntime({
       data-composer-editing-header=""
       className="text-muted-foreground flex h-9 shrink-0 items-center justify-between border-b border-border-subtle bg-transparent px-3 text-xs">
       <div className="flex min-w-0 items-center gap-1.5">
-        <Pencil aria-hidden="true" data-composer-editing-icon="" className="size-3.5 shrink-0" />
+        <EditPencil aria-hidden="true" data-composer-editing-icon="" className="size-3.5 shrink-0" strokeWidth={1.7} />
         <span className="min-w-0 font-medium">{editingState.description ?? t('chat.input.editing')}</span>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -2419,7 +2420,7 @@ export default function ComposerSurfaceRuntime({
               size="icon-sm"
               className="text-muted-foreground! shrink-0 rounded-full hover:bg-accent hover:text-foreground!"
               aria-label={t('chat.input.locate_editing_message')}>
-              <LocateFixed size={14} />
+              <Compass width={14} height={14} strokeWidth={1.7} />
             </Button>
           </Tooltip>
         ) : null}
@@ -2432,7 +2433,7 @@ export default function ComposerSurfaceRuntime({
               size="icon-sm"
               className="text-muted-foreground! shrink-0 rounded-full hover:bg-accent hover:text-foreground!"
               aria-label={t('common.save')}>
-              <Check size={14} />
+              <Check width={14} height={14} strokeWidth={1.7} />
             </Button>
           </Tooltip>
         ) : null}
@@ -2445,7 +2446,7 @@ export default function ComposerSurfaceRuntime({
             size="icon-sm"
             className="text-muted-foreground! shrink-0 rounded-full hover:bg-accent hover:text-foreground!"
             aria-label={t('chat.input.cancel_editing')}>
-            <X size={14} />
+            <Xmark width={14} height={14} strokeWidth={1.7} />
           </Button>
         </Tooltip>
       </div>

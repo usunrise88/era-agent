@@ -56,19 +56,16 @@ export function ConversationGreeting({ avatar, fallbackEmoji, title }: Conversat
         {brand.id === 'era' ? (
           <>
             <div className="flex items-center gap-2.5">
-              {avatar &&
-                (isEmoji(avatar) ? (
-                  <EmojiIcon emoji={avatar} size={22} />
-                ) : (
-                  <AssistantAvatarImage
-                    src={avatar}
-                    alt=""
-                    size={26}
-                    className="rounded-full object-cover"
-                    fallback={<EmojiIcon emoji={fallbackEmoji || '🤖'} size={22} />}
-                  />
-                ))}
-              <BrandWordmark markHeight={22} className="order-first" />
+              {avatar && !isEmoji(avatar) && (
+                <AssistantAvatarImage
+                  src={avatar}
+                  alt=""
+                  size={26}
+                  className="rounded-full object-cover"
+                  fallback={<EmojiIcon emoji={fallbackEmoji || '🤖'} size={22} />}
+                />
+              )}
+              <BrandWordmark markHeight={24} className="order-first" />
             </div>
             <h2 className={cn('m-0 text-sm font-medium', isDark ? 'text-[#E2E6F5]' : 'text-[#0E212C]')}>{title}</h2>
           </>

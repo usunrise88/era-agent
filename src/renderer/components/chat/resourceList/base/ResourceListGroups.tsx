@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { NavArrowRight } from 'iconoir-react'
 import type { ComponentProps, MouseEvent, ReactNode, Ref } from 'react'
 import { isValidElement, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -180,9 +180,11 @@ export function SectionHeader({ section, className, ref, style, ...props }: Sect
           <span className={cn('min-w-0 truncate text-left text-inherit', RESOURCE_LIST_LABEL_CLASS)}>
             {section.label}
           </span>
-          <ChevronRight
+          <NavArrowRight
             aria-hidden="true"
-            size={14}
+            width={14}
+            height={14}
+            strokeWidth={1.7}
             className="hidden shrink-0 text-muted-foreground transition-transform duration-150 group-hover/resource-list-section:block group-has-[:focus-visible]/resource-list-section:block no-hover:block"
             style={{ transform: collapsed ? 'none' : 'rotate(90deg)' }}
           />
@@ -297,8 +299,10 @@ export function GroupHeader({ group, className, ref, style, onContextMenu, ...pr
     showsSelectedSurface && 'font-medium'
   )
   const chevron = (
-    <ChevronRight
-      size={14}
+    <NavArrowRight
+      width={14}
+      height={14}
+      strokeWidth={1.7}
       className="transition-transform duration-150"
       style={{ transform: collapsed ? 'none' : 'rotate(90deg)' }}
     />

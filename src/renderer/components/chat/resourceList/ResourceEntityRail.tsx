@@ -1,4 +1,4 @@
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHoriz } from 'iconoir-react'
 import type { ReactNode, RefObject } from 'react'
 import { useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -248,7 +248,7 @@ export function ResourceEntityRail<T extends ResourceEntityRailItem, TActionCont
                       type="button"
                       aria-label={t('common.more')}
                       onClick={(event) => event.stopPropagation()}>
-                      <MoreHorizontal className="block" />
+                      <MoreHoriz className="block" strokeWidth={1.7} />
                     </ResourceList.GroupHeaderActionButton>
                   </CommandPopupMenu>
                 </Tooltip>

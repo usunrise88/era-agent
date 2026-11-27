@@ -1,4 +1,4 @@
-import { CircleArrowUp, Search, Settings } from 'lucide-react'
+import { ArrowUpCircle, Search, Settings } from 'iconoir-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, Tooltip } from '@cherrystudio/ui'
@@ -43,7 +43,7 @@ export function AppUpdateButton({ placement = 'bottom' }: { placement?: 'top' | 
         aria-label={updateLabel}
         onClick={handleUpdateClick}
         className="flex size-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-accent">
-        <CircleArrowUp className="lucide-custom size-[18px] text-success" strokeWidth={1.8} />
+        <ArrowUpCircle className="size-[18px] text-success" strokeWidth={1.7} />
       </Button>
     </Tooltip>
   )
@@ -70,7 +70,7 @@ export function ShellTabBarActions() {
             aria-label={t('globalSearch.open')}
             onClick={handleSearchClick}
             className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground dark:text-muted-foreground">
-            <Search size={16} strokeWidth={1.8} />
+            <Search width={16} height={16} strokeWidth={1.7} />
           </Button>
         </CommandTooltip>
         {sidebarLayout === 'hidden' && (
@@ -82,7 +82,7 @@ export function ShellTabBarActions() {
               aria-label={t('settings.title')}
               onClick={() => openSettingsTab()}
               className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground dark:text-muted-foreground">
-              <Settings size={16} strokeWidth={1.8} />
+              <Settings width={16} height={16} strokeWidth={1.7} />
             </Button>
           </CommandTooltip>
         )}

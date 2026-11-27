@@ -1,4 +1,4 @@
-import { Copy, LoaderCircle, Mic, RotateCcw, Settings, Square, Trash2, Undo2, X } from 'lucide-react'
+import { Copy, Microphone, Refresh, Settings, Square, Trash, Undo, Xmark } from 'iconoir-react'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import { getQuickPanelSearchAliases } from '@renderer/components/composer/quickPanel'
@@ -99,15 +99,15 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
                 : t('chat.input.dictation.action.start')
     const icon =
       phase === 'recording' ? (
-        <Square />
+        <Square strokeWidth={1.65} />
       ) : processing || phase === 'starting' ? (
-        <LoaderCircle className="animate-spin" />
+        <Refresh className="animate-spin" strokeWidth={1.65} />
       ) : phase === 'failed' && retryAvailable ? (
-        <RotateCcw />
+        <Refresh strokeWidth={1.65} />
       ) : phase === 'recovery' ? (
-        <Undo2 />
+        <Undo strokeWidth={1.65} />
       ) : (
-        <Mic />
+        <Microphone strokeWidth={1.65} />
       )
     const submenu: ComposerToolLauncher[] = []
 
@@ -117,7 +117,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
         kind: 'command' as const,
         sources: ['root-panel'] as const,
         label: t('settings.voice.action.stop_recording'),
-        icon: <Square />,
+        icon: <Square strokeWidth={1.65} />,
         action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
           runAction(() => dictationService.stop(), inputAdapter)
       })
@@ -128,7 +128,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
         kind: 'command',
         sources: ['root-panel'],
         label: t('settings.voice.action.transcribe'),
-        icon: <Mic />,
+        icon: <Microphone strokeWidth={1.65} />,
         action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
           runAction(() => dictationService.transcribeRecording(), inputAdapter)
       })
@@ -139,7 +139,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
         kind: 'command' as const,
         sources: ['root-panel'] as const,
         label: t('chat.input.dictation.action.cancel'),
-        icon: <X />,
+        icon: <Xmark strokeWidth={1.65} />,
         action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
           runAction(() => dictationService.cancel(), inputAdapter)
       })
@@ -150,7 +150,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
         kind: 'command' as const,
         sources: ['root-panel'] as const,
         label: t('settings.voice.action.retry'),
-        icon: <RotateCcw />,
+        icon: <Refresh strokeWidth={1.65} />,
         action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
           runAction(() => dictationService.retry(), inputAdapter)
       })
@@ -162,7 +162,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
           kind: 'command' as const,
           sources: ['root-panel'] as const,
           label: t('settings.voice.action.insert_recovery'),
-          icon: <Undo2 />,
+          icon: <Undo strokeWidth={1.65} />,
           action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
             runAction(() => dictationService.insertRecovery(), inputAdapter)
         },
@@ -171,7 +171,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
           kind: 'command' as const,
           sources: ['root-panel'] as const,
           label: t('chat.input.dictation.action.copy_recovery'),
-          icon: <Copy />,
+          icon: <Copy strokeWidth={1.65} />,
           action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
             runAction(() => dictationService.copyRecovery(), inputAdapter)
         }
@@ -183,7 +183,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
         kind: 'command' as const,
         sources: ['root-panel'] as const,
         label: t('settings.voice.action.discard'),
-        icon: <Trash2 />,
+        icon: <Trash strokeWidth={1.65} />,
         action: ({ inputAdapter }: ComposerToolLauncherActionOptions) =>
           runAction(() => dictationService.discard(), inputAdapter)
       })
@@ -196,7 +196,7 @@ const DictationComposerRuntime = ({ context }: { context: DictationContext }) =>
         label: t(
           error === 'model_required' ? 'settings.dependencies.localModels.title' : 'settings.voice.action.open_settings'
         ),
-        icon: <Settings />,
+        icon: <Settings strokeWidth={1.65} />,
         action: () => openSettingsTab(error === 'model_required' ? '/settings/local-models' : '/settings/voice')
       })
     }

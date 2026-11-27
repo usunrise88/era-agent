@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { FileSearch, Globe, Image, Mic, Paperclip, Pointer, Zap } from 'lucide-react'
+import { Attachment, CursorPointer, Flash, Globe, MediaImage, Microphone, PageSearch } from 'iconoir-react'
 
 import { type ComposerToolScope, type ToolComposerToolbarContribution, TopicType } from './types'
 
@@ -18,7 +18,7 @@ export const ATTACHMENT_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition = {
     id: 'attachment',
     kind: 'dialog',
     order: 10,
-    icon: <Paperclip />
+    icon: <Attachment width={18} height={18} strokeWidth={1.65} />
   },
   label: (t) => t('chat.input.upload.attachment'),
   visibleInScopes: [TopicType.Chat, TopicType.Session, 'quick-assistant', 'painting']
@@ -29,7 +29,7 @@ export const DICTATION_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition = {
     id: 'dictation',
     kind: 'command',
     order: 60,
-    icon: <Mic />,
+    icon: <Microphone width={18} height={18} strokeWidth={1.65} />,
     availableWithoutModel: true
   },
   label: (t) => t('chat.input.dictation.title'),
@@ -41,7 +41,7 @@ export const GENERATE_IMAGE_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition 
     id: 'generate-image',
     kind: 'command',
     order: 20,
-    icon: <Image size={18} />
+    icon: <MediaImage width={18} height={18} strokeWidth={1.65} />
   },
   label: (t) => t('chat.input.generate_image'),
   visibleInScopes: [TopicType.Chat]
@@ -52,7 +52,7 @@ export const WEB_SEARCH_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition = {
     id: 'web-search',
     kind: 'command',
     order: 30,
-    icon: <Globe />
+    icon: <Globe width={18} height={18} strokeWidth={1.65} />
   },
   label: (t) => t('chat.input.web_search.label'),
   visibleInScopes: [TopicType.Chat]
@@ -63,7 +63,7 @@ export const KNOWLEDGE_BASE_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition 
     id: 'knowledge-base',
     kind: 'panel',
     order: 40,
-    icon: <FileSearch />
+    icon: <PageSearch width={18} height={18} strokeWidth={1.65} />
   },
   label: (t) => t('chat.input.knowledge_base'),
   visibleInScopes: [TopicType.Chat, TopicType.Session]
@@ -74,7 +74,7 @@ export const QUICK_PHRASES_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition =
     id: 'quick-phrases',
     kind: 'panel',
     order: 70,
-    icon: <Zap />
+    icon: <Flash width={18} height={18} strokeWidth={1.65} />
   },
   label: (t) => t('settings.prompts.title'),
   visibleInScopes: [TopicType.Chat, TopicType.Session, 'quick-assistant', 'painting']
@@ -85,7 +85,7 @@ export const PERMISSION_MODE_TOOLBAR_MANIFEST: ComposerToolbarManifestDefinition
     id: 'permission-mode',
     kind: 'group',
     order: 80,
-    icon: <Pointer size={18} color="#00b96b" />
+    icon: <CursorPointer width={18} height={18} strokeWidth={1.65} color="#00b96b" />
   },
   label: (t) => t('agent.settings.permissionMode.title', 'Permission Mode'),
   visibleInScopes: [TopicType.Session]

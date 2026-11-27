@@ -1,16 +1,18 @@
 import type { TFunction } from 'i18next'
-import { Bot, Check } from 'lucide-react'
+import { Check, Sparks } from 'iconoir-react'
 import type { ReactNode } from 'react'
 
 import { EmojiIcon } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
+import { BrandAssistantGlyph } from '@renderer/components/brand/BrandAssistantGlyph'
 import type { ActionDescriptor, ResolvedAction } from '@renderer/components/chat/actions/actionTypes'
 import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
 import type { AgentConfiguration } from '@shared/data/api/schemas/agents'
 import type { AssistantIconType } from '@shared/data/preference/preferenceTypes'
 import { DEFAULT_ASSISTANT_EMOJI } from '@shared/data/presets/defaultAssistant'
 import { isUniqueModelId, parseUniqueModelId } from '@shared/data/types/model'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { buildResolvedResourceEntityMenuAction } from './resourceEntityActions'
 
@@ -37,13 +39,16 @@ const RESOURCE_ICON_SIZE = 24
 const RESOURCE_GLYPH_SIZE = 14
 
 function renderFallbackAssistantIcon(emoji: string | null | undefined, size: number, glyphSize: number) {
+  if (getActiveBrand().id === 'era') {
+    return <BrandAssistantGlyph size={size} />
+  }
   return emoji ? (
     <EmojiIcon emoji={emoji} size={size} />
   ) : (
     <span
       className="flex items-center justify-center rounded-full bg-background-subtle"
       style={{ width: size, height: size }}>
-      <Bot size={glyphSize} />
+      <Sparks width={glyphSize} height={glyphSize} strokeWidth={1.65} />
     </span>
   )
 }
@@ -99,10 +104,14 @@ export function renderAgentEntityIcon(
       size={size}
       className="rounded-full object-cover"
       fallback={
-        <EmojiIcon
-          emoji={getAgentAvatarFromConfiguration(agent?.configuration) || DEFAULT_ASSISTANT_EMOJI}
-          size={size}
-        />
+        getActiveBrand().id === 'era' ? (
+          <BrandAssistantGlyph size={size} />
+        ) : (
+          <EmojiIcon
+            emoji={getAgentAvatarFromConfiguration(agent?.configuration) || DEFAULT_ASSISTANT_EMOJI}
+            size={size}
+          />
+        )
       }
     />
   )
@@ -116,7 +125,8 @@ export function buildResolvedIconTypeActions(
   return RESOURCE_ICON_TYPE_OPTIONS.map((type) => ({
     id: `${parentActionId}.${type}`,
     label: t(RESOURCE_ICON_TYPE_LABEL_KEYS[type]),
-    icon: currentIconType === type ? <Check size={14} /> : <span className="block size-4" />,
+    icon:
+      currentIconType === type ? <Check width={14} height={14} strokeWidth={1.7} /> : <span className="block size-4" />,
     order: 0,
     danger: false,
     availability: { visible: true, enabled: true },
@@ -149,7 +159,11 @@ export function buildIconTypeActionDescriptors<TContext extends { assistantIconT
     commandId: `${commandPrefix}.${type}`,
     label: ({ t }) => t(RESOURCE_ICON_TYPE_LABEL_KEYS[type]),
     icon: ({ assistantIconType }) =>
-      assistantIconType === type ? <Check size={14} /> : <span className="block size-4" />,
+      assistantIconType === type ? (
+        <Check width={14} height={14} strokeWidth={1.7} />
+      ) : (
+        <span className="block size-4" />
+      ),
     order: 0,
     surface: 'menu'
   }))

@@ -1,5 +1,5 @@
-import { Loader, type LucideIcon } from 'lucide-react'
-import type { FC } from 'react'
+import { Loader } from 'lucide-react'
+import type { ComponentType, FC } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -38,7 +38,7 @@ export type ArchiveSectionPagination =
 interface ArchiveSectionProps {
   /** Omitted by the mixed "All" section, which supplies domains per request. */
   domain?: ArchiveDomain
-  icon?: LucideIcon
+  icon?: ComponentType<{ className?: string; size?: number | string; strokeWidth?: number | string }>
   items: ArchiveItem[]
   isLoading: boolean
   error: Error | undefined

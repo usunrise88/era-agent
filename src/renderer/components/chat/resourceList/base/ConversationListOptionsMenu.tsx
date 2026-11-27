@@ -1,4 +1,4 @@
-import { ArrowDownUp, ChevronsDownUp, ChevronsUpDown, Group, MoreHorizontal } from 'lucide-react'
+import { Collapse, Expand, Group, MoreHoriz, Sort } from 'iconoir-react'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -96,14 +96,14 @@ export function ConversationListOptionsMenu<TMode extends string>({
       <Tooltip title={t('chat.list.options')} delay={500}>
         <DropdownMenuTrigger asChild>
           <ResourceList.HeaderActionButton type="button" aria-label={t('chat.list.options')}>
-            <MoreHorizontal className="block" />
+            <MoreHoriz className="block" strokeWidth={1.7} />
           </ResourceList.HeaderActionButton>
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end" className="w-max min-w-48 max-w-(--radix-dropdown-menu-content-available-width)">
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <Group size={16} />
+            <Group width={16} height={16} strokeWidth={1.65} />
             <span className="flex-1">{title}</span>
             <span className="text-muted-foreground text-xs">{selectedOption?.label}</span>
           </DropdownMenuSubTrigger>
@@ -124,7 +124,7 @@ export function ConversationListOptionsMenu<TMode extends string>({
         </DropdownMenuSub>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <ArrowDownUp size={16} />
+            <Sort width={16} height={16} strokeWidth={1.65} />
             <span className="flex-1">{t('chat.list.sort.title')}</span>
             <span className="text-muted-foreground text-xs">{t(SORT_LABEL_KEYS[sort.by])}</span>
           </DropdownMenuSubTrigger>
@@ -170,8 +170,8 @@ export function ConversationListOptionsMenu<TMode extends string>({
           <DropdownMenuItem asChild>
             <ResourceList.SectionToggleMenuItem
               className="gap-2 rounded-sm px-2"
-              expandIcon={<ChevronsUpDown size={16} />}
-              collapseIcon={<ChevronsDownUp size={16} />}
+              expandIcon={<Expand width={16} height={16} strokeWidth={1.65} />}
+              collapseIcon={<Collapse width={16} height={16} strokeWidth={1.65} />}
               sectionIds={sectionToggle.ids}
               expandLabel={sectionToggle.expandLabel}
               collapseLabel={sectionToggle.collapseLabel}

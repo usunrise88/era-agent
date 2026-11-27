@@ -1,4 +1,4 @@
-import { Activity, GitBranch, Globe } from 'lucide-react'
+import { Activity, GitBranch, Globe } from 'iconoir-react'
 import type { PropsWithChildren } from 'react'
 import { createContext, lazy, Suspense, use, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -338,10 +338,22 @@ function TopicRightPaneShortcuts({ browserEnabled = true }: { browserEnabled?: b
   return (
     <>
       {browserEnabled && browserControlEnabled && (
-        <RightPanelShortcut tab="browser" label={t('settings.browser.title')} icon={<Globe className="size-3.5" />} />
+        <RightPanelShortcut
+          tab="browser"
+          label={t('settings.browser.title')}
+          icon={<Globe className="size-3.5" strokeWidth={1.7} />}
+        />
       )}
-      <RightPanelShortcut tab="branch" label={t('chat.message.flow.title')} icon={<GitBranch className="size-3.5" />} />
-      <RightPanelShortcut tab={TRACE_PANE_ID} label={t('trace.label')} icon={<Activity className="size-3.5" />} />
+      <RightPanelShortcut
+        tab="branch"
+        label={t('chat.message.flow.title')}
+        icon={<GitBranch className="size-3.5" strokeWidth={1.7} />}
+      />
+      <RightPanelShortcut
+        tab={TRACE_PANE_ID}
+        label={t('trace.label')}
+        icon={<Activity className="size-3.5" strokeWidth={1.7} />}
+      />
     </>
   )
 }

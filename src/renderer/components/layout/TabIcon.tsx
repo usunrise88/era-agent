@@ -1,11 +1,13 @@
-import { Globe } from 'lucide-react'
+import { Globe } from 'iconoir-react'
 import { type FC, useState } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage, EmojiIcon } from '@cherrystudio/ui'
+import { BrandAssistantGlyph } from '@renderer/components/brand/BrandAssistantGlyph'
 import { getMiniAppsLogoRef, useMiniAppLogo } from '@renderer/components/icons/miniAppsLogo'
 import { MINI_APP_ROUTE_PREFIX } from '@renderer/utils/miniAppKeepAlive'
 import { cn } from '@renderer/utils/style'
 import { TAB_ICON_EMOJI_PREFIX } from '@renderer/utils/tabIcons'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import type { Tab } from '../../hooks/tab'
 import { getTabIcon } from './tabIcons'
@@ -28,7 +30,7 @@ export const TabIcon: FC<{ tab: Tab; size: number; className?: string }> = ({ ta
       <Avatar className={cn('rounded-[3px]', className)} style={{ width: size, height: size }}>
         <AvatarImage src={tab.icon} alt="" referrerPolicy="no-referrer" />
         <AvatarFallback className="rounded-none bg-transparent">
-          <Globe size={size} strokeWidth={1.6} />
+          <Globe width={size} height={size} strokeWidth={1.65} />
         </AvatarFallback>
       </Avatar>
     )
@@ -36,6 +38,9 @@ export const TabIcon: FC<{ tab: Tab; size: number; className?: string }> = ({ ta
   if (icon) {
     // Per-entity emoji (chat assistant / agent avatar), stored as `emoji:<glyph>`.
     if (icon.startsWith(TAB_ICON_EMOJI_PREFIX)) {
+      if (getActiveBrand().id === 'era') {
+        return <BrandAssistantGlyph size={size + 2} className={cn('rounded-[4px]', className)} />
+      }
       return <EmojiIcon emoji={icon.slice(TAB_ICON_EMOJI_PREFIX.length)} size={size} className={className} />
     }
     if (getMiniAppsLogoRef(icon)) {

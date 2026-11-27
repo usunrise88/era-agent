@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, X } from 'lucide-react'
+import { ArrowLeft, Plus, Xmark } from 'iconoir-react'
 import {
   cloneElement,
   isValidElement,
@@ -192,7 +192,13 @@ const FocusedTabButton = ({ tab, onBack, drag, tabRef, ref, ...rest }: FocusedTa
         drag.isDragging ? 'cursor-grabbing' : 'cursor-pointer',
         rest.className
       )}>
-      <ArrowLeft className="transition-colors group-hover:text-foreground" size={16} strokeWidth={1.7} aria-hidden />
+      <ArrowLeft
+        className="transition-colors group-hover:text-foreground"
+        width={16}
+        height={16}
+        strokeWidth={1.7}
+        aria-hidden
+      />
       <span>{t('common.back')}</span>
     </button>
   )
@@ -407,7 +413,7 @@ const NormalTabButton = ({
                 ? 'w-[18px] opacity-100'
                 : 'pointer-events-none w-0 opacity-0 focus-visible:pointer-events-auto focus-visible:w-[18px] focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:w-[18px] group-hover:opacity-100'
             )}>
-            <X size={10} />
+            <Xmark width={11} height={11} strokeWidth={1.9} />
           </div>
         )}
     </button>
@@ -1189,7 +1195,7 @@ export const AppShellTabBar = ({
                   'sticky right-0 ml-0.5 flex h-7 w-7 shrink-0 appearance-none items-center justify-center rounded-[10px] border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors [-webkit-app-region:no-drag] hover:text-sidebar-foreground',
                   isMacTransparentWindow ? 'hover:bg-white/50 dark:hover:bg-white/8' : 'hover:bg-sidebar-accent'
                 )}>
-                <Plus size={14} />
+                <Plus width={14} height={14} strokeWidth={1.7} />
               </button>
             </Tooltip>
           )}

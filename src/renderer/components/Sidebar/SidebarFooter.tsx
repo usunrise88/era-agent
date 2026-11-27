@@ -1,4 +1,4 @@
-import { Columns2 } from 'lucide-react'
+import { ViewColumns2 } from 'iconoir-react'
 import React from 'react'
 
 import { Button } from '@cherrystudio/ui'
@@ -59,7 +59,7 @@ function IconFooter({ user, userAction, actions, extensionsLabel, onExtensionsCl
             onClick={onExtensionsClick}
             size="icon"
             className="shell-navigation-item size-9 rounded-full">
-            <Columns2 className="size-4.5" strokeWidth={1.6} />
+            <ViewColumns2 className="size-4.5" strokeWidth={1.65} />
           </Button>
         </SidebarTooltip>
       )}
@@ -94,7 +94,7 @@ function FullFooter({ user, userAction, actions, extensionsLabel, onExtensionsCl
           aria-label={extensionsLabel}
           onClick={onExtensionsClick}
           className="shell-navigation-item flex w-full items-center gap-2.5 rounded-full px-2.5 py-1.75 text-[13px]">
-          <Columns2 size={16} strokeWidth={1.6} />
+          <ViewColumns2 width={16} height={16} strokeWidth={1.65} />
           <span>{extensionsLabel}</span>
         </Button>
       )}

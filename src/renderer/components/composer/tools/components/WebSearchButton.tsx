@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Globe } from 'lucide-react'
+import { Globe } from 'iconoir-react'
 import type { FC, MouseEventHandler } from 'react'
 import { memo, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -54,7 +54,7 @@ const WebSearchProviderIcon: FC<{ iconRef?: IconRef; providerName?: string }> = 
           displayContext="toolbar"
         />
       ) : (
-        <Globe size={TOOLBAR_ICON_SIZE} aria-hidden />
+        <Globe width={TOOLBAR_ICON_SIZE} height={TOOLBAR_ICON_SIZE} strokeWidth={1.65} aria-hidden />
       )}
     </span>
   )

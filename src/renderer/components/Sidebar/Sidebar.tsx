@@ -1,5 +1,5 @@
 import '../layout/ShellNavigation.css'
-import { ChevronDown, Search } from 'lucide-react'
+import { NavArrowDown, Search } from 'iconoir-react'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button, Separator, Tooltip } from '@cherrystudio/ui'
@@ -173,7 +173,7 @@ export function Sidebar({
       {contentLayout === 'full' && (
         <>
           <span className="min-w-0 flex-1 truncate text-[13px] text-sidebar-foreground">{user.name}</span>
-          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+          <NavArrowDown className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.65} />
         </>
       )}
     </Button>
@@ -255,7 +255,7 @@ export function Sidebar({
                   handleDismiss()
                 }}
                 className="flex cursor-pointer items-center gap-2 rounded-md bg-sidebar-accent/50 px-2.5 py-1.5 text-muted-foreground text-xs transition-colors [-webkit-app-region:no-drag] hover:bg-accent">
-                <Search size={13} />
+                <Search width={13} height={13} strokeWidth={1.7} />
                 <span>{searchLabel}</span>
               </Button>
             </div>
@@ -325,7 +325,7 @@ export function Sidebar({
               aria-label={searchLabel}
               onClick={onSearchClick}
               className="flex cursor-pointer items-center gap-2 rounded-md bg-sidebar-accent px-2.5 py-1.5 text-muted-foreground text-xs transition-colors [-webkit-app-region:no-drag] hover:bg-accent">
-              <Search size={13} />
+              <Search width={13} height={13} strokeWidth={1.7} />
               <span>{searchLabel}</span>
             </Button>
           </div>
@@ -339,7 +339,7 @@ export function Sidebar({
                 aria-label={searchLabel}
                 onClick={onSearchClick}
                 className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground">
-                <Search size={16} strokeWidth={1.6} />
+                <Search width={16} height={16} strokeWidth={1.65} />
               </Button>
             </SidebarTooltip>
           </div>

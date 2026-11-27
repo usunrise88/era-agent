@@ -1,5 +1,5 @@
 import { arrayMove } from '@dnd-kit/helpers'
-import { CircleOff, LoaderCircle, Settings, WifiOff } from 'lucide-react'
+import { Prohibition, Refresh, Settings, WifiOff } from 'iconoir-react'
 import type { ReactElement, Ref } from 'react'
 import {
   lazy,
@@ -211,11 +211,12 @@ export default function Sidebar({
           ? resolution.resource.renderIcon
           : ({ glyphSize }: SidebarIconPresentation) => {
               const Icon =
-                resolution.status === 'loading' ? LoaderCircle : resolution.status === 'missing' ? CircleOff : WifiOff
+                resolution.status === 'loading' ? Refresh : resolution.status === 'missing' ? Prohibition : WifiOff
               return (
                 <Icon
-                  size={glyphSize}
-                  strokeWidth={1.6}
+                  width={glyphSize}
+                  height={glyphSize}
+                  strokeWidth={1.65}
                   className={resolution.status === 'loading' ? 'animate-spin' : undefined}
                 />
               )
@@ -313,7 +314,7 @@ export default function Sidebar({
                   ? 'shell-navigation-item size-9 rounded-full'
                   : 'shell-navigation-item flex w-full items-center justify-start gap-2.5 rounded-full px-2.5 py-1.75 text-[13px]'
               }>
-              <Settings className="size-4.5" strokeWidth={1.6} />
+              <Settings className="size-4.5" strokeWidth={1.65} />
               {footerLayout === 'full' && <span>{t('settings.title')}</span>}
             </Button>
           </Tooltip>

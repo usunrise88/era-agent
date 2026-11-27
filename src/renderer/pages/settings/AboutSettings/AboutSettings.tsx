@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { debounce } from 'es-toolkit/compat'
-import { BadgeQuestionMark, Bug, Building2, Github, Globe, MessageSquareText, Rss, Star } from 'lucide-react'
+import { Bug, Building, Github, Globe, MessageText, OpenBook, RssFeed, Star } from 'iconoir-react'
 import type { FC, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -305,21 +305,21 @@ const AboutSettings: FC = () => {
 
       <SettingGroup theme={theme}>
         <AboutActionRow
-          icon={<BadgeQuestionMark className="size-4.5" />}
+          icon={<OpenBook className="size-4.5" strokeWidth={1.65} />}
           title={t('docs.title')}
           actionLabel={t('settings.about.website.button')}
           onAction={onOpenDocs}
         />
         <Divider className="my-3" />
         <AboutActionRow
-          icon={<Rss className="size-4.5" />}
+          icon={<RssFeed className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.releases.title')}
           actionLabel={t('settings.about.releases.button')}
           onAction={() => (activeBrand.id === 'cherry' ? showReleases() : onOpenWebsite(activeBrand.releasesUrl))}
         />
         <Divider className="my-3" />
         <AboutActionRow
-          icon={<Globe className="size-4.5" />}
+          icon={<Globe className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.website.title')}
           actionLabel={t('settings.about.website.button')}
           onAction={() =>
@@ -334,11 +334,11 @@ const AboutSettings: FC = () => {
         />
         <Divider className="my-3" />
         <AboutActionRow
-          icon={<Github className="size-4.5" />}
+          icon={<Github className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.repository.title')}
           actionLabel={
             <>
-              <Star aria-hidden="true" className="lucide-custom size-3.5 text-foreground-tertiary" />
+              <Star aria-hidden="true" className="size-3.5 text-foreground-tertiary" strokeWidth={1.7} />
               {t('settings.about.repository.button')}
             </>
           }
@@ -346,14 +346,14 @@ const AboutSettings: FC = () => {
         />
         <Divider className="my-3" />
         <AboutActionRow
-          icon={<MessageSquareText className="size-4.5" />}
+          icon={<MessageText className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.feedback.title')}
           actionLabel={t('settings.about.feedback.button')}
           onAction={() => setFeedbackOpen(true)}
         />
         <Divider className="my-3" />
         <AboutActionRow
-          icon={<Building2 className="size-4.5" />}
+          icon={<Building className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.enterprise.title')}
           actionLabel={t('settings.about.website.button')}
           onAction={showEnterprise}
@@ -361,7 +361,7 @@ const AboutSettings: FC = () => {
         <Divider className="my-3" />
         <AboutActionRow
           id="setting-about-debug-tools"
-          icon={<Bug className="size-4.5" />}
+          icon={<Bug className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.debug.title')}
           actionLabel={t('settings.about.debug.open')}
           onAction={debug}

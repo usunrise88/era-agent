@@ -1,4 +1,4 @@
-import { ChevronDown, RotateCcw, X } from 'lucide-react'
+import { NavArrowDown, Refresh, Xmark } from 'iconoir-react'
 import {
   type ComponentPropsWithoutRef,
   type FocusEvent,
@@ -241,7 +241,7 @@ export const SelectedModelsTrigger = ({
                     aria-label={t('models.selection.remove_model', { name: model.name })}
                     className="size-4 min-h-4 shrink-0 rounded p-0 text-muted-foreground shadow-none transition-colors hover:bg-accent hover:text-foreground focus-visible:opacity-100 [&_svg]:size-3"
                     onClick={handleRemove(model)}>
-                    <X />
+                    <Xmark strokeWidth={1.8} />
                   </Button>
                 </div>
               </div>
@@ -256,7 +256,7 @@ export const SelectedModelsTrigger = ({
           size="sm"
           className="h-7 w-full justify-start gap-2 px-2 text-xs shadow-none"
           onClick={handleRestore}>
-          <RotateCcw className="size-3.5" />
+          <Refresh className="size-3.5" strokeWidth={1.7} />
           <span>{t('models.selection.restore_default')}</span>
           {assistantModel ? (
             <span className="ml-auto truncate text-muted-foreground">{assistantModel.name}</span>
@@ -296,8 +296,10 @@ export const SelectedModelsTrigger = ({
               </span>
             </>
           )}
-          <ChevronDown
-            size={14}
+          <NavArrowDown
+            width={14}
+            height={14}
+            strokeWidth={1.7}
             aria-hidden
             className={cn('text-muted-foreground', iconOnly && hasVisibleTriggerIcon && 'hidden')}
           />
