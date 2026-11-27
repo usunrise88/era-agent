@@ -1,4 +1,11 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const { parse } = require('yaml')
+
 module.exports = async function createEraEditionConfig() {
+  const baseConfig = parse(fs.readFileSync(path.join(__dirname, 'electron-builder.yml'), 'utf-8'))
+  const baseExtraResources = Array.isArray(baseConfig.extraResources) ? baseConfig.extraResources : []
+
   return {
     extends: './electron-builder.yml',
     appId: 'ru.era-platform.agent',
@@ -16,11 +23,37 @@ module.exports = async function createEraEditionConfig() {
       cherryEdition: 'global',
       appBrand: 'era'
     },
+    extraResources: [
+      ...baseExtraResources,
+      {
+        from: 'src/main/services/webSearch/openWebSearch/LICENSE',
+        to: 'open-web-search/LICENSE'
+      },
+      {
+        from: 'src/main/services/webSearch/openWebSearch/NOTICE.txt',
+        to: 'open-web-search/NOTICE.txt'
+      }
+    ],
     win: {
-      executableName: 'Era Agent'
+      executableName: 'Era Agent',
+      icon: 'build/brand/era/icon.ico',
+      verifyUpdateCodeSignature: false
+    },
+    nsis: {
+      guid: 'b9d7b11c-9e42-4b7f-a8c1-2f5a9e8c3d41',
+      include: 'build/brand/era/nsis-installer.nsh',
+      shortcutName: 'Era Agent',
+      uninstallDisplayName: 'Era Agent'
     },
     linux: {
-      executableName: 'era-agent'
+      executableName: 'era-agent',
+      desktop: {
+        entry: {
+          Name: 'Era Agent',
+          StartupWMClass: 'EraAgent'
+        }
+      },
+      mimeTypes: ['x-scheme-handler/era-agent']
     }
   }
 }

@@ -1,0 +1,169 @@
+name: Release Era Agent (Windows x64)
+
+on:
+  push:
+    tags:
+      - "era-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. era-v0.1.0)"
+        required: true
+        default: "era-v0.1.0"
+        type: string
+      prerelease:
+        description: "Mark release as prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build & Publish Era Agent (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: windows-x64-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            windows-x64-pnpm-
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            PRERELEASE="false"
+          else
+            TAG="${{ inputs.tag }}"
+            PRERELEASE="${{ inputs.prerelease }}"
+          fi
+
+          VERSION="${TAG#era-v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag=${TAG}, version=${VERSION}, prerelease=${PRERELEASE}"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set build version from release tag
+        shell: bash
+        run: |
+          npm version "${{ steps.meta.outputs.version }}" --no-git-tag-version --allow-same-version --ignore-scripts
+
+      - name: Build Era Agent bundle & utility processes
+        run: pnpm run build:era
+        env:
+          APP_BRAND: era
+          CHERRY_EDITION: global
+          CHERRY_RELEASE_JS_ONLY: "true"
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Verify built Era assets and utility processes
+        shell: bash
+        run: |
+          test -f out/main/main.js
+          test -f out/utility-process/open-web-search.js
+          ls -la out/utility-process/
+          ls -la out/renderer/assets/ | grep -E "main_video|era-icon" || true
+
+      - name: Package Windows x64 installer & portable (.exe)
+        run: pnpm exec electron-builder --config electron-builder.era.config.cjs --win --x64 --publish never
+        env:
+          APP_BRAND: era
+          CHERRY_EDITION: global
+          ELECTRON_BUILDER_7Z_FILTER: BCJ
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Verify generated Windows artifacts
+        shell: bash
+        run: |
+          ls -lh dist/
+          EXE_COUNT=$(find dist -maxdepth 1 -name '*.exe' -size +0c | wc -l)
+          echo "Found ${EXE_COUNT} non-empty .exe artifact(s)"
+          test "${EXE_COUNT}" -ge 1
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          cat <<EOF > release-notes.md
+          ## Era Agent v${VERSION} (Windows x64)
+
+          ### Что нового / Highlights
+          - **Брендирование Era Agent**: фирменная палитра и типографика, квадратная иконка с лентой Эры (multi-size \`icon.ico\`), обновлённые ссылки и настройки по умолчанию.
+          - **Обновлённый UI**: набор иконок Iconoir, монохромные аватары, прозрачный 3D-видеофон на пустом чате и фирменный 3× видео-спиннер загрузки.
+          - **Встроенный локальный поиск \`open-webSearch\`**: мультидвижковый HTTP-поиск (\`bing\`, \`duckduckgo\`, \`brave\`, \`startpage\`, \`exa\`, \`hackernews\`) и чтение веб-страниц (\`@mozilla/readability\`) в выделенном Electron Utility Process — работает сразу из коробки **без API-ключей** и без нативного \`koffi\`/\`playwright\`, с поддержкой корпоративного прокси и SSRF-защитой.
+
+          ### Артефакты Windows x64
+          - **NSIS Installer** (\`*-setup.exe\`) — стандартный установщик Windows.
+          - **Portable** (\`*-portable.exe\`) — портативная версия без установки.
+
+          > Сборка тестовая и не подписана коммерческим Windows-сертификатом: при первом запуске Windows SmartScreen может показать предупреждение («Подробнее» → «Выполнить в любом случае»).
+          EOF
+
+          FILES=()
+          for pattern in "dist/*.exe" "dist/*.blockmap" "dist/latest*.yml"; do
+            for f in $pattern; do
+              if [ -f "$f" ]; then
+                FILES+=("$f")
+              fi
+            done
+          done
+
+          echo "Uploading release assets: ${FILES[*]}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "Era Agent v${VERSION} (Windows x64)" \
+              --notes-file release-notes.md
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            EXTRA_ARGS=()
+            if [ "$PRERELEASE" = "true" ]; then
+              EXTRA_ARGS+=(--prerelease)
+            fi
+            gh release create "$TAG" "${FILES[@]}" \
+              --title "Era Agent v${VERSION} (Windows x64)" \
+              --notes-file release-notes.md \
+              --target "$GITHUB_SHA" \
+              "${EXTRA_ARGS[@]}"
+          fi
