@@ -17,6 +17,10 @@ import {
   DIALOGIST_CLIENT_ID,
   DIALOGIST_DEFAULT_CONTEXT_WINDOW,
   DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
+  DIALOGIST_DEFAULT_MODEL_GROUP,
+  DIALOGIST_DEFAULT_MODEL_ID,
+  DIALOGIST_DEFAULT_MODEL_NAME,
+  DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
   DIALOGIST_PROVIDER_ID,
   DIALOGIST_PROVIDER_NAME
 } from '@shared/data/presets/dialogist'
@@ -38,9 +42,13 @@ export interface DialogistProvisioningServiceDeps {
   fetchFn?: FetchLike
 }
 
-function isLegacyCherryModelId(modelId: string | null | undefined): boolean {
+function isReplaceableDefaultModelId(modelId: string | null | undefined): boolean {
   if (!modelId) return true
-  return modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) || modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
+  return (
+    modelId === DIALOGIST_DEFAULT_UNIQUE_MODEL_ID ||
+    modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) ||
+    modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
+  )
 }
 
 @Injectable('DialogistProvisioningService')
@@ -182,7 +190,11 @@ export class DialogistProvisioningService extends BaseService {
   private ensureDialogistProviderScaffold(enabled: boolean, baseUrl: string | null): void {
     try {
       const dbService = application.get('DbService')
-      let changed = false
+      const preferenceService = application.get('PreferenceService')
+      const updatedAssistantIds: string[] = []
+      const preferenceKeysToSwitch: Array<(typeof DEFAULT_MODEL_PREFERENCE_KEYS)[number]> = []
+      let providerChanged = false
+      let modelChanged = false
 
       dbService.withWriteTx((tx) => {
         const [existing] = tx
@@ -213,12 +225,117 @@ export class DialogistProvisioningService extends BaseService {
             },
             { pkColumn: userProviderTable.providerId, position: 'first' }
           )
-          changed = true
+          providerChanged = true
+        }
+
+        const [existingModel] = tx
+          .select({ id: userModelTable.id })
+          .from(userModelTable)
+          .where(eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID))
+          .limit(1)
+          .all()
+
+        if (!existingModel) {
+          insertManyWithOrderKey(
+            tx,
+            userModelTable,
+            [
+              {
+                id: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
+                providerId: DIALOGIST_PROVIDER_ID,
+                modelId: DIALOGIST_DEFAULT_MODEL_ID,
+                presetModelId: null,
+                name: DIALOGIST_DEFAULT_MODEL_NAME,
+                description: null,
+                group: DIALOGIST_DEFAULT_MODEL_GROUP,
+                capabilities: [] as ModelCapability[],
+                inputModalities: null,
+                outputModalities: null,
+                endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
+                contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+                maxInputTokens: null,
+                maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
+                supportsStreaming: true,
+                reasoning: null,
+                parameters: null,
+                pricing: null,
+                isEnabled: true,
+                isHidden: false,
+                isDeprecated: false,
+                notes: null
+              }
+            ],
+            { pkColumn: userModelTable.id, scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID) }
+          )
+          modelChanged = true
+        }
+
+        const assistants = tx
+          .select({ id: assistantTable.id, modelId: assistantTable.modelId })
+          .from(assistantTable)
+          .where(isNull(assistantTable.deletedAt))
+          .all()
+
+        for (const assistant of assistants) {
+          if (
+            !assistant.modelId ||
+            assistant.modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) ||
+            assistant.modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
+          ) {
+            tx.update(assistantTable)
+              .set({ modelId: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID })
+              .where(eq(assistantTable.id, assistant.id))
+              .run()
+            updatedAssistantIds.push(assistant.id)
+          }
+        }
+
+        for (const key of DEFAULT_MODEL_PREFERENCE_KEYS) {
+          const [prefRow] = tx
+            .select({ value: preferenceTable.value })
+            .from(preferenceTable)
+            .where(and(eq(preferenceTable.scope, 'default'), eq(preferenceTable.key, key)))
+            .limit(1)
+            .all()
+
+          const currentValue =
+            typeof prefRow?.value === 'string'
+              ? prefRow.value
+              : typeof preferenceService.get(key) === 'string'
+                ? (preferenceService.get(key) as string)
+                : ''
+          if (
+            !currentValue ||
+            currentValue.startsWith(`${CHERRYAI_PROVIDER_ID}::`) ||
+            currentValue.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
+          ) {
+            preferenceKeysToSwitch.push(key)
+          }
         }
       })
 
-      if (changed) {
-        notifyDataApiDataChange([{ endpoint: '/providers', kind: 'membership', entityIds: [DIALOGIST_PROVIDER_ID] }])
+      if (preferenceKeysToSwitch.length > 0) {
+        const updates: Record<string, string> = {}
+        for (const key of preferenceKeysToSwitch) {
+          updates[key] = DIALOGIST_DEFAULT_UNIQUE_MODEL_ID
+        }
+        void preferenceService.setMultiple(updates).catch((error) => {
+          logger.warn('Failed to switch legacy default model preferences to Dialogist', error as Error)
+        })
+      }
+
+      const effects: DataApiDataChangeEffect[] = []
+      if (providerChanged) {
+        effects.push({ endpoint: '/providers', kind: 'membership', entityIds: [DIALOGIST_PROVIDER_ID] })
+      }
+      if (modelChanged) {
+        effects.push({ endpoint: '/models', kind: 'membership' })
+      }
+      if (updatedAssistantIds.length > 0) {
+        effects.push({ endpoint: '/assistants', kind: 'projection', entityIds: updatedAssistantIds })
+      }
+      if (effects.length > 0) {
+        notifyDataApiDataChange(effects)
       }
     } catch (error) {
       logger.warn('Failed to ensure Dialogist provider scaffold', error as Error)
@@ -380,7 +497,7 @@ export class DialogistProvisioningService extends BaseService {
           .all()
 
         for (const assistant of assistants) {
-          if (isLegacyCherryModelId(assistant.modelId)) {
+          if (isReplaceableDefaultModelId(assistant.modelId)) {
             tx.update(assistantTable).set({ modelId: uniqueModelId }).where(eq(assistantTable.id, assistant.id)).run()
             updatedAssistantIds.push(assistant.id)
           }
@@ -400,7 +517,7 @@ export class DialogistProvisioningService extends BaseService {
               : typeof preferenceService.get(key) === 'string'
                 ? (preferenceService.get(key) as string)
                 : ''
-          if (isLegacyCherryModelId(currentValue)) {
+          if (isReplaceableDefaultModelId(currentValue)) {
             preferenceKeysToSwitch.push(key)
           }
         }

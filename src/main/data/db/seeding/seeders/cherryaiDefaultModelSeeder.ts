@@ -18,7 +18,19 @@ import {
   CHERRYAI_PROVIDER_ID,
   CHERRYAI_PROVIDER_NAME
 } from '@shared/data/presets/cherryai'
-import type { ModelCapability } from '@shared/data/types/model'
+import {
+  DIALOGIST_CLIENT_ID,
+  DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+  DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
+  DIALOGIST_DEFAULT_MODEL_GROUP,
+  DIALOGIST_DEFAULT_MODEL_ID,
+  DIALOGIST_DEFAULT_MODEL_NAME,
+  DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
+  DIALOGIST_PROVIDER_ID,
+  DIALOGIST_PROVIDER_NAME
+} from '@shared/data/presets/dialogist'
+import { ENDPOINT_TYPE as MODEL_ENDPOINT_TYPE, type ModelCapability } from '@shared/data/types/model'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import type { DbType, ISeeder } from '../../types'
 import { hashObject } from '../hashObject'
@@ -38,7 +50,47 @@ type CherryAiDefaultModelRow = Omit<InsertUserModelRow, 'orderKey'>
 type DefaultModelPreferenceRow = {
   scope: typeof DEFAULT_MODEL_PREFERENCE_SCOPE
   key: (typeof DEFAULT_MODEL_PREFERENCE_KEYS)[number]
-  value: typeof CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
+  value: string
+}
+
+function createDialogistDefaultProviderRow(): ManagedCherryProviderRow {
+  return {
+    providerId: DIALOGIST_PROVIDER_ID,
+    presetProviderId: DIALOGIST_PROVIDER_ID,
+    name: DIALOGIST_PROVIDER_NAME,
+    endpointConfigs: null,
+    defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+    authConfig: { type: 'oauth', clientId: DIALOGIST_CLIENT_ID },
+    providerSettings: null,
+    isEnabled: false
+  }
+}
+
+function createDialogistDefaultModelRow(): CherryAiDefaultModelRow {
+  return {
+    id: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
+    providerId: DIALOGIST_PROVIDER_ID,
+    modelId: DIALOGIST_DEFAULT_MODEL_ID,
+    presetModelId: null,
+    name: DIALOGIST_DEFAULT_MODEL_NAME,
+    description: null,
+    group: DIALOGIST_DEFAULT_MODEL_GROUP,
+    capabilities: [] as ModelCapability[],
+    inputModalities: null,
+    outputModalities: null,
+    endpointTypes: [MODEL_ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
+    contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+    maxInputTokens: null,
+    maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
+    supportsStreaming: true,
+    reasoning: null,
+    parameters: null,
+    pricing: null,
+    isEnabled: true,
+    isHidden: false,
+    isDeprecated: false,
+    notes: null
+  }
 }
 
 function createCherryAiProviderRow(): ManagedCherryProviderRow {
@@ -126,16 +178,16 @@ export function ensureCherryAiDefaultProviderAndModelTx(tx: TxLike): void {
   })
 }
 
-function createDefaultModelPreferenceRows(): DefaultModelPreferenceRow[] {
+function createDefaultModelPreferenceRows(defaultUniqueModelId: string): DefaultModelPreferenceRow[] {
   return DEFAULT_MODEL_PREFERENCE_KEYS.map((key) => ({
     scope: DEFAULT_MODEL_PREFERENCE_SCOPE,
     key,
-    value: CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
+    value: defaultUniqueModelId
   }))
 }
 
-function ensureDefaultModelPreferencesTx(tx: TxLike): void {
-  for (const { scope, key, value } of createDefaultModelPreferenceRows()) {
+function ensureDefaultModelPreferencesTx(tx: TxLike, defaultUniqueModelId: string): void {
+  for (const { scope, key, value } of createDefaultModelPreferenceRows(defaultUniqueModelId)) {
     const [existing] = tx
       .select({ value: preferenceTable.value })
       .from(preferenceTable)
@@ -156,23 +208,56 @@ function ensureDefaultModelPreferencesTx(tx: TxLike): void {
   }
 }
 
+function ensureDialogistDefaultProviderAndModelTx(tx: TxLike): void {
+  providerService.batchUpsertTx(tx, [createDialogistDefaultProviderRow()])
+
+  const [existing] = tx
+    .select({ id: userModelTable.id })
+    .from(userModelTable)
+    .where(eq(userModelTable.id, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID))
+    .limit(1)
+    .all()
+
+  if (existing) return
+
+  insertManyWithOrderKey(tx, userModelTable, [createDialogistDefaultModelRow()], {
+    pkColumn: userModelTable.id,
+    scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID)
+  })
+}
+
 function ensureCherryAiDefaultModelSetupTx(tx: TxLike): void {
+  if (getActiveBrand().features.dialogistAuth) {
+    ensureDialogistDefaultProviderAndModelTx(tx)
+    ensureDefaultModelPreferencesTx(tx, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
+    return
+  }
+
   ensureCherryAiDefaultProviderAndModelTx(tx)
-  ensureDefaultModelPreferencesTx(tx)
+  ensureDefaultModelPreferencesTx(tx, CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
 }
 
 export class CherryAiDefaultModelSeeder implements ISeeder {
   readonly name = 'cherryaiDefaultModel'
-  readonly description = 'Ensure CherryAI providers, default model, and default model preferences'
+  readonly description = 'Ensure default providers, default model, and default model preferences'
   readonly version: string
 
   constructor() {
-    this.version = hashObject({
-      provider: createCherryAiProviderRow(),
-      cloudProvider: createCherryCloudProviderRow(),
-      model: createCherryAiDefaultModelRow(),
-      preferences: createDefaultModelPreferenceRows()
-    })
+    const useDialogist = getActiveBrand().features.dialogistAuth
+    this.version = hashObject(
+      useDialogist
+        ? {
+            provider: createDialogistDefaultProviderRow(),
+            model: createDialogistDefaultModelRow(),
+            preferences: createDefaultModelPreferenceRows(DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
+          }
+        : {
+            provider: createCherryAiProviderRow(),
+            cloudProvider: createCherryCloudProviderRow(),
+            model: createCherryAiDefaultModelRow(),
+            preferences: createDefaultModelPreferenceRows(CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
+          }
+    )
   }
 
   run(db: DbType): void {

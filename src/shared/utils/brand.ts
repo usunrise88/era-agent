@@ -15,6 +15,7 @@ export interface BrandFeatures {
   readonly imageGeneration: boolean
   readonly cherryCloud: boolean
   readonly dialogistAuth: boolean
+  readonly atlasKnowledge: boolean
 }
 
 export interface BrandProfile {
@@ -88,7 +89,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     features: {
       imageGeneration: false,
       cherryCloud: false,
-      dialogistAuth: true
+      dialogistAuth: true,
+      atlasKnowledge: true
     }
   },
   cherry: {
@@ -126,7 +128,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     features: {
       imageGeneration: true,
       cherryCloud: true,
-      dialogistAuth: false
+      dialogistAuth: false,
+      atlasKnowledge: false
     }
   }
 }

@@ -45,13 +45,16 @@ export function useCherryCloudModelSelectorPolicy({
   const [isCherryAIPinned, setCherryAIPinned] = usePersistCache('ui.model_selector.cherryai_pinned')
   const { providers } = useProviders({ enabled: true }, { enabled })
   const orderedProviderIds = useMemo(() => {
+    if (!cherryCloudEnabled) {
+      return [...(prioritizedProviderIds ?? []), ...providers.map(({ id }) => id)]
+    }
     if (isCherryAIPinned) return [...CHERRY_CLOUD_SELECTOR_PROVIDER_IDS, ...(prioritizedProviderIds ?? [])]
 
     const otherProviderIds = [...(prioritizedProviderIds ?? []), ...providers.map(({ id }) => id)].filter(
       (id) => !CHERRY_CLOUD_SELECTOR_PROVIDER_IDS.some((cloudId) => cloudId === id)
     )
     return [...otherProviderIds, ...CHERRY_CLOUD_SELECTOR_PROVIDER_IDS]
-  }, [isCherryAIPinned, prioritizedProviderIds, providers])
+  }, [cherryCloudEnabled, isCherryAIPinned, prioritizedProviderIds, providers])
   const { isModelHidden, isModelFree, getModelDescription, isModelUnavailable } = availability
   const modelFilter = useCallback<ModelSelectorFilter>(
     (model, provider) => !isModelHidden(model, includeAgentOnlyModels) && (filter?.(model, provider) ?? true),

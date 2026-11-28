@@ -12,7 +12,7 @@ import { userProviderTable } from '@data/db/schemas/userProvider'
 import { CherryAiDefaultModelSeeder } from '@data/db/seeding/seeders/cherryaiDefaultModelSeeder'
 import { DefaultAssistantSeeder } from '@data/db/seeding/seeders/defaultAssistantSeeder'
 import { generateOrderKeyBetween } from '@data/services/utils/orderKey'
-import { CHERRYAI_DEFAULT_UNIQUE_MODEL_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
+import { DIALOGIST_DEFAULT_UNIQUE_MODEL_ID, DIALOGIST_PROVIDER_ID } from '@shared/data/presets/dialogist'
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 
 describe('DefaultAssistantSeeder', () => {
@@ -20,7 +20,7 @@ describe('DefaultAssistantSeeder', () => {
   const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
   async function runCherryAiModelDependencySeed() {
-    // Provides the CherryAI model row the default assistant's modelId FK requires
+    // Provides the Dialogist default model row the default assistant's modelId FK requires
     new CherryAiDefaultModelSeeder().run(dbh.db)
   }
 
@@ -29,7 +29,7 @@ describe('DefaultAssistantSeeder', () => {
     vi.mocked(app.getPreferredSystemLanguages).mockReturnValue(['en-US'])
   })
 
-  it('seeds the default assistant when only the CherryAI default model dependency seed has run', async () => {
+  it('seeds the default assistant when only the default model dependency seed has run', async () => {
     await runCherryAiModelDependencySeed()
 
     new DefaultAssistantSeeder().run(dbh.db)
@@ -38,12 +38,12 @@ describe('DefaultAssistantSeeder', () => {
     const [provider] = await dbh.db
       .select()
       .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, CHERRYAI_PROVIDER_ID))
+      .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
       .limit(1)
     const [model] = await dbh.db
       .select()
       .from(userModelTable)
-      .where(eq(userModelTable.id, CHERRYAI_DEFAULT_UNIQUE_MODEL_ID))
+      .where(eq(userModelTable.id, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID))
       .limit(1)
     const [preference] = await dbh.db
       .select()
@@ -53,13 +53,13 @@ describe('DefaultAssistantSeeder', () => {
 
     expect(assistant?.id).toMatch(UUID_V4_PATTERN)
     expect(assistant).toMatchObject({
-      modelId: CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
+      modelId: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID
     })
     expect(provider).toMatchObject({
-      providerId: CHERRYAI_PROVIDER_ID
+      providerId: DIALOGIST_PROVIDER_ID
     })
-    expect(model?.id).toBe(CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
-    expect(preference?.value).toBe(CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
+    expect(model?.id).toBe(DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
+    expect(preference?.value).toBe(DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
 
     const [topic] = await dbh.db.select().from(topicTable).limit(1)
     expect(topic?.id).toMatch(UUID_V4_PATTERN)

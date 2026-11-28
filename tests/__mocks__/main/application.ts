@@ -136,6 +136,7 @@ export const defaultServiceInstances = {
 } as const
 
 const CONDITIONAL_SERVICES = new Set([
+  'AtlasKnowledgeService',
   'CherryCloudService',
   'CherryCloudNotificationService',
   'DialogistAuthService',

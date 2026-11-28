@@ -482,7 +482,11 @@ export class DialogistAuthService extends BaseService {
     return promise
   }
 
-  public async getProductToken(audience: 'atlas', orgId?: string): Promise<string> {
+  public async getProductToken(
+    audience: 'atlas',
+    orgId?: string,
+    options?: { forceRefresh?: boolean }
+  ): Promise<string> {
     const creds = this.credentials
     if (!creds) {
       throw new Error('Dialogist ID session is required to obtain a product token')
@@ -490,9 +494,13 @@ export class DialogistAuthService extends BaseService {
 
     const effectiveOrg = orgId?.trim() || creds.activeOrgId || undefined
     const cacheKey = `${creds.issuerUrl}::${audience}::${effectiveOrg ?? ''}`
-    const cached = this.productTokenCache.get(cacheKey)
-    if (cached && Date.now() < cached.expiresAt - PRODUCT_TOKEN_REFRESH_MARGIN_MS) {
-      return cached.token
+    if (options?.forceRefresh) {
+      this.productTokenCache.delete(cacheKey)
+    } else {
+      const cached = this.productTokenCache.get(cacheKey)
+      if (cached && Date.now() < cached.expiresAt - PRODUCT_TOKEN_REFRESH_MARGIN_MS) {
+        return cached.token
+      }
     }
 
     const inflight = this.productTokenInflight.get(cacheKey)

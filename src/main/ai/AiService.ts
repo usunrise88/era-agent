@@ -37,6 +37,7 @@ import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/c
 import { messageService } from '@main/data/services/MessageService'
 import { modelService } from '@main/data/services/ModelService'
 import { providerService } from '@main/data/services/ProviderService'
+import { resolveAtlasChatRag, withAtlasCitationMetadata } from '@main/enterprise/atlas/atlasChatRag'
 import { t } from '@main/i18n'
 import { installBuiltinSkills } from '@main/utils/builtinSkills'
 import { downloadImageAsBase64, downloadPublicImageAsBase64 } from '@main/utils/downloadAsBase64'
@@ -811,6 +812,20 @@ export class AiService extends BaseService {
       })
     }
 
+    const atlasRag =
+      request.contextOwner === 'caller'
+        ? null
+        : await resolveAtlasChatRag({
+            assistant,
+            requestKnowledgeBaseIds: request.knowledgeBaseIds,
+            messages: request.messages,
+            model,
+            maxOutputTokens: options.maxOutputTokens
+          })
+    const effectiveSystem = atlasRag?.systemAppendix
+      ? [system, atlasRag.systemAppendix].filter(Boolean).join('\n\n')
+      : system
+
     const agent = new Agent({
       contextOwner: request.contextOwner,
       endpointType,
@@ -822,7 +837,7 @@ export class AiService extends BaseService {
       plugins: [...plugins, usagePlugin],
       wrapModel,
       tools,
-      system,
+      system: effectiveSystem,
       options: wrapModel ? { ...options, maxRetries: sdkMaxRetries, repairToolCall } : options,
       hookParts: [
         this.analyticsHookPart(model, request.tokenUsageSource ?? 'chat'),
@@ -844,7 +859,10 @@ export class AiService extends BaseService {
     })
     agentRef.current = agent
 
-    return { kind: 'chunks', stream: agent.stream(preparedMessages, signal) }
+    return {
+      kind: 'chunks',
+      stream: withAtlasCitationMetadata(agent.stream(preparedMessages, signal), atlasRag?.reference ?? null)
+    }
   }
 
   private async withRuntimeActivity<T>(reason: string, operation: () => Promise<T>): Promise<T> {

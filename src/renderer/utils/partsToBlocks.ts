@@ -15,6 +15,7 @@ import type { Citation } from '@renderer/types/message'
 import type { WebSearchSource } from '@renderer/types/webSearchProvider'
 import type { CitationReference, ContentReference } from '@shared/data/types/message'
 import { isKnowledgeCitation, isMemoryCitation, isWebCitation, ReferenceCategory } from '@shared/data/types/message'
+import { isHttpUrl } from '@shared/utils/url'
 
 export type CitationReferenceView = {
   citationBlockId?: string
@@ -185,13 +186,18 @@ export function convertReferencesToCitations(references: ContentReference[]): Ci
           // raw value is neither a linkable URL nor a readable title. Unwrap it the way v1's own
           // renderer did; the main process routes `http://file/` back to the stored file.
           const fileMatch = item.sourceUrl?.match(/\[(.*?)]\(http:\/\/file\/(.*?)\)/)
+          const isAtlasCitation = Boolean(item.metadata && 'knowledgeBaseId' in item.metadata)
+          const metaTitle = typeof item.metadata?.title === 'string' ? item.metadata.title : undefined
+          const rawUrl = fileMatch ? `http://file/${fileMatch[2]}` : item.sourceUrl || ''
+          const linkUrl = isAtlasCitation ? (isHttpUrl(rawUrl) ? rawUrl : '') : rawUrl
           return {
             number,
-            url: fileMatch ? `http://file/${fileMatch[2]}` : item.sourceUrl || '',
-            title: fileMatch ? fileMatch[1] : item.sourceUrl || '',
+            url: linkUrl,
+            title: metaTitle || (fileMatch ? fileMatch[1] : item.sourceUrl || ''),
             content: item.content,
-            showFavicon: true,
-            type: 'knowledge'
+            showFavicon: isAtlasCitation ? Boolean(linkUrl) : true,
+            type: 'knowledge',
+            ...(item.metadata ? { metadata: item.metadata } : {})
           }
         })
       )
