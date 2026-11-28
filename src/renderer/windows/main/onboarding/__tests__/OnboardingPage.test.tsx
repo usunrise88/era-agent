@@ -15,7 +15,7 @@ import {
   CHERRYAI_PROVIDER_ID
 } from '@shared/data/presets/cherryai'
 import type { DialogistAuthState } from '@shared/ipc/schemas/dialogist'
-import type * as BrandModule from '@shared/utils/brand'
+import * as brandModule from '@shared/utils/brand'
 import { LATEST_PRIVACY_POLICY_VERSION } from '@shared/utils/constants'
 
 const toastSuccessMock = vi.fn()
@@ -65,7 +65,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<BrandModule>()
+  const actual = await importOriginal<typeof brandModule>()
   return {
     ...actual,
     getActiveBrand: () => ({
@@ -213,7 +213,7 @@ function renderDialogist() {
 }
 
 function dialogistProvisioning(overrides: { default_model?: string | null } = {}) {
-  const defaultModel = 'default_model' in overrides ? overrides.default_model : 'qwen-max'
+  const defaultModel: string | null = 'default_model' in overrides ? (overrides.default_model ?? null) : 'qwen-max'
   return {
     ai_gateway: {
       enabled: true,

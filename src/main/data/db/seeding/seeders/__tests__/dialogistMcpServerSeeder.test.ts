@@ -4,13 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import { DialogistMcpServerSeeder } from '@data/db/seeding/seeders/dialogistMcpServerSeeder'
-import * as brandModule from '@shared/utils/brand'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
 const brandMocks = vi.hoisted(() => ({ dialogistAuth: true }))
 
+// Only the surface the seeder touches; a value import would drag the module in just for a type.
+type BrandModuleShape = {
+  BRAND_PROFILES: Record<string, BrandProfile>
+  getActiveBrandId: () => string
+  getActiveBrand: () => BrandProfile
+}
+
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof brandModule>()
+  const actual = await importOriginal<BrandModuleShape>()
   return {
     ...actual,
     getActiveBrand: () => ({
