@@ -13,6 +13,7 @@ import { miniAppIdFromTabUrl } from '@renderer/utils/miniAppKeepAlive'
 import {
   getSidebarApp,
   getSidebarMenuPath,
+  isSidebarAppEnabled,
   isSidebarAppId,
   SIDEBAR_SHORTCUT_PROVIDER_IDS,
   tabBelongsToApp
@@ -110,12 +111,14 @@ function localizedCollectionSubscription(
 const appProvider: SidebarShortcutProvider = {
   id: SIDEBAR_SHORTCUT_PROVIDER_IDS.APP,
   validate: (target) =>
-    validates(SIDEBAR_SHORTCUT_PROVIDER_IDS.APP, target) && isSidebarAppId(target.locator.resourceId),
+    validates(SIDEBAR_SHORTCUT_PROVIDER_IDS.APP, target) &&
+    isSidebarAppId(target.locator.resourceId) &&
+    isSidebarAppEnabled(target.locator.resourceId),
   async resolveMany(targets) {
     const result = new Map<string, ResolvedShortcut>()
     for (const target of targets) {
       const id = target.locator.resourceId
-      if (!isSidebarAppId(id) || !getSidebarApp(id)) continue
+      if (!isSidebarAppId(id) || !isSidebarAppEnabled(id) || !getSidebarApp(id)) continue
       result.set(createSidebarShortcutId(target), {
         label: i18n.t(getSidebarIconLabelKey(id)),
         renderIcon: ({ glyphSize, active }) => (
@@ -131,7 +134,7 @@ const appProvider: SidebarShortcutProvider = {
     const id = target.locator.resourceId
     const defaultPaintingProvider =
       id === 'paintings' ? await preferenceService.get('feature.paintings.default_provider') : ''
-    if (!isSidebarAppId(id)) return
+    if (!isSidebarAppId(id) || !isSidebarAppEnabled(id)) return
     const url = getSidebarMenuPath(id, defaultPaintingProvider)
     const app = getSidebarApp(id)
     if (!url || !app) return

@@ -12,6 +12,7 @@ import type {
   TopicMessageContentSearchItem
 } from '@shared/data/api/schemas/search'
 import type { GlobalSearchRecentEntry, Tab } from '@shared/data/cache/cacheValueTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 export const GLOBAL_SEARCH_RECENT_ITEM_LIMIT = 20
 export const GLOBAL_SEARCH_DISPLAY_RECENT_LIMIT = 6
@@ -146,8 +147,17 @@ function getRoutePathname(url: string) {
   return parseAppRouteUrl(url)?.pathname ?? ''
 }
 
+function isHiddenFeatureRoute(pathname: string) {
+  return (
+    !getActiveBrand().features.imageGeneration &&
+    (pathname === '/app/paintings' || pathname.startsWith('/app/paintings/'))
+  )
+}
+
 function isLegacyRouteRecentEntry(entry: GlobalSearchRecentEntry) {
-  return entry.kind === 'route' && LEGACY_ROUTE_PATHS.has(getRoutePathname(entry.url))
+  if (entry.kind !== 'route') return false
+  const pathname = getRoutePathname(entry.url)
+  return LEGACY_ROUTE_PATHS.has(pathname) || isHiddenFeatureRoute(pathname)
 }
 
 export function sanitizeGlobalSearchRecentEntries(
@@ -215,7 +225,7 @@ export function createRecentRouteEntryFromTab(
 
   const pathname = parseAppRouteUrl(tab.url)?.pathname
   if (pathname === undefined) return null
-  if (LEGACY_ROUTE_PATHS.has(pathname)) return null
+  if (LEGACY_ROUTE_PATHS.has(pathname) || isHiddenFeatureRoute(pathname)) return null
   if (COARSE_ENTITY_ROUTE_PATHS.has(pathname)) return null
 
   if (!INTERNAL_ROUTE_PREFIXES.some((prefix) => pathname === prefix.slice(0, -1) || pathname.startsWith(prefix))) {

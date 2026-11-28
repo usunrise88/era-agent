@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createSidebarShortcutId, type SidebarShortcutItem } from '@shared/data/preference/preferenceTypes'
+import { BRAND_PROFILES } from '@shared/utils/brand'
 
 import {
   addSidebarShortcut,
@@ -8,6 +9,7 @@ import {
   getSidebarDefaultLandingUrl,
   getOrderedLaunchpadApps,
   getSidebarShortcutResourceIds,
+  getVisibleSidebarAppIds,
   getVisibleSidebarShortcutItems,
   normalizeSidebarShortcutItems,
   removeSidebarShortcut,
@@ -21,14 +23,28 @@ const shortcut = (providerId: string, resourceId: string, activationId?: string)
 
 describe('sidebar shortcut storage transforms', () => {
   it('inserts a new marketplace after paintings without resetting a saved launchpad order', () => {
-    const order = getOrderedLaunchpadApps(['files', 'paintings', 'translate', 'agents'])
+    const order = getOrderedLaunchpadApps(['files', 'paintings', 'translate', 'agents'], BRAND_PROFILES.cherry)
     expect(order.slice(0, 5)).toEqual(['files', 'paintings', 'marketplace', 'translate', 'agents'])
-    expect(getOrderedLaunchpadApps(['marketplace', ...order]).slice(0, 4)).toEqual([
+    expect(getOrderedLaunchpadApps(['marketplace', ...order], BRAND_PROFILES.cherry).slice(0, 4)).toEqual([
       'marketplace',
       'files',
       'paintings',
       'translate'
     ])
+  })
+
+  it('hides paintings from sidebar shortcuts and launchpad when imageGeneration is false', () => {
+    const stored = [
+      shortcut('core.app', 'agents'),
+      shortcut('core.app', 'paintings'),
+      shortcut('core.app', 'assistants')
+    ]
+
+    expect(getVisibleSidebarAppIds(stored, BRAND_PROFILES.era)).toEqual(['agents', 'assistants'])
+    expect(
+      getVisibleSidebarShortcutItems(stored, BRAND_PROFILES.era).map((item) => item.target.locator.resourceId)
+    ).toEqual(['agents', 'assistants'])
+    expect(getOrderedLaunchpadApps(['files', 'paintings', 'translate'], BRAND_PROFILES.era)).not.toContain('paintings')
   })
   it('pins scheduled tasks directly below chat without moving existing shortcuts', () => {
     const chat = shortcut('core.app', 'assistants')
@@ -106,14 +122,15 @@ describe('sidebar shortcut storage transforms', () => {
     expect(getSidebarShortcutResourceIds(stored, 'core.topic')).toEqual(new Set(['topic-1', 'topic-3']))
   })
 
-  it('uses the first built-in app shortcut as the startup destination', () => {
+  it('uses the first enabled built-in app shortcut as the startup destination', () => {
     const stored = [
       shortcut('core.mini-app', 'mini-1'),
       shortcut('core.app', 'paintings'),
       shortcut('core.app', 'assistants')
     ]
 
-    expect(getSidebarDefaultLandingUrl(stored, 'openai')).toBe('/app/paintings/openai')
+    expect(getSidebarDefaultLandingUrl(stored, 'openai', BRAND_PROFILES.era)).toBe('/app/chat')
+    expect(getSidebarDefaultLandingUrl(stored, 'openai', BRAND_PROFILES.cherry)).toBe('/app/paintings/openai')
     expect(getSidebarDefaultLandingUrl([shortcut('core.mini-app', 'mini-1')], 'openai')).toBe('')
   })
 })

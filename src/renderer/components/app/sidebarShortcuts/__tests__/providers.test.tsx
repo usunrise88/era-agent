@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dataApiService } from '@renderer/data/DataApiService'
 import { preferenceService } from '@renderer/data/PreferenceService'
 // @vitest-environment jsdom
-import type { SidebarShortcutTarget } from '@shared/data/preference/preferenceTypes'
+import { createSidebarShortcutId, type SidebarShortcutTarget } from '@shared/data/preference/preferenceTypes'
 import { CodeCli } from '@shared/types/codeCli'
 
 import { createSidebarShortcutTarget } from '../../../../utils/sidebar'
@@ -111,6 +111,16 @@ describe('core sidebar shortcut providers', () => {
 
   it.each(['core.skill', 'core.mcp-server', 'core.provider'])('does not register %s', (providerId) => {
     expect(CORE_SIDEBAR_SHORTCUT_PROVIDERS.some((candidate) => candidate.id === providerId)).toBe(false)
+  })
+
+  it('rejects and skips paintings when brand imageGeneration is disabled', async () => {
+    const app = provider('core.app')
+    const paintingsTarget = createSidebarShortcutTarget('core.app', 'paintings')
+
+    expect(app.validate(paintingsTarget)).toBe(false)
+    const resolved = await app.resolveMany([paintingsTarget, createSidebarShortcutTarget('core.app', 'assistants')])
+    expect(resolved.has(createSidebarShortcutId(paintingsTarget))).toBe(false)
+    expect(resolved.has(createSidebarShortcutId(createSidebarShortcutTarget('core.app', 'assistants')))).toBe(true)
   })
 
   it('accepts known Code Mate CLIs and rejects unknown resource ids', () => {

@@ -235,6 +235,7 @@ describe('LaunchpadPage', () => {
       )
 
     expect(appLabels.slice(0, 3)).toEqual(['Translate', 'Chat', 'Agent'])
+    expect(screen.queryByRole('button', { name: 'Paintings' })).not.toBeInTheDocument()
   })
 
   it('sorts every app tile and persists to the launchpad app order, not the sidebar favorites', () => {
