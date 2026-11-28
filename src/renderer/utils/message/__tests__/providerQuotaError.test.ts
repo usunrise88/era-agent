@@ -22,7 +22,7 @@ function reply(id: string, modelId: string, error?: Record<string, unknown>): Ch
 
 describe('endsWithProviderQuotaError', () => {
   it('finds a third-party quota error on the latest reply', () => {
-    const messages = [user('u1'), reply('a1', 'cherryin::deepseek-v4-pro', quotaError)]
+    const messages = [user('u1'), reply('a1', 'aihubmix::deepseek-v4-pro', quotaError)]
     expect(endsWithProviderQuotaError(messages)).toBe(true)
   })
 
@@ -32,12 +32,12 @@ describe('endsWithProviderQuotaError', () => {
   })
 
   it('ignores a quota error that a later successful reply already superseded', () => {
-    const messages = [reply('a1', 'cherryin::m', quotaError), user('u2'), reply('a2', 'cherryin::m')]
+    const messages = [reply('a1', 'aihubmix::m', quotaError), user('u2'), reply('a2', 'aihubmix::m')]
     expect(endsWithProviderQuotaError(messages)).toBe(false)
   })
 
   it('ignores a turn the user has already followed up on', () => {
-    expect(endsWithProviderQuotaError([reply('a1', 'cherryin::m', quotaError), user('u2')])).toBe(false)
+    expect(endsWithProviderQuotaError([reply('a1', 'aihubmix::m', quotaError), user('u2')])).toBe(false)
   })
 
   it('leaves Cherry Cloud quota to its own notice', () => {
@@ -45,11 +45,11 @@ describe('endsWithProviderQuotaError', () => {
   })
 
   it('ignores errors that are not about quota', () => {
-    expect(endsWithProviderQuotaError([reply('a1', 'cherryin::m', authError)])).toBe(false)
+    expect(endsWithProviderQuotaError([reply('a1', 'aihubmix::m', authError)])).toBe(false)
   })
 
   it('reads the active branch rather than the last loaded message', () => {
-    const messages = [user('u1'), reply('a1', 'cherryin::m', quotaError), reply('a2', 'cherryin::m')]
+    const messages = [user('u1'), reply('a1', 'aihubmix::m', quotaError), reply('a2', 'aihubmix::m')]
     expect(endsWithProviderQuotaError(messages, 'a1')).toBe(true)
     expect(endsWithProviderQuotaError(messages, 'a2')).toBe(false)
   })

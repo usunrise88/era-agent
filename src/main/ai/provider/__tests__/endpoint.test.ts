@@ -180,7 +180,7 @@ describe('resolveAiSdkProviderId', () => {
         defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_RESPONSES,
         endpointConfigs: {
           [ENDPOINT_TYPE.OPENAI_RESPONSES]: {
-            baseUrl: 'https://express-ent-admin.cherryin.net/v1'
+            baseUrl: 'https://express-ent-admin.example.com/v1'
           }
         }
       })
@@ -189,7 +189,7 @@ describe('resolveAiSdkProviderId', () => {
 
       expect(resolvedEndpoint).toEqual({
         endpointType: ENDPOINT_TYPE.OPENAI_RESPONSES,
-        baseUrl: 'https://express-ent-admin.cherryin.net/v1',
+        baseUrl: 'https://express-ent-admin.example.com/v1',
         providerOptionsKey: undefined
       })
       expect(resolveAiSdkProviderId(provider, resolvedEndpoint.endpointType)).toBe('open-responses')

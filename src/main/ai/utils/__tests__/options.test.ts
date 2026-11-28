@@ -100,9 +100,9 @@ describe('mergeCustomProviderParameters', () => {
   })
 
   it('Case 2 (proxy): key === rawProviderId, not in actualAiSdkProviderIds → map to primary', () => {
-    // CherryIn proxy emits `google` as the actual SDK provider; user writes `cherryin: {...}`.
+    // A relay proxy emits `google` as the actual SDK provider; user writes `<relay>: {...}`.
     const initial = { google: {} }
-    const result = mergeCustomProviderParameters(initial, { cherryin: { proxyOpt: 'val' } }, 'cherryin')
+    const result = mergeCustomProviderParameters(initial, { newapi: { proxyOpt: 'val' } }, 'newapi')
     expect(result).toEqual({ google: { proxyOpt: 'val' } })
   })
 

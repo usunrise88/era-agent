@@ -245,7 +245,7 @@ describe('providerHandlers', () => {
       })
 
       const result = await providerHandlers['/providers/:providerId/auth-config'].GET({
-        params: { providerId: 'cherryin' }
+        params: { providerId: 'aihubmix' }
       })
 
       expect(result).toEqual({ type: 'oauth', clientId: 'client-1', accountId: 'acc-1', expiresAt: 123 })

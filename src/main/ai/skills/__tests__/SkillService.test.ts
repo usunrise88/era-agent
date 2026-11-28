@@ -2553,7 +2553,7 @@ describe('SkillService', () => {
     })
   })
 
-  describe('CherryIN marketplace packages', () => {
+  describe('Cherry skill marketplace packages', () => {
     let root: string
     let restorePaths: () => void
     let restoreDownload: () => void
@@ -2561,7 +2561,7 @@ describe('SkillService', () => {
 
     beforeEach(async () => {
       application.get('CacheService').setPersist('skill.marketplace.members', {})
-      root = await createTempDir('cherryin-install-')
+      root = await createTempDir('skill-marketplace-install-')
       const actual = await vi.importActual<typeof MarkdownParserModule>('@main/utils/markdownParser')
       vi.mocked(findSkillMdPath).mockImplementation(actual.findSkillMdPath)
       vi.mocked(findAllSkillDirectories).mockImplementation(actual.findAllSkillDirectories)
@@ -2655,7 +2655,7 @@ describe('SkillService', () => {
 
     it.each([404, 429])('surfaces HTTP %s instead of treating an unavailable resource as empty', async (status) => {
       vi.mocked(net.fetch).mockResolvedValueOnce(Response.json({ error: 'Unavailable' }, { status }))
-      await expect(getMarketplaceSkill(itemId)).rejects.toThrow(`CherryIN HTTP ${status}`)
+      await expect(getMarketplaceSkill(itemId)).rejects.toThrow(`Cherry skill marketplace HTTP ${status}`)
     })
 
     it('installs a root descriptor under its skill name without enabling it for every agent', async () => {
