@@ -251,7 +251,7 @@ describe('sidebar conversation navigation', () => {
     expect(state.tabs.find((tab) => tab.id === 'other-agent')?.url).toBe('/app/agents?sessionId=session-1')
   })
 
-  it.each(['translate', 'notes'])(
+  it.each(['notes', 'knowledge'])(
     'repurposes the active tab for the %s app shortcut even when a sibling tab has its exact URL',
     async (appId) => {
       const { context, state } = statefulTabContext([
@@ -271,30 +271,42 @@ describe('sidebar conversation navigation', () => {
   it('opens a new tab for an app shortcut instead of focusing a sibling when the active tab is pinned', async () => {
     const { context, state } = statefulTabContext([
       { id: 'current', type: 'route', url: '/app/chat?topicId=topic-1', title: 'Chat', isPinned: true },
-      { id: 'sibling', type: 'route', url: '/app/translate', title: 'Translate' }
+      { id: 'sibling', type: 'route', url: '/app/notes', title: 'Notes' }
     ])
 
-    await activateShortcut(context, 'core.app', 'translate')
+    await activateShortcut(context, 'core.app', 'notes')
 
     expect(state.tabs).toHaveLength(3)
     expect(state.activeTabId).not.toBe('sibling')
-    expect(state.tabs.find((tab) => tab.id === state.activeTabId)?.url).toBe('/app/translate')
+    expect(state.tabs.find((tab) => tab.id === state.activeTabId)?.url).toBe('/app/notes')
     expect(state.tabs.find((tab) => tab.id === 'current')?.url).toBe('/app/chat?topicId=topic-1')
   })
 
   it('replaces the active mini app for an app shortcut without opening or focusing a sibling tab', async () => {
     const { context, state } = statefulTabContext([
       { id: 'mini-app', type: 'route', url: '/app/mini-app/foo', title: 'Mini App' },
-      { id: 'sibling', type: 'route', url: '/app/translate', title: 'Translate' }
+      { id: 'sibling', type: 'route', url: '/app/notes', title: 'Notes' }
     ])
 
-    await activateShortcut(context, 'core.app', 'translate')
+    await activateShortcut(context, 'core.app', 'notes')
 
     expect(state.activeTabId).toBe('mini-app')
     expect(state.tabs).toEqual([
-      { id: 'mini-app', type: 'route', url: '/app/translate', title: expect.any(String), metadata: {} },
-      { id: 'sibling', type: 'route', url: '/app/translate', title: 'Translate' }
+      { id: 'mini-app', type: 'route', url: '/app/notes', title: expect.any(String), metadata: {} },
+      { id: 'sibling', type: 'route', url: '/app/notes', title: 'Notes' }
     ])
+  })
+
+  it('ignores a sidebar app the active brand does not offer', async () => {
+    // Era hides the translation workspace, so a shortcut pointing at it must be a no-op
+    // rather than a tab that opens a route the app no longer exposes.
+    const { context, state } = statefulTabContext([{ id: 'current', type: 'route', url: '/app/chat', title: 'Chat' }])
+    const before = state.tabs
+
+    await activateShortcut(context, 'core.app', 'translate')
+
+    expect(state.tabs).toBe(before)
+    expect(state.activeTabId).toBe('current')
   })
 
   it.each([

@@ -625,7 +625,8 @@ describe('ProviderApiSetupDialog', () => {
     await user.click(screen.getAllByLabelText('settings.provider.api_setup.select_model')[0])
     await user.click(screen.getByRole('button', { name: 'settings.provider.api_setup.progress.add_models' }))
 
-    await screen.findByText(/error\.diagnosis\.network/)
+    // A timeout reads as "the server did not answer", not as a generic network diagnosis.
+    await screen.findByText(/error\.diagnosis\.timeout/)
     rerender(<ProviderApiSetupDialog providerId="openai" initialStep="models" onClose={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'settings.provider.api_setup.edit_key' })).toBeEnabled()
     expect(checkApiMock).toHaveBeenCalledTimes(1)
@@ -653,7 +654,8 @@ describe('ProviderApiSetupDialog', () => {
     fireEvent.click(screen.getAllByLabelText('settings.provider.api_setup.select_model')[0])
     fireEvent.click(screen.getByRole('button', { name: 'settings.provider.api_setup.progress.add_models' }))
 
-    await screen.findByText(/error\.diagnosis\.network/)
+    // A timeout reads as "the server did not answer", not as a generic network diagnosis.
+    await screen.findByText(/error\.diagnosis\.timeout/)
     expect(updateProviderMock).toHaveBeenCalledWith({ isEnabled: false })
     expect(enableProviderMock).not.toHaveBeenCalled()
   })

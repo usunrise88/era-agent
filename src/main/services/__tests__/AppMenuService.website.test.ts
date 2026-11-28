@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BaseService } from '@main/core/lifecycle'
 import { t } from '@main/i18n'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const { menu } = vi.hoisted(() => ({
   menu: {
@@ -39,25 +40,46 @@ describe('AppMenuService official website', () => {
     Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true })
   })
 
-  it.each([
-    ['zh-CN', 'https://cherryai.com.cn'],
-    ['zh-TW', 'https://cherryai.com.cn'],
-    ['en-US', 'https://cherryai.com'],
-    ['ja-JP', 'https://cherryai.com']
-  ] as const)('opens the official site and documentation for %s', async (language, websiteUrl) => {
+  function helpMenu(): MenuItemConstructorOptions[] {
+    const template = menu.buildFromTemplate.mock.calls.at(-1)?.[0] as MenuItemConstructorOptions[]
+    return template.at(-1)?.submenu as MenuItemConstructorOptions[]
+  }
+
+  async function expectSiteAndDocs(language: string, websiteUrl: string, docsUrl: string): Promise<void> {
     MockMainPreferenceServiceUtils.setPreferenceValue('app.language', language)
     await service._doInit()
-    const template = menu.buildFromTemplate.mock.calls.at(-1)?.[0] as MenuItemConstructorOptions[]
-    const help = template.at(-1)?.submenu as MenuItemConstructorOptions[]
+    const help = helpMenu()
 
     for (const [label, url] of [
       [t('appMenu.website'), websiteUrl],
-      [t('appMenu.documentation'), `${websiteUrl}/docs`]
+      [t('appMenu.documentation'), docsUrl]
     ]) {
       const item = help.find((entry) => entry.label === label)
       expect(item?.click).toBeTypeOf('function')
       item?.click?.(undefined as never, undefined, undefined as never)
       expect(defaultServiceInstances.MainWindowService.openWebsite).toHaveBeenCalledWith(url)
     }
+  }
+
+  // Every brand except Cherry has one site and one docs URL, so the app language must not
+  // change the destination — a Chinese system locale is not a reason to leave the brand.
+  it.each(['zh-CN', 'zh-TW', 'en-US', 'ja-JP'] as const)(
+    'opens the brand site and docs for %s when the brand does not localize them',
+    async (language) => {
+      const brand = getActiveBrand()
+      await expectSiteAndDocs(language, brand.websiteUrl, brand.docsUrl)
+    }
+  )
+
+  // Cherry is the one brand that splits its site by Chinese locale.
+  describe.skipIf(getActiveBrand().id !== 'cherry')('Cherry localized sites', () => {
+    it.each([
+      ['zh-CN', 'https://cherryai.com.cn'],
+      ['zh-TW', 'https://cherryai.com.cn'],
+      ['en-US', 'https://cherryai.com'],
+      ['ja-JP', 'https://cherryai.com']
+    ] as const)('opens the official site and documentation for %s', async (language, websiteUrl) => {
+      await expectSiteAndDocs(language, websiteUrl, `${websiteUrl}/docs`)
+    })
   })
 })

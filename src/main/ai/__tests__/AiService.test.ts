@@ -863,7 +863,7 @@ describe('AiService', () => {
   })
 
   it.each([
-    { providerId: 'google', hasUrl: true, message: 'The image was generated, but it could not be downloaded.' },
+    { providerId: 'google', hasUrl: true, message: undefined },
     { providerId: 'google', hasUrl: false, message: 'No image generated.' },
     { providerId: 'test-provider', hasUrl: true, message: 'No image generated.' }
   ])(
@@ -888,6 +888,8 @@ describe('AiService', () => {
         throw new NoImageGeneratedError({ responses: [] })
       })
 
+      // Read the copy through the translator inside the test body: the app language is
+      // brand-dependent (Era starts in Russian), and a table entry would resolve too early.
       await expect(
         service.generateImage({
           uniqueModelId: 'test-provider::test-model',
@@ -895,7 +897,7 @@ describe('AiService', () => {
           prompt: 'draw a cat',
           paramValues: {}
         })
-      ).rejects.toThrow(message)
+      ).rejects.toThrow(message ?? t('paintings.image_download_failed'))
     }
   )
 

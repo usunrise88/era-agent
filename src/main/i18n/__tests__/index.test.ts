@@ -2,18 +2,49 @@ import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceServi
 import { app } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAppLanguage, t } from '@main/i18n'
+import type * as BrandModule from '@shared/utils/brand'
 import { defaultLanguage } from '@shared/utils/languages'
+
+// System-locale mapping only applies to brands that follow the OS locale. The default
+// brand (Era) pins Russian instead, so pin the brand to system-following semantics here
+// and keep these tests about the mapping table rather than about one brand's choice.
+const brand = vi.hoisted(() => ({ followSystemLanguage: true, defaultLanguage: 'en-US' }))
+
+vi.mock('@shared/utils/brand', async (importOriginal) => {
+  const actual = await importOriginal<typeof BrandModule>()
+  return {
+    ...actual,
+    getActiveBrand: () => ({ ...actual.getActiveBrand(), ...brand })
+  }
+})
+
+import { getAppLanguage, t } from '@main/i18n'
 
 describe('main i18n', () => {
   beforeEach(() => {
     MockMainPreferenceServiceUtils.resetMocks()
+    brand.followSystemLanguage = true
+    brand.defaultLanguage = 'en-US'
   })
 
   describe('getAppLanguage', () => {
     it('uses the app.language preference when set', () => {
       MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'ja-JP')
       expect(getAppLanguage()).toBe('ja-JP')
+    })
+
+    it('keeps a stored preference even for a brand that pins its own startup language', () => {
+      brand.followSystemLanguage = false
+      brand.defaultLanguage = 'ru-RU'
+      MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'de-DE')
+      expect(getAppLanguage()).toBe('de-DE')
+    })
+
+    it('ignores the system locale for a brand that pins its own startup language', () => {
+      brand.followSystemLanguage = false
+      brand.defaultLanguage = 'ru-RU'
+      vi.mocked(app.getLocale).mockReturnValueOnce('ja-JP')
+      expect(getAppLanguage()).toBe('ru-RU')
     })
 
     it('falls back to the system locale (app.getLocale) when no preference is set', () => {

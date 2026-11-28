@@ -451,9 +451,12 @@ describe('AppUpdaterService', () => {
   })
 
   describe('processReleaseInfo', () => {
+    // Release notes follow the app language. With no preference set that is the brand
+    // startup language, not the OS locale: Era pins ru-RU and does not follow the system,
+    // so a Chinese locale must not switch the notes (see the brand-following block below).
     it.each([
-      [null, 'zh-CN', '中文说明'],
-      [null, 'zh-TW', '中文说明'],
+      [null, 'zh-CN', 'English notes'],
+      [null, 'zh-TW', 'English notes'],
       [null, 'en-US', 'English notes'],
       [null, 'de-DE', 'English notes'],
       ['zh-CN', 'en-US', '中文说明'],

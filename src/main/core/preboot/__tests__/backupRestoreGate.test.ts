@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { application } from '@application'
 import type { readRestoreJournal } from '@data/db/restore/restoreJournal'
+import { t } from '@main/i18n'
 
 const runRestorePromotionMock = vi.fn<() => Promise<void>>()
 const markRestoreFailedAfterCrashMock = vi.fn<() => void>()
@@ -134,10 +135,9 @@ describe('runBackupRestoreGate', () => {
       journal: { state } as Extract<ReturnType<typeof readRestoreJournal>, { kind: 'ok' }>['journal']
     })
     cleanupTerminalRestoreArtifactsMock.mockImplementation(() => {
-      expect(showErrorBoxMock).toHaveBeenCalledWith(
-        'Restore failed',
-        expect.stringContaining('Your previous data has been kept')
-      )
+      // Assert through the translator: the app language is brand-dependent (Era starts in
+      // Russian), so hardcoded English copy would pin this test to one brand.
+      expect(showErrorBoxMock).toHaveBeenCalledWith(t('backup.restore.failed'), t('backup.restore.retry'))
     })
 
     await expect(runBackupRestoreGate()).resolves.toBe('skipped')
@@ -180,7 +180,7 @@ describe('runBackupRestoreGate', () => {
     )
 
     await expect(runBackupRestoreGate(true)).resolves.toBe('handled')
-    expect(showErrorBoxMock).toHaveBeenCalledWith('Restore failed', expect.stringContaining('previous data'))
+    expect(showErrorBoxMock).toHaveBeenCalledWith(t('backup.restore.failed'), t('backup.restore.retry'))
   })
 
   it.each(['promoting', 'completed', 'failed'] as const)(

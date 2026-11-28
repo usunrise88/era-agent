@@ -234,12 +234,15 @@ describe('LaunchpadPage', () => {
         ].includes(label ?? '')
       )
 
-    expect(appLabels.slice(0, 3)).toEqual(['Translate', 'Chat', 'Agent'])
+    expect(appLabels.slice(0, 3)).toEqual(['Chat', 'Agent', 'Scheduled Tasks'])
     expect(screen.queryByRole('button', { name: 'Paintings' })).not.toBeInTheDocument()
+    // Brand-hidden workspaces (translation, Code Mate) must not appear as tiles either.
+    expect(screen.queryByRole('button', { name: 'Translate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Code' })).not.toBeInTheDocument()
   })
 
   it('sorts every app tile and persists to the launchpad app order, not the sidebar favorites', () => {
-    mocks.appOrder = ['translate', 'assistants', 'agents']
+    mocks.appOrder = ['notes', 'assistants', 'agents']
 
     render(<LaunchpadPage />)
 
@@ -247,7 +250,7 @@ describe('LaunchpadPage', () => {
 
     // Every renderable app is in a single sortable (stored order first, canonical rest).
     expect(systemSortable.items.map((item: { id: string }) => item.id).slice(0, 3)).toEqual([
-      'translate',
+      'notes',
       'assistants',
       'agents'
     ])
@@ -257,7 +260,7 @@ describe('LaunchpadPage', () => {
     })
 
     const [persisted] = mocks.setAppOrder.mock.calls.at(-1) as unknown as [SidebarAppId[]]
-    expect(persisted.slice(0, 3)).toEqual(['assistants', 'agents', 'translate'])
+    expect(persisted.slice(0, 3)).toEqual(['assistants', 'agents', 'notes'])
     expect(persisted).toHaveLength(systemSortable.items.length)
     expect(mocks.setSidebarFavorites).not.toHaveBeenCalled()
   })
