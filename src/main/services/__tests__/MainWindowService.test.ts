@@ -5,6 +5,7 @@ import path from 'node:path'
 import { setImmediate as nextImmediate } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
+import { t } from '@main/i18n'
 import { createMockApplication } from '@test-mocks/main/application'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -554,11 +555,13 @@ describe('MainWindowService', () => {
       )
       const pending = svc.openWebsite('SIYUAN://blocks/old/../Note?flag&x=1&x=2#Case', true, { activate: false })
       expect(shell.openExternal).not.toHaveBeenCalled()
+      // Assert through the translator: the app language is brand-dependent (Era starts in
+      // Russian), so hardcoded English labels would pin this test to one brand.
       expect(dialog.showMessageBox).toHaveBeenCalledWith({
         type: 'warning',
-        message: 'Open this link in an external application?',
+        message: t('dialog.external_link.message'),
         detail: 'siyuan://blocks/Note?flag&x=1&x=2#Case',
-        buttons: ['Cancel', 'Open application'],
+        buttons: [t('dialog.screen_capture_permission.cancel'), t('dialog.external_link.open')],
         defaultId: 0,
         cancelId: 0,
         noLink: true
