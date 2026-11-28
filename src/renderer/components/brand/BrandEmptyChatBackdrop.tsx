@@ -67,6 +67,8 @@ export const BrandEmptyChatBackdrop: FC<BrandEmptyChatBackdropProps> = ({ classN
         }}
         style={{
           mixBlendMode: isDark ? 'screen' : 'multiply',
+          // The logo reads as a backdrop, not a hero: keep the crop, shrink the mark.
+          transform: 'scale(0.72)',
           filter: isDark
             ? 'brightness(0.95) contrast(1.16)'
             : 'brightness(0.54) contrast(1.36) sepia(0.26) hue-rotate(195deg) saturate(1.7)'

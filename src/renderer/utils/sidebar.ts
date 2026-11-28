@@ -158,6 +158,8 @@ export function isSidebarAppId(value: string): value is SidebarAppId {
 
 export function isSidebarAppEnabled(id: SidebarAppId, brand: BrandProfile = getActiveBrand()): boolean {
   if (id === 'paintings') return brand.features.imageGeneration
+  if (id === 'translate') return brand.features.translation
+  if (id === 'code_tools') return brand.features.codeTools
   return true
 }
 
