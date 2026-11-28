@@ -2,15 +2,15 @@ import { Avatar, AvatarFallback } from '@cherrystudio/ui/components/primitives/a
 import { cn } from '@cherrystudio/ui/lib/utils'
 
 import { type IconAvatarProps } from '../../types'
-import { CherryinLight } from './light'
+import { CherryaiLight } from './light'
 
-export function CherryinAvatar({ size = 32, shape = 'circle', className }: Omit<IconAvatarProps, 'icon'>) {
+export function CherryaiAvatar({ size = 32, shape = 'circle', className }: Omit<IconAvatarProps, 'icon'>) {
   return (
     <Avatar
       className={cn('overflow-hidden', shape === 'circle' ? 'rounded-full' : 'rounded-[20%]', className)}
       style={{ width: size, height: size }}>
       <AvatarFallback className="text-foreground">
-        <CherryinLight style={{ width: size, height: size }} />
+        <CherryaiLight style={{ width: size, height: size }} />
       </AvatarFallback>
     </Avatar>
   )
