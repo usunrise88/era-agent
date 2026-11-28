@@ -407,5 +407,22 @@ describe('ServiceContainer', () => {
       const b = container.getOptional('ConditionalActiveService')
       expect(a).toBe(b)
     })
+
+    // Regression: createInstance() resolved every dependency through get(), which rejects
+    // conditional services — so DialogistProvisioningService and AtlasKnowledgeService could
+    // never be constructed and failed their service init in 0.2.0-rc.1.
+    @Injectable('DependentOnConditionalService')
+    @DependsOn(['ConditionalActiveService'])
+    class DependentOnConditionalService extends BaseService {}
+
+    it('should create a service whose dependency is conditional and active', () => {
+      const container = ServiceContainer.getInstance()
+      container.setConditionContext(mockContext)
+      container.register(ConditionalActiveService)
+      container.register(DependentOnConditionalService)
+
+      expect(container.get('DependentOnConditionalService')).toBeInstanceOf(DependentOnConditionalService)
+      expect(container.getOptional('ConditionalActiveService')).toBeInstanceOf(ConditionalActiveService)
+    })
   })
 })

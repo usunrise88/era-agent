@@ -58,7 +58,9 @@ export class WebSearchService extends BaseService {
   private readonly apiKeyRotationState = new ApiKeyRotationState()
 
   protected onInit(): void {
-    application.getOptional('UtilityProcessManager')?.register(openWebSearchProcess)
+    // UtilityProcessManager is unconditional and declared in @DependsOn, so it is always
+    // present: getOptional() would throw "is not conditional" and fail the whole service.
+    application.get('UtilityProcessManager').register(openWebSearchProcess)
     this.registerDisposable(() => this.apiKeyRotationState.clear())
   }
 
