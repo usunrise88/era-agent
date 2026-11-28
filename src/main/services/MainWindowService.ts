@@ -41,6 +41,7 @@ import eraIconPath from '../../../build/brand/era/icon.png?asset'
 import iconPath from '../../../build/icon.png?asset'
 import { isSafeExternalUrl } from '../utils/externalUrlSafety'
 import { contextMenu } from './ContextMenu'
+import { splashWindowService } from './SplashWindowService'
 
 const logger = loggerService.withContext('MainWindowService')
 const activeBrand = getActiveBrand()
@@ -125,6 +126,7 @@ export class MainWindowService extends BaseService {
     )
     this.registerDisposable(
       windowManager.onWindowDestroyedByType(WindowType.Main, () => {
+        splashWindowService.close()
         this.mainWindow = null
         // Destroyed-before-ready leaves the launch flag armed; clear it so the
         // next rebuild is not suppressed. Also drops tab delivery readiness
@@ -564,6 +566,7 @@ export class MainWindowService extends BaseService {
     })
 
     mainWindow.once('ready-to-show', () => {
+      splashWindowService.close()
       const preferenceService = application.get('PreferenceService')
       mainWindow.webContents.setZoomFactor(preferenceService.get('app.zoom_factor'))
 
