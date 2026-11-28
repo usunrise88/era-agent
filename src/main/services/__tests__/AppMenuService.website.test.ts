@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BaseService } from '@main/core/lifecycle'
 import { t } from '@main/i18n'
+import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
 import { getActiveBrand } from '@shared/utils/brand'
 
 const { menu } = vi.hoisted(() => ({

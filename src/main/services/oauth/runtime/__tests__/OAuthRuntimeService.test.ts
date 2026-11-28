@@ -1,6 +1,8 @@
 import { shell } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { OAuthRuntimeProviderContext } from '../types'
+
 const h = vi.hoisted(() => {
   const providerStore = new Map<string, { authConfig?: unknown; isEnabled?: boolean }>()
   const refreshMock = vi.fn()

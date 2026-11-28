@@ -1,5 +1,3 @@
-import { fileURLToPath } from 'node:url'
-
 import { describe, expect, it } from 'vitest'
 
 import type { ProtoProviderModelOverride } from '@cherrystudio/provider-registry'
