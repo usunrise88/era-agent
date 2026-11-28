@@ -1,3 +1,7 @@
+import { getActiveBrand } from '@shared/utils/brand'
+
+const brandName = getActiveBrand().name
+
 export const relocationLocales = {
   en: {
     translation: {
@@ -8,13 +12,13 @@ export const relocationLocales = {
         committing: 'Saving new data directory...',
         completed: {
           title: 'Migration complete',
-          description: 'Restart Cherry Studio to use the new data directory.'
+          description: `Restart ${brandName} to use the new data directory.`
         },
         failed: {
           title: 'Migration failed',
-          description: 'Cherry Studio will keep using the previous data directory.'
+          description: `${brandName} will keep using the previous data directory.`
         },
-        restart_success: 'Restart Cherry Studio',
+        restart_success: `Restart ${brandName}`,
         restart_failure: 'Continue with Previous Directory',
         from: 'Current directory',
         to: 'New directory'
@@ -30,13 +34,13 @@ export const relocationLocales = {
         committing: '正在保存新的数据目录...',
         completed: {
           title: '迁移完成',
-          description: '请重启 Cherry Studio 以使用新的数据目录。'
+          description: `请重启 ${brandName} 以使用新的数据目录。`
         },
         failed: {
           title: '迁移失败',
-          description: 'Cherry Studio 将继续使用原数据目录。'
+          description: `${brandName} 将继续使用原数据目录。`
         },
-        restart_success: '重启 Cherry Studio',
+        restart_success: `重启 ${brandName}`,
         restart_failure: '继续使用原数据目录',
         from: '当前目录',
         to: '新目录'
@@ -52,13 +56,13 @@ export const relocationLocales = {
         committing: '正在儲存新的資料目錄...',
         completed: {
           title: '遷移完成',
-          description: '請重新啟動 Cherry Studio 以使用新的資料目錄。'
+          description: `請重新啟動 ${brandName} 以使用新的資料目錄。`
         },
         failed: {
           title: '遷移失敗',
-          description: 'Cherry Studio 將繼續使用原資料目錄。'
+          description: `${brandName} 將繼續使用原資料目錄。`
         },
-        restart_success: '重新啟動 Cherry Studio',
+        restart_success: `重新啟動 ${brandName}`,
         restart_failure: '繼續使用原資料目錄',
         from: '目前目錄',
         to: '新目錄'

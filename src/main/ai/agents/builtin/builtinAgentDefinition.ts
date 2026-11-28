@@ -6,6 +6,7 @@ import { type BuiltinAgentDefaults, parseBuiltinAgentDefaults } from '@data/serv
 import { loggerService } from '@logger'
 import { getAppLanguage } from '@main/i18n'
 import { BUILTIN_AGENT_ROLE, type BuiltinAgentRole } from '@shared/ai/builtinAgent'
+import { applyBrandMacros, getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('BuiltinAgentDefinition')
 
@@ -90,10 +91,13 @@ export function loadBuiltinAgentDefinition(
         throw new Error(`Builtin agent ${field} must be a string array`)
       }
     }
+    const brand = getActiveBrand()
+    const localizedName = resolveLocalizedField(agentConfig.name, language)
+    const localizedInstructions = resolveLocalizedField(agentConfig.instructions, language)
     return {
-      name: resolveLocalizedField(agentConfig.name, language),
+      name: localizedName ? applyBrandMacros(localizedName, brand, language) : undefined,
       type: agentConfig.type,
-      instructions: resolveLocalizedField(agentConfig.instructions, language),
+      instructions: localizedInstructions ? applyBrandMacros(localizedInstructions, brand, language) : undefined,
       configuration: agentConfig.configuration,
       skills: agentConfig.skills,
       disabledTools: agentConfig.disabled_tools

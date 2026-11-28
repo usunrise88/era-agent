@@ -427,6 +427,7 @@ export class MainWindowService extends BaseService {
     const handleWillDownload = (event: Electron.Event) => event.preventDefault()
     const userAgent = restrictedSession
       .getUserAgent()
+      .replace(new RegExp(`${activeBrand.userAgentToken}\\/\\S+\\s`), '')
       .replace(/CherryStudio\/\S+\s/, '')
       .replace(/Electron\/\S+\s/, '')
 

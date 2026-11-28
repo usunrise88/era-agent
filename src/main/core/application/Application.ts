@@ -17,6 +17,7 @@ import {
 import { buildPathRegistry, type PathKey, type PathMap, shouldAutoEnsure } from '@main/core/paths/pathRegistry'
 import { isDev, isLinux, isMac, isPortable, isWin } from '@main/core/platform'
 import { bootConfigService } from '@main/data/bootConfig'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import type { ServiceRegistry } from './serviceRegistry'
 
@@ -303,7 +304,7 @@ export class Application {
     const result = await dialog.showMessageBox({
       type: 'error',
       title: 'Unable to Start',
-      message: `Cherry Studio could not start because ${error.serviceName} failed to initialize.`,
+      message: `${getActiveBrand().name} could not start because ${error.serviceName} failed to initialize.`,
       detail:
         'Try restarting the application. If the problem persists, check the application logs for detailed error information.',
       buttons: ['Exit', 'Restart'],

@@ -10,6 +10,7 @@
 import { loggerService } from '@logger'
 import type { GuardHit, ToolGuardContext, ToolGuardRule } from '@main/ai/toolApproval/toolGuards'
 import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { isFeedbackSubmissionCommand, isPermanentDeletionToolName } from './assistantCommandSafety'
 
@@ -44,7 +45,7 @@ export const BUILTIN_AGENT_TOOL_GUARD_RULES: readonly ToolGuardRule[] = [
     match: { when: destructiveBuiltinOperation },
     effect: 'deny',
     reason: (hit) =>
-      `This built-in Tool Guard blocked ${hit.evidence}. It is enforced by Cherry Studio itself; there is no hook in your settings to inspect or edit. ` +
+      `This built-in Tool Guard blocked ${hit.evidence}. It is enforced by ${getActiveBrand().name} itself; there is no hook in your settings to inspect or edit. ` +
       'It must never permanently delete data or bypass this safeguard. For a confirmed file or directory inside the session workspace, ' +
       'use mcp__assistant-files__move_to_trash, which moves it to the operating-system trash; protected paths cannot be deleted.'
   },
@@ -55,11 +56,10 @@ export const BUILTIN_AGENT_TOOL_GUARD_RULES: readonly ToolGuardRule[] = [
     appliesTo: { roles: [BUILTIN_AGENT_ROLE.ASSISTANT] },
     match: { when: feedbackSubmissionCommand },
     effect: 'ask',
-    reason: 'Submitting Cherry Studio feedback externally requires live per-call user approval.',
+    reason: `Submitting ${getActiveBrand().name} feedback externally requires live per-call user approval.`,
     headless: {
       predicate: 'either',
-      reason:
-        'Headless channel or scheduled turns cannot submit Cherry Studio feedback. Keep only a sanitized local feedback draft for an interactive user to review and submit.'
+      reason: `Headless channel or scheduled turns cannot submit ${getActiveBrand().name} feedback. Keep only a sanitized local feedback draft for an interactive user to review and submit.`
     }
   },
   {
@@ -70,11 +70,10 @@ export const BUILTIN_AGENT_TOOL_GUARD_RULES: readonly ToolGuardRule[] = [
     appliesTo: { roles: [BUILTIN_AGENT_ROLE.SUPPORT] },
     match: { when: (ctx) => (ctx.toolName === 'Bash' || ctx.toolName === 'PowerShell' ? {} : null) },
     effect: 'ask',
-    reason: 'Cherry Support shell commands require live per-call user approval.',
+    reason: `${getActiveBrand().supportAgentName} shell commands require live per-call user approval.`,
     headless: {
       predicate: 'either',
-      reason:
-        'Headless channel or scheduled turns cannot run shell commands for Cherry Support. Keep only a sanitized local draft using the structured file tools.'
+      reason: `Headless channel or scheduled turns cannot run shell commands for ${getActiveBrand().supportAgentName}. Keep only a sanitized local draft using the structured file tools.`
     }
   },
   {
@@ -84,8 +83,7 @@ export const BUILTIN_AGENT_TOOL_GUARD_RULES: readonly ToolGuardRule[] = [
     match: { tool: 'mcp__assistant__prepare_diagnostic_report' },
     headless: {
       predicate: 'either',
-      reason:
-        'Headless channel or scheduled turns cannot present a diagnostic report for user review. Ask the user to open the feedback entry in Cherry Studio instead.'
+      reason: `Headless channel or scheduled turns cannot present a diagnostic report for user review. Ask the user to open the feedback entry in ${getActiveBrand().name} instead.`
     }
   }
 ]

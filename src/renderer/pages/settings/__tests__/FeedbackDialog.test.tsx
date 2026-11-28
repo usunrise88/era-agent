@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import enUs from '@renderer/i18n/locales/en-us.json'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const mocks = vi.hoisted(() => ({
   ipcRequest: vi.fn(),
@@ -90,8 +91,9 @@ describe('FeedbackDialog', () => {
     )
     const request = mocks.ipcRequest.mock.calls.find(([route]) => route === 'system.shell.open_external_website')
     const url = new URL(request![1] as string)
-    expect(url.pathname).toBe('support@cherry-ai.com')
-    expect(url.searchParams.get('subject')).toBe('Cherry Studio Feedback')
+    const activeBrand = getActiveBrand()
+    expect(url.pathname).toBe(activeBrand.id === 'era' ? 'support@era-platform.ru' : 'support@cherry-ai.com')
+    expect(url.searchParams.get('subject')).toBe(`${activeBrand.productName} Feedback`)
     expect(url.searchParams.get('body')).toContain('Version: 2.1.9')
     expect(url.searchParams.get('body')).toContain('Platform: darwin')
   })

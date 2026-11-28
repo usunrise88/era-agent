@@ -8,6 +8,7 @@ import type { AgentMcpServer } from '@main/ai/runtime/agentMcpServers'
 import { CHERRY_MCP_SERVER, toCherryBuiltinRuntimeName } from '@main/ai/toolApproval/builtinToolPolicy'
 import { KB_LIST_TOOL_NAME, KB_READ_TOOL_NAME, KB_SEARCH_TOOL_NAME } from '@shared/ai/builtinTools'
 import { buildFunctionCallToolName } from '@shared/ai/tools/mcpToolName'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import type { loadPiSdk } from './piSdk'
 
@@ -50,7 +51,7 @@ export function createPiMcpExtension(
       servers: [...runtimeServers.keys()].map((name) => ({
         name,
         scope: 'extension' as const,
-        source: 'Cherry Studio',
+        source: getActiveBrand().name,
         config: {
           command: 'cherry-in-memory',
           exposure: name === 'automation' || name === 'skills' ? ('direct' as const) : ('codemode' as const),

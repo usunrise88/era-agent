@@ -29,6 +29,7 @@ import { AgentConfigToolOutputSchema, AssistantCreateToolOutputSchema } from '@s
 import { ThemeMode } from '@shared/data/preference/preferenceTypes'
 import { parseUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
 import type { DoctorRunTier } from '@shared/types/doctor'
+import { getActiveBrand } from '@shared/utils/brand'
 import {
   DIAGNOSTIC_DESCRIPTION_MAX_BYTES,
   diagnosticDescriptionByteLength,
@@ -631,8 +632,7 @@ const ASSISTANT_TOOLS: Record<AssistantToolName, (server: McpServer, defaultMode
     server.registerTool(
       'navigate',
       {
-        description:
-          'Create a clickable link to a Cherry Studio route from product_info. Prefer it over written UI steps.',
+        description: `Create a clickable link to a ${getActiveBrand().name} route from product_info. Prefer it over written UI steps.`,
         inputSchema: NavigateInputSchema
       },
       async (args) => navigate(args)
@@ -641,8 +641,7 @@ const ASSISTANT_TOOLS: Record<AssistantToolName, (server: McpServer, defaultMode
     server.registerTool(
       'diagnose',
       {
-        description:
-          'Read Cherry Studio runtime state for troubleshooting: app info, providers, connectivity, logs, MCP status.',
+        description: `Read ${getActiveBrand().name} runtime state for troubleshooting: app info, providers, connectivity, logs, MCP status.`,
         inputSchema: DiagnoseInputSchema
       },
       async (args, ctx) => diagnose(args, ctx.mcpReq.signal)
@@ -651,7 +650,7 @@ const ASSISTANT_TOOLS: Record<AssistantToolName, (server: McpServer, defaultMode
     server.registerTool(
       'product_info',
       {
-        description: 'Read Cherry Studio product facts from the installed manifest. Request only the section you need.',
+        description: `Read ${getActiveBrand().name} product facts from the installed manifest. Request only the section you need.`,
         inputSchema: ProductInfoInputSchema
       },
       async (args) => productInfo(args)

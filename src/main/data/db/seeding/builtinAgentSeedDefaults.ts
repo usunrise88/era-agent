@@ -36,7 +36,7 @@ export function loadBuiltinAgentSeedDefaults(role: keyof typeof seedDefinitions,
   } = seedDefinitions[role]
   const brand = getActiveBrand()
   const resolvedName =
-    brand.id === 'era' ? (role === BUILTIN_AGENT_ROLE.SUPPORT ? 'Era Support' : 'Era Agent') : name[locale]
+    brand.id === 'cherry' ? name[locale] : role === BUILTIN_AGENT_ROLE.SUPPORT ? brand.supportAgentName : brand.name
   const resolvedConfiguration =
     brand.id === 'era' && configuration && typeof configuration === 'object'
       ? {

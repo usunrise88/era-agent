@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { McpServer } from '@shared/data/types/mcpServer'
+import { getActiveBrand } from '@shared/utils/brand'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
 vi.mock('@application', async () => {
@@ -75,6 +76,7 @@ describe('resolveBuiltinExternalMcpServer', () => {
   })
 
   it('resolves builtin HTTP endpoints and preserves configured headers', () => {
+    const activeBrandName = getActiveBrand().name
     expect(
       resolveBuiltinExternalMcpServer(
         server({ name: BuiltinMcpServerNames.flomo, installSource: 'builtin', headers: { Existing: 'value' } })
@@ -82,14 +84,14 @@ describe('resolveBuiltinExternalMcpServer', () => {
     ).toMatchObject({
       type: 'streamableHttp',
       baseUrl: 'https://flomoapp.com/mcp',
-      headers: { Existing: 'value', APP: 'Cherry Studio' }
+      headers: { Existing: 'value', APP: activeBrandName }
     })
     expect(
       resolveBuiltinExternalMcpServer(server({ name: BuiltinMcpServerNames.nowledgeMem, installSource: 'builtin' }))
     ).toMatchObject({
       type: 'streamableHttp',
       baseUrl: 'http://127.0.0.1:14242/mcp',
-      headers: { APP: 'Cherry Studio' }
+      headers: { APP: activeBrandName }
     })
   })
 

@@ -10,6 +10,7 @@ import type { NativeCommandMenuItem, NativeMenuItem } from '@main/services/menu/
 import { toElectronMenuTemplate } from '@main/services/menu/adapters/nativeMenuAdapter'
 import type { PreferenceShortcutType } from '@shared/data/preference/preferenceTypes'
 import type { SupportedPlatform } from '@shared/types/command'
+import { getActiveBrand } from '@shared/utils/brand'
 import {
   type CommandId,
   evaluateContextExpr,
@@ -76,7 +77,12 @@ export class AppMenuService extends BaseService {
   }
 
   private setupApplicationMenu(focusedWindow = BrowserWindow.getFocusedWindow() ?? undefined): void {
-    const websiteUrl = getAppLanguage().startsWith('zh') ? 'https://cherryai.com.cn' : 'https://cherryai.com'
+    const activeBrand = getActiveBrand()
+    const websiteUrl =
+      activeBrand.id === 'cherry' && getAppLanguage().startsWith('zh')
+        ? 'https://cherryai.com.cn'
+        : activeBrand.websiteUrl
+    const docsUrl = activeBrand.id === 'cherry' ? `${websiteUrl}/docs` : activeBrand.docsUrl
     // WindowManager keys its registry by managed UUID, not Electron's numeric window ID.
     const windowManager = application.get('WindowManager')
     const focusedType = focusedWindow
@@ -196,7 +202,7 @@ export class AppMenuService extends BaseService {
             click: () => {
               void application
                 .get('MainWindowService')
-                .openWebsite(`${websiteUrl}/docs`)
+                .openWebsite(docsUrl)
                 .catch((error) => logger.warn('Failed to open website', { error }))
             }
           },
@@ -213,7 +219,7 @@ export class AppMenuService extends BaseService {
             click: () => {
               void application
                 .get('MainWindowService')
-                .openWebsite('https://github.com/CherryHQ/cherry-studio/issues/new/choose')
+                .openWebsite(activeBrand.issuesUrl)
                 .catch((error) => logger.warn('Failed to open website', { error }))
             }
           },
@@ -223,7 +229,7 @@ export class AppMenuService extends BaseService {
             click: () => {
               void application
                 .get('MainWindowService')
-                .openWebsite('https://github.com/CherryHQ/cherry-studio/releases')
+                .openWebsite(activeBrand.releasesUrl)
                 .catch((error) => logger.warn('Failed to open website', { error }))
             }
           }

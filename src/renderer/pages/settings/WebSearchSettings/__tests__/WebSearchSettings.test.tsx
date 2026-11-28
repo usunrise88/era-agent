@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import { toast } from '@renderer/services/toast'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import type * as WebSearchApiKeyListHook from '../hooks/useWebSearchApiKeyList'
 import WebSearchSettings from '../WebSearchSettings'
@@ -513,7 +514,7 @@ describe('WebSearchSettings', () => {
     await waitFor(() => {
       expect(ipcRequestMock).toHaveBeenCalledWith('web_search.search_keywords', {
         providerId: 'tavily',
-        keywords: ['Cherry Studio']
+        keywords: [getActiveBrand().name]
       })
     })
     expect(MockUsePreferenceUtils.getPreferenceValue('chat.web_search.provider_overrides')).toMatchObject({

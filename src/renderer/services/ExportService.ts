@@ -47,6 +47,7 @@ import {
 } from '@renderer/utils/message/find'
 import type { ContentHash } from '@shared/data/types/file'
 import { AbsoluteFilePathSchema, type FileVersion } from '@shared/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 import { createFilePathHandle } from '@shared/utils/file'
 
 import {
@@ -1379,7 +1380,7 @@ export const exportMarkdownToJoplin = async (
       body: JSON.stringify({
         title: title,
         body: content,
-        source: 'Cherry Studio'
+        source: getActiveBrand().name
       })
     })
 
@@ -1448,7 +1449,9 @@ export const exportMarkdownToSiyuan = async (title: string, content: string): Pr
     }
 
     // 确保根路径以/开头
-    const rootPath = siyuanRootPath?.startsWith('/') ? siyuanRootPath : `/${siyuanRootPath || 'CherryStudio'}`
+    const rootPath = siyuanRootPath?.startsWith('/')
+      ? siyuanRootPath
+      : `/${siyuanRootPath || getActiveBrand().userAgentToken}`
     const renderedRootPath = await renderSprigTemplate(siyuanApiUrl, siyuanToken, rootPath)
     // 创建文档
     const docTitle = `${title.replace(/[#|\\^\\[\]]/g, '')}`

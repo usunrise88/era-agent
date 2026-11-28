@@ -16,6 +16,7 @@ import type { DeepSeekHarnessPermissionMode, DeepSeekHarnessSettings } from '@sh
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 import type { ManagedToolStatus, ManagedToolStatusState } from '@shared/types/managedTool'
 import { formatGatewayModelId, gatewayClientOrigin } from '@shared/utils/apiGateway'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isNonChatModel } from '@shared/utils/model'
 import { isLoginBasedProvider } from '@shared/utils/provider'
 import { redactLiteral, redactSecretText } from '@shared/utils/redaction'
@@ -247,7 +248,7 @@ export class DeepSeekHarnessService extends BaseService {
         route: GATEWAY_ROUTE,
         credentialRef: GATEWAY_CREDENTIAL_REF,
         credentialValue,
-        displayName: 'Cherry Studio Unified Gateway',
+        displayName: `${getActiveBrand().name} Unified Gateway`,
         protocol: 'openai-completions',
         baseUrl: `${gatewayClientOrigin(host, port)}/v1`,
         model,
@@ -268,7 +269,7 @@ export class DeepSeekHarnessService extends BaseService {
       route,
       credentialRef,
       credentialValue: apiKey ?? NO_KEY_PLACEHOLDER,
-      displayName: `Cherry Studio: ${provider.name}`,
+      displayName: `${getActiveBrand().name}: ${provider.name}`,
       protocol,
       baseUrl,
       model,

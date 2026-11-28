@@ -36,6 +36,7 @@ import { READ_FILE_PAGE_SIZE } from '@shared/ai/builtinTools'
 import type { FileUIPart } from '@shared/data/types/message'
 import { readCherryMeta } from '@shared/data/types/uiParts'
 import { FILE_TYPE, type FileType } from '@shared/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 import { getFileTypeByExt } from '@shared/utils/file'
 
 import type { AttachmentBudget } from './attachmentBudget'
@@ -46,8 +47,7 @@ import { materializeNativeFilePart } from './fileProcessor'
 
 const logger = loggerService.withContext('ai:attachmentRouting')
 
-const NON_VISION_IMAGE_OCR_ERROR_MESSAGE =
-  "The selected model isn't configured for image input, and Cherry Studio couldn't extract readable text from the attachment. Enable Vision for this model in Provider Settings, choose another vision-capable model, or remove the image and try again."
+const NON_VISION_IMAGE_OCR_ERROR_MESSAGE = `The selected model isn't configured for image input, and ${getActiveBrand().name} couldn't extract readable text from the attachment. Enable Vision for this model in Provider Settings, choose another vision-capable model, or remove the image and try again.`
 
 /**
  * Why the OCR fallback did not produce text — surfaced through the localized

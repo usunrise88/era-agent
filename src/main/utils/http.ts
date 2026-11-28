@@ -1,9 +1,12 @@
 import { normalizeHeaders } from '@ai-sdk/provider-utils'
 
+import { getActiveBrand } from '@shared/utils/brand'
+
 export const defaultAppHeaders = () => {
+  const brand = getActiveBrand()
   return {
-    'HTTP-Referer': 'https://cherry-ai.com',
-    'X-Title': 'Cherry Studio'
+    'HTTP-Referer': brand.websiteUrl,
+    'X-Title': brand.name
   }
 }
 

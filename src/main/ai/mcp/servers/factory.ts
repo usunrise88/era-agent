@@ -3,6 +3,7 @@ import type { McpServer as McpProtocolServer } from '@modelcontextprotocol/serve
 import { application } from '@application'
 import { loggerService } from '@logger'
 import type { McpServer } from '@shared/data/types/mcpServer'
+import { getActiveBrand } from '@shared/utils/brand'
 import { type BuiltinMcpServerName, BuiltinMcpServerNames, isBuiltinMcpServerName } from '@shared/utils/mcp'
 
 const logger = loggerService.withContext('McpFactory')
@@ -19,6 +20,7 @@ const statelessEndpoint = (createServer: () => McpProtocolServer): BuiltinMcpEnd
 
 export function resolveBuiltinExternalMcpServer(server: McpServer): McpServer {
   if (server.installSource !== 'builtin' || !isBuiltinMcpServerName(server.name)) return server
+  const appHeader = getActiveBrand().name
 
   switch (server.name) {
     case BuiltinMcpServerNames.nowledgeMem:
@@ -26,14 +28,14 @@ export function resolveBuiltinExternalMcpServer(server: McpServer): McpServer {
         ...server,
         type: 'streamableHttp',
         baseUrl: 'http://127.0.0.1:14242/mcp',
-        headers: { ...server.headers, APP: 'Cherry Studio' }
+        headers: { ...server.headers, APP: appHeader }
       }
     case BuiltinMcpServerNames.flomo:
       return {
         ...server,
         type: 'streamableHttp',
         baseUrl: 'https://flomoapp.com/mcp',
-        headers: { ...server.headers, APP: 'Cherry Studio' }
+        headers: { ...server.headers, APP: appHeader }
       }
     case BuiltinMcpServerNames.qveris: {
       // QVeris prefers MCP OAuth sign-in; QVERIS_API_KEY is only an optional fallback credential.

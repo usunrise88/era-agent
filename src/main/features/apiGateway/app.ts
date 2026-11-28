@@ -7,6 +7,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { loggerService } from '@logger'
 import { DataApiError } from '@shared/data/api/errors'
 import { gatewayClientOrigin } from '@shared/utils/apiGateway'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { gatewayErrorHandler } from './errors'
 import { screenLanRequest } from './lanGuard'
@@ -175,7 +176,7 @@ export function buildApp({
     .get(
       '/',
       () => ({
-        name: 'Cherry Studio API',
+        name: `${getActiveBrand().name} API`,
         version: '1.0.0',
         endpoints: {
           health: 'GET /health',

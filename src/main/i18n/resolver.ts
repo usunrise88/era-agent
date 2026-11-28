@@ -2,6 +2,7 @@ import { app } from 'electron'
 
 import { application } from '@application'
 import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
+import { getActiveBrand, getBrandI18nVariables } from '@shared/utils/brand'
 import { defaultLanguage } from '@shared/utils/languages'
 
 import csCZ from './locales/cs-cz.json'
@@ -98,15 +99,16 @@ export const t = (key: string, params?: Record<string, string | number>, languag
     return typeof result === 'string' && !result.startsWith('[to be translated]') ? result : undefined
   }
 
-  const value =
-    resolve(locales[language ?? getAppLanguage()].translation) ?? resolve(locales[defaultLanguage].translation)
+  const resolvedLanguage = language ?? getAppLanguage()
+  const value = resolve(locales[resolvedLanguage].translation) ?? resolve(locales[defaultLanguage].translation)
   if (value === undefined) {
     return key
   }
-  if (!params) {
-    return value
+  const resolvedParams: Record<string, string | number> = {
+    ...getBrandI18nVariables(resolvedLanguage, getActiveBrand()),
+    ...params
   }
   return value.replace(/\{\{\s*(\w+)\s*\}\}/g, (match: string, name: string) =>
-    name in params ? String(params[name]) : match
+    name in resolvedParams ? String(resolvedParams[name]) : match
   )
 }
