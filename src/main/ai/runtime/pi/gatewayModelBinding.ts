@@ -28,6 +28,27 @@ import {
 } from './replayHistory'
 
 const OBJECT_TRANSPORT_API_KEY = 'cherry-object-transport'
+export const DEFAULT_PI_MAX_OUTPUT_TOKENS = 32_768
+const PI_CONTEXT_HEADROOM_TOKENS = 4_096
+const MIN_PI_OUTPUT_TOKENS = 1_024
+
+export function resolvePiMaxOutputTokens(model: Model, contextWindow: number): number {
+  const nonExplicitCeiling = Math.min(
+    DEFAULT_PI_MAX_OUTPUT_TOKENS,
+    Math.max(MIN_PI_OUTPUT_TOKENS, contextWindow - PI_CONTEXT_HEADROOM_TOKENS)
+  )
+  if (
+    typeof model.maxOutputTokens === 'number' &&
+    Number.isFinite(model.maxOutputTokens) &&
+    model.maxOutputTokens > 0
+  ) {
+    if (model.hasCustomMaxOutputTokens) {
+      return Math.min(model.maxOutputTokens, contextWindow)
+    }
+    return Math.min(model.maxOutputTokens, nonExplicitCeiling)
+  }
+  return Math.min(8_192, nonExplicitCeiling)
+}
 
 /** Native Pi protocols target Cherry's internal gateway; Cherry retains provider credentials and billing. */
 export async function createPiGatewayModelBinding(
@@ -75,6 +96,7 @@ export async function createPiGatewayModelBinding(
   // Native provider re-registration replaces its models and stream handler.
   const providerName =
     nativeProviders?.[0] ?? (sharedModels ? `cherry-gateway/${input.sessionId}/${randomUUID()}` : provider.id)
+  const contextWindow = resolveAgentContextWindow(model)
   const registration: Parameters<ModelRuntime['registerProvider']>[1] = {
     name: provider.name,
     api,
@@ -88,8 +110,8 @@ export async function createPiGatewayModelBinding(
         reasoning: model.capabilities.includes(MODEL_CAPABILITY.REASONING) || model.reasoning !== undefined,
         input: modalities,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        contextWindow: resolveAgentContextWindow(model),
-        maxTokens: model.maxOutputTokens ?? 8_192,
+        contextWindow,
+        maxTokens: resolvePiMaxOutputTokens(model, contextWindow),
         // CherryIN can omit the signature delta on thinking blocks that must be replayed.
         ...(provider.id === 'cherryin' && api === 'anthropic-messages' ? { compat: { allowEmptySignature: true } } : {})
       }
