@@ -15,6 +15,7 @@ import {
   CHERRYAI_PROVIDER_ID
 } from '@shared/data/presets/cherryai'
 import type { DialogistAuthState } from '@shared/ipc/schemas/dialogist'
+import type * as BrandModule from '@shared/utils/brand'
 import { LATEST_PRIVACY_POLICY_VERSION } from '@shared/utils/constants'
 
 const toastSuccessMock = vi.fn()
@@ -64,7 +65,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  const actual = await importOriginal<BrandModule>()
   return {
     ...actual,
     getActiveBrand: () => ({

@@ -5,11 +5,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { DialogistProviderOrderSeeder } from '@data/db/seeding/seeders/dialogistProviderOrderSeeder'
 import { generateOrderKeyBetween } from '@data/services/utils/orderKey'
+import type * as BrandModule from '@shared/utils/brand'
 
 const brandFeatures = vi.hoisted(() => ({ dialogistAuth: true }))
 
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  const actual = await importOriginal<BrandModule>()
   return {
     ...actual,
     getActiveBrand: () => ({

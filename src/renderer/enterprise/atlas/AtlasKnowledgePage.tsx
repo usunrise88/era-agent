@@ -346,7 +346,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
               </div>
             </div>
 
-            <ScrollArea className="min-h-0 flex-1 px-2 pb-2">
+            <ScrollArea className="min-h-0 flex-1" contentProps={{ className: 'px-2 pb-2' }}>
               {isKbsLoading && bases.length === 0 ? (
                 <div className="space-y-2 p-2">
                   <Skeleton className="h-14 w-full rounded-lg" />
@@ -527,7 +527,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                   </div>
                 </div>
 
-                <ScrollArea className="min-h-0 flex-1 px-5 py-3">
+                <ScrollArea className="min-h-0 flex-1" contentProps={{ className: 'px-5 py-3' }}>
                   {isSourcesLoading && sources.length === 0 ? (
                     <div className="space-y-2">
                       <Skeleton className="h-12 w-full rounded-lg" />
