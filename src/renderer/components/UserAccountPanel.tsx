@@ -13,6 +13,7 @@ import {
   HoverCardTrigger
 } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { CherryCloudQuotaUsage } from '@renderer/components/CherryCloudQuotaUsage'
 import { CommandShortcut } from '@renderer/components/command'
 import useAvatar from '@renderer/hooks/useAvatar'
@@ -206,7 +207,7 @@ export function UserAccountPanel({
           <span className="flex w-4 shrink-0 items-center justify-center">
             {isEmoji(avatar) ? (
               <EmojiAvatar size={20} fontSize={12} className="shrink-0">
-                {avatar}
+                <NeutralAvatarGlyph value={avatar} size={13} />
               </EmojiAvatar>
             ) : (
               <Avatar className="size-5 shrink-0 rounded-full">

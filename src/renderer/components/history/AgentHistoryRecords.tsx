@@ -1,10 +1,10 @@
 import { type ReactElement, type ReactNode, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EmojiIcon } from '@cherrystudio/ui'
 import { cacheService } from '@data/CacheService'
 import { loggerService } from '@logger'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import type { ResolvedAction } from '@renderer/components/chat/actions/actionTypes'
 import type { SessionActionContext } from '@renderer/components/chat/actions/sessionItemActions'
 import {
@@ -451,7 +451,7 @@ const AgentHistoryRecords = ({
             size={20}
             className="rounded-full object-cover"
             fallback={
-              <EmojiIcon
+              <NeutralEmojiIcon
                 emoji={getAgentAvatarFromConfiguration(agent?.configuration)}
                 size={20}
                 className="text-foreground"
@@ -528,7 +528,7 @@ const AgentHistoryRecords = ({
                   size={16}
                   className="rounded-full object-cover"
                   fallback={
-                    <EmojiIcon
+                    <NeutralEmojiIcon
                       emoji={getAgentAvatarFromConfiguration(agent?.configuration)}
                       size={16}
                       className="text-foreground"

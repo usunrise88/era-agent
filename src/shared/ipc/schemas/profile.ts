@@ -1,5 +1,7 @@
 import * as z from 'zod'
 
+import { AvatarEmojiMax64Schema } from '@shared/utils/avatarIcon'
+
 import { defineRoute } from '../define'
 import { ImageBytesSchema } from './entityImage'
 
@@ -14,14 +16,14 @@ import { ImageBytesSchema } from './entityImage'
  * non-image cases are a typed union — no arbitrary `value: string`.
  *
  * - `{ kind: 'image', data }` — raw upload bytes; main creates + binds the file.
- * - `{ kind: 'emoji', emoji }` — an emoji glyph, stored verbatim; slot cleared.
+ * - `{ kind: 'emoji', emoji }` — an emoji glyph or icon token, stored verbatim; slot cleared.
  * - `{ kind: 'default' }` — reset to the bundled default (`''`); slot cleared.
  */
 export const profileRequestSchemas = {
   'profile.set_avatar': defineRoute({
     input: z.discriminatedUnion('kind', [
       z.strictObject({ kind: z.literal('image'), data: ImageBytesSchema }),
-      z.strictObject({ kind: z.literal('emoji'), emoji: z.emoji().max(64) }),
+      z.strictObject({ kind: z.literal('emoji'), emoji: AvatarEmojiMax64Schema }),
       z.strictObject({ kind: z.literal('default') })
     ]),
     output: z.void()

@@ -8,6 +8,7 @@
 import * as z from 'zod'
 
 import { ReasoningEffortOptionSchema } from '@shared/types/aiSdk'
+import { AvatarEmojiSchema } from '@shared/utils/avatarIcon'
 
 import { AgentLanguageSchema } from './agentLanguage'
 import { ContextSettingsOverrideSchema } from './contextSettings'
@@ -154,8 +155,8 @@ export const AssistantSchema = z.strictObject({
   name: z.string().min(1),
   /** System prompt text or prompt template ID reference */
   prompt: z.string(),
-  /** Emoji icon for UI display */
-  emoji: z.emoji(),
+  /** Emoji icon or neutral iconoir token for UI display */
+  emoji: AvatarEmojiSchema,
   avatarFileId: FileEntryIdSchema.optional(),
   avatarSrc: z.string().optional(),
   /** Long-form description */

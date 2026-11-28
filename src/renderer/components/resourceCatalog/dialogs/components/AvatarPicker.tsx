@@ -5,45 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { Button, EmojiAvatar, Popover, PopoverContent, PopoverTrigger, Tooltip } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { EmojiPicker } from '@renderer/components/EmojiPicker'
+import { RANDOM_NEUTRAL_AVATAR_TOKENS } from '@shared/utils/avatarIcon'
 
-const RANDOM_AVATAR_EMOJIS = [
-  '💬',
-  '✍️',
-  '🧑‍💻',
-  '📚',
-  '🧠',
-  '🔍',
-  '🎨',
-  '📈',
-  '🧪',
-  '🌐',
-  '🗂️',
-  '📝',
-  '⚡️',
-  '🛠️',
-  '🎯',
-  '🍒',
-  '🦉',
-  '🐙',
-  '🚀',
-  '🧭',
-  '📮',
-  '🎧',
-  '🧾',
-  '🦊',
-  '🐼',
-  '🐳',
-  '🌱',
-  '🍀',
-  '🌈',
-  '🔮',
-  '🎲'
-]
-
-/** A random avatar emoji that differs from `current`. */
+/** A random neutral avatar icon that differs from `current`. */
 export function pickRandomAvatarEmoji(current?: string): string {
-  const pool = RANDOM_AVATAR_EMOJIS.filter((emoji) => emoji !== current)
+  const pool = RANDOM_NEUTRAL_AVATAR_TOKENS.filter((token) => token !== current)
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
@@ -135,7 +103,7 @@ export function AvatarPicker({
                 size={avatarSize}
                 fontSize={fontSize}
                 className={cn(radius, 'border border-border', avatarClassName)}>
-                {emoji}
+                <NeutralAvatarGlyph value={emoji} size={Math.round(avatarSize * 0.56)} />
               </EmojiAvatar>
             }
           />

@@ -2,17 +2,15 @@ import type { TFunction } from 'i18next'
 import { Check, Sparks } from 'iconoir-react'
 import type { ReactNode } from 'react'
 
-import { EmojiIcon } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
-import { BrandAssistantGlyph } from '@renderer/components/brand/BrandAssistantGlyph'
 import type { ActionDescriptor, ResolvedAction } from '@renderer/components/chat/actions/actionTypes'
 import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
 import type { AgentConfiguration } from '@shared/data/api/schemas/agents'
 import type { AssistantIconType } from '@shared/data/preference/preferenceTypes'
 import { DEFAULT_ASSISTANT_EMOJI } from '@shared/data/presets/defaultAssistant'
 import { isUniqueModelId, parseUniqueModelId } from '@shared/data/types/model'
-import { getActiveBrand } from '@shared/utils/brand'
 
 import { buildResolvedResourceEntityMenuAction } from './resourceEntityActions'
 
@@ -39,11 +37,8 @@ const RESOURCE_ICON_SIZE = 24
 const RESOURCE_GLYPH_SIZE = 14
 
 function renderFallbackAssistantIcon(emoji: string | null | undefined, size: number, glyphSize: number) {
-  if (getActiveBrand().id === 'era') {
-    return <BrandAssistantGlyph size={size} />
-  }
   return emoji ? (
-    <EmojiIcon emoji={emoji} size={size} />
+    <NeutralEmojiIcon emoji={emoji} size={size} shape="rounded" />
   ) : (
     <span
       className="flex items-center justify-center rounded-full bg-background-subtle"
@@ -104,14 +99,11 @@ export function renderAgentEntityIcon(
       size={size}
       className="rounded-full object-cover"
       fallback={
-        getActiveBrand().id === 'era' ? (
-          <BrandAssistantGlyph size={size} />
-        ) : (
-          <EmojiIcon
-            emoji={getAgentAvatarFromConfiguration(agent?.configuration) || DEFAULT_ASSISTANT_EMOJI}
-            size={size}
-          />
-        )
+        <NeutralEmojiIcon
+          emoji={getAgentAvatarFromConfiguration(agent?.configuration) || DEFAULT_ASSISTANT_EMOJI}
+          size={size}
+          shape="rounded"
+        />
       }
     />
   )

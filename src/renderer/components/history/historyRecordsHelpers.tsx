@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 import { Bot } from 'lucide-react'
 
-import { EmojiIcon } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import type { AgentSessionStreamState } from '@renderer/hooks/agent/useAgentSessionStreamStatuses'
 import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
@@ -154,7 +154,7 @@ export function buildAgentSources(
               size={18}
               className="rounded-full object-cover"
               fallback={
-                <EmojiIcon
+                <NeutralEmojiIcon
                   emoji={getAgentAvatarFromConfiguration(agent.configuration)}
                   size={18}
                   className="text-foreground"

@@ -14,6 +14,7 @@ import {
   ScrollArea,
   Skeleton
 } from '@cherrystudio/ui'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { AssistantPresetPreviewDialog } from '@renderer/components/resourceCatalog/dialogs/detail'
 import { useAssistantMutations } from '@renderer/hooks/useAssistant'
 import {
@@ -29,6 +30,7 @@ import { toast } from '@renderer/services/toast'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
 import { matchesPinyinInitials } from '@renderer/utils/pinyin'
 import { cn } from '@renderer/utils/style'
+import { DEFAULT_NEUTRAL_ASSISTANT_ICON } from '@shared/utils/avatarIcon'
 
 // Local "browse everything" tab that sits before the preset categories. It is dialog-only —
 // the shared catalog surface has no such concept — so it lives here rather than in the catalog hook.
@@ -414,7 +416,7 @@ const AssistantLibraryPresetRow = memo(function AssistantLibraryPresetRow({
       onKeyDown={activateOnKeyDown}
       className="group flex cursor-pointer items-center gap-3 rounded-lg border border-border-subtle bg-card px-3.5 py-2.5 transition-[border-color,background-color] hover:border-border-strong hover:bg-accent">
       <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-base">
-        {preset.emoji || '🤖'}
+        <NeutralAvatarGlyph value={preset.emoji || DEFAULT_NEUTRAL_ASSISTANT_ICON} size={18} />
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm leading-5 font-medium text-foreground">{preset.name}</div>

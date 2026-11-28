@@ -5,9 +5,10 @@ import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
 import type { AgentType } from '@shared/data/types/agent'
 import type { UniqueModelId } from '@shared/data/types/model'
 import type { CreateAgentCommand } from '@shared/ipc/schemas/ai'
+import { DEFAULT_NEUTRAL_ASSISTANT_ICON } from '@shared/utils/avatarIcon'
 
 /** The avatar a new Agent starts with when none (or no valid emoji) was chosen. */
-export const DEFAULT_AGENT_CREATE_AVATAR = '✨'
+export const DEFAULT_AGENT_CREATE_AVATAR = DEFAULT_NEUTRAL_ASSISTANT_ICON
 
 /** The values every Agent create entry point (wizard, auto create, conversation tools) collects. */
 export type AgentCreateValues = {

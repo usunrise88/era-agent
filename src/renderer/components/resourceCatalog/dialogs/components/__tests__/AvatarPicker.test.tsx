@@ -71,7 +71,7 @@ describe('AvatarPicker', () => {
     let previous = '🦊'
     for (const [emoji] of onEmojiChange.mock.calls) {
       expect(emoji).not.toBe(previous)
-      expect(emoji).toMatch(/\p{Extended_Pictographic}/u)
+      expect(emoji).toMatch(/^(iconoir:[a-z0-9-]+|\p{Extended_Pictographic})/u)
       previous = emoji
     }
     expect(screen.getByRole('button', { name: 'Random avatar' })).toBeVisible()

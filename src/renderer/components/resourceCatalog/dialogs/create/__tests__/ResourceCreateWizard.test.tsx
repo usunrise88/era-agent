@@ -1093,7 +1093,7 @@ describe('ResourceCreateWizard agent steps', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     const command = submittedCommand(onSubmit)
-    expect(command.configuration).toEqual({ avatar: '✨', permission_mode: 'auto' })
+    expect(command.configuration).toEqual({ avatar: 'iconoir:sparks', permission_mode: 'auto' })
     expect(command).not.toHaveProperty('disabledTools')
     expect(command).not.toHaveProperty('mcps')
     expect(command).not.toHaveProperty('channels')
@@ -1270,8 +1270,8 @@ describe('ResourceCreateWizard auto create', () => {
   )
 
   it.each([
-    ['assistant', '💬'],
-    ['agent', '✨']
+    ['assistant', 'iconoir:chat-bubble'],
+    ['agent', 'iconoir:sparks']
   ] as const)('starts a new %s with the %s avatar', (kind, avatar) => {
     render(
       <ResourceCreateWizard kind={kind} open onOpenChange={vi.fn()} onStartConversation={vi.fn()} onSubmit={vi.fn()} />
@@ -1956,7 +1956,7 @@ describe('ResourceCreateWizard uploaded avatar', () => {
       expect.stringContaining('library.config.dialogs.create.avatar_save_failed')
     )
     expect(avatarImage()).not.toBeInTheDocument()
-    expect(screen.getByText('💬')).toBeVisible()
+    expect(document.querySelector('[data-iconoir-token="iconoir:chat-bubble"]')).not.toBeNull()
   })
 
   it('keeps an uploaded image over the emoji auto create generates', async () => {

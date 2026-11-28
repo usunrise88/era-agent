@@ -1,4 +1,4 @@
-import { EmojiIcon } from '@cherrystudio/ui'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { isEmoji } from '@renderer/utils/naming'
 
 import type { SidebarUser } from './types'
@@ -32,7 +32,7 @@ export function UserAvatar({ user, className }: { user: SidebarUser; className?:
         {user.avatar && !isTextAvatar(user.avatar) ? (
           <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
         ) : isEmojiAvatar ? (
-          <EmojiIcon emoji={user.avatar!} fluid />
+          <NeutralEmojiIcon emoji={user.avatar!} fluid />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-blue-400 to-indigo-500 text-[10px] text-white">
             {getUserAvatarFallback(user)}

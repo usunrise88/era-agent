@@ -17,6 +17,7 @@ import {
 } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
 import { AvatarCropPopup } from '@renderer/components/Avatar/AvatarCropPopup'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import useAvatar from '@renderer/hooks/useAvatar'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
@@ -120,7 +121,7 @@ export function UserProfileEditor() {
             className="group relative size-20 min-h-20 shrink-0 rounded-full p-0 text-foreground shadow-none hover:bg-transparent hover:text-foreground focus-visible:bg-transparent">
             {isEmoji(avatar) ? (
               <EmojiAvatar size={PROFILE_AVATAR_SIZE} fontSize={40} className="rounded-full">
-                {avatar}
+                <NeutralAvatarGlyph value={avatar} size={36} />
               </EmojiAvatar>
             ) : (
               <Avatar className="size-20 rounded-full">
