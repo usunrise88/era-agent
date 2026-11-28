@@ -3547,7 +3547,6 @@
   "onboarding.select_model.title": "Choisissez vos modèles par défaut",
   "onboarding.skip": "Passer",
   "onboarding.toast.complete_failed": "Impossible de terminer la configuration. Veuillez réessayer.",
-  "onboarding.toast.connected": "Connecté avec succès à CherryIN",
   "onboarding.welcome.login_cherry_cloud": "Se connecter à Cherry Cloud",
   "onboarding.welcome.other_provider": "Choisir d'autres fournisseurs",
   "onboarding.welcome.setup_hint": "Veuillez configurer au moins un fournisseur pour une meilleure expérience",

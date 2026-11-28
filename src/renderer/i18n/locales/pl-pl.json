@@ -3591,7 +3591,6 @@
   "onboarding.select_model.title": "Wybierz model domyślny",
   "onboarding.skip": "Skonfiguruj później",
   "onboarding.toast.complete_failed": "Nie udało się ukończyć konfiguracji. Spróbuj ponownie.",
-  "onboarding.toast.connected": "Pomyślnie połączono z CherryIN",
   "onboarding.welcome.login_cherry_cloud": "Zaloguj się do Cherry Cloud",
   "onboarding.welcome.other_provider": "Skonfiguruj innego dostawcę",
   "onboarding.welcome.setup_hint": "Możesz zmienić dostawców w dowolnym momencie w Ustawieniach",

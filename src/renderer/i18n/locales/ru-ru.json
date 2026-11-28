@@ -3593,7 +3593,6 @@
   "onboarding.select_model.title": "Выберите модели по умолчанию",
   "onboarding.skip": "Пропустить",
   "onboarding.toast.complete_failed": "Не удалось завершить настройку. Пожалуйста, попробуйте еще раз.",
-  "onboarding.toast.connected": "Успешно подключено к CherryIN",
   "onboarding.welcome.login_cherry_cloud": "Войти в Cherry Cloud",
   "onboarding.welcome.other_provider": "Настроить другого провайдера",
   "onboarding.welcome.setup_hint": "Провайдера можно изменить в настройках в любое время",
