@@ -10,6 +10,11 @@ import { BaseService } from '@main/core/lifecycle'
 
 import { OAuthSignInCancelledError } from '../../errors'
 import { LoopbackCallbackTransport } from '../LoopbackCallbackTransport'
+import type { OAuthRuntimeProviderContext } from '../types'
+
+// The fixture provider carries `apiHost` in its own context (a provider-specific field);
+// the runtime's public context type is the generic base, so tests narrow it explicitly.
+const providerContext = (context: { apiHost?: string }) => context as OAuthRuntimeProviderContext
 import { OAuthRuntimeService } from '../OAuthRuntimeService'
 import type * as ProviderDefinitions from '../providerDefinitions'
 
@@ -20,6 +25,7 @@ vi.mock('../providerDefinitions', async (importOriginal) => {
   const { PkceOAuthClient } = await import('../PkceOAuthClient')
   const API_KEY_OAUTH_TIMEOUT_MS = 30_000
   type FixtureContext = { apiHost?: string }
+
   const resolveApiHost = (context?: FixtureContext): string => {
     const apiHost = context?.apiHost ?? 'https://oauth.example.ai'
     if (!['https://oauth.example.ai', 'https://oauth.example.dev'].includes(apiHost)) {
@@ -147,12 +153,17 @@ describe('OAuth login with a real callback server and token store', () => {
   })
 
   it('rejects a second login to a different server without interrupting the first', async () => {
-    const login = service.signIn('window-a', API_KEY_OAUTH_ID, 'owner', { apiHost: 'https://oauth.example.ai' })
+    const login = service.signIn(
+      'window-a',
+      API_KEY_OAUTH_ID,
+      'owner',
+      providerContext({ apiHost: 'https://oauth.example.ai' })
+    )
     void login.catch(() => {})
     await vi.waitFor(() => expect(shell.openExternal).toHaveBeenCalledOnce())
 
     await expect(
-      service.signIn('window-a', API_KEY_OAUTH_ID, 'other', { apiHost: 'https://oauth.example.dev' })
+      service.signIn('window-a', API_KEY_OAUTH_ID, 'other', providerContext({ apiHost: 'https://oauth.example.dev' }))
     ).rejects.toThrow(/another server/)
 
     await authorize()

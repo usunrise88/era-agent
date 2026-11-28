@@ -1,9 +1,8 @@
 import { fileURLToPath } from 'node:url'
 
-import { assert, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import type { ProtoProviderModelOverride } from '@cherrystudio/provider-registry'
-import { RegistryLoader } from '@cherrystudio/provider-registry/node'
 import { applyUserOverlay, type UserModelOverlay } from '@data/services/ModelService'
 import {
   applyCapabilityOverride,
@@ -21,13 +20,6 @@ const CAPABILITY = {
   REASONING: 'reasoning',
   EMBEDDING: 'embedding'
 } as const
-
-const registryDataUrl = new URL('../../../../../packages/provider-registry/data/', import.meta.url)
-const registryLoader = new RegistryLoader({
-  models: fileURLToPath(new URL('models.json', registryDataUrl)),
-  providers: fileURLToPath(new URL('providers.json', registryDataUrl)),
-  providerModels: fileURLToPath(new URL('provider-models.json', registryDataUrl))
-})
 
 // ---------- applyCapabilityOverride ----------
 

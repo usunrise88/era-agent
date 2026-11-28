@@ -1,5 +1,5 @@
 import type { WebSearchToolConfigMap } from '@cherrystudio/ai-core/provider'
-import { ENDPOINT_TYPE, type Model } from '@shared/data/types/model'
+import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import { mapRegexToPatterns } from '@shared/utils/blacklistMatchPattern'
 import { getRawModelId, isOpenAIDeepResearchModel, isOpenAIWebSearchChatCompletionOnlyModel } from '@shared/utils/model'

@@ -97,6 +97,10 @@ const FUTURE = () => Date.now() + 1_000_000
 const PAST = () => Date.now() - 1_000
 
 describe('OAuthRuntimeService', () => {
+  // The fixture provider carries `apiHost` in its own context; the runtime's public
+  // context type is the generic base, so tests narrow it explicitly.
+  const providerContext = (context: { apiHost?: string }) => context as OAuthRuntimeProviderContext
+
   let service: TestOAuthRuntimeService
 
   beforeEach(() => {
@@ -136,7 +140,7 @@ describe('OAuthRuntimeService', () => {
       return { apiKeys: 'provisioned-key' }
     })
     await expect(
-      service.signIn('win-1', 'api-key-oauth', 'http-login', { apiHost: 'https://oauth.example.dev' })
+      service.signIn('win-1', 'api-key-oauth', 'http-login', providerContext({ apiHost: 'https://oauth.example.dev' }))
     ).resolves.toEqual({
       accountId: null,
       apiKeys: 'provisioned-key'
@@ -363,7 +367,7 @@ describe('OAuthRuntimeService', () => {
       () => ({ input: 'http://example/api', init: {} }),
       doFetch,
       {
-        context: { apiHost: 'https://oauth.example.ai' },
+        context: providerContext({ apiHost: 'https://oauth.example.ai' }),
         onUnauthorized
       }
     )

@@ -45,7 +45,7 @@ describe('AppMenuService official website', () => {
     return template.at(-1)?.submenu as MenuItemConstructorOptions[]
   }
 
-  async function expectSiteAndDocs(language: string, websiteUrl: string, docsUrl: string): Promise<void> {
+  async function expectSiteAndDocs(language: LanguageVarious, websiteUrl: string, docsUrl: string): Promise<void> {
     MockMainPreferenceServiceUtils.setPreferenceValue('app.language', language)
     await service._doInit()
     const help = helpMenu()
