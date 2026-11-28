@@ -135,6 +135,13 @@ export const defaultServiceInstances = {
   RuntimeActivityService: { begin: vi.fn(() => ({ dispose: vi.fn() })), hasActiveTasks: vi.fn(() => false) }
 } as const
 
+const CONDITIONAL_SERVICES = new Set([
+  'CherryCloudService',
+  'CherryCloudNotificationService',
+  'DialogistAuthService',
+  'DialogistProvisioningService'
+])
+
 /** Type for per-service overrides */
 export type ServiceOverrides = Partial<Record<keyof typeof defaultServiceInstances, unknown>>
 
@@ -161,8 +168,12 @@ export function createMockApplication(overrides: ServiceOverrides = {}) {
     // Mirror real ServiceContainer semantics: every default mock service is
     // non-conditional, so getOptional() on it THROWS (catches code that
     // wrongly "falls back" from get() to getOptional() for regular services);
-    // unknown names return undefined, like an excluded/unregistered service.
+    // conditional services and unknown names return override/instance or undefined.
     getOptional(name: string) {
+      if (serviceOverrides.has(name)) return serviceOverrides.get(name)
+      if (CONDITIONAL_SERVICES.has(name)) {
+        return name in serviceInstances ? serviceInstances[name as keyof typeof serviceInstances] : undefined
+      }
       if (name in serviceInstances) {
         throw new Error(`[ServiceContainer] Service '${name}' is not conditional — use get('${name}').`)
       }

@@ -102,6 +102,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   MockUsePreferenceUtils.resetMocks()
   MockUsePreferenceUtils.setPreferenceValue('app.user.name', '')
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   vi.stubGlobal('__APP_EDITION__', 'global')
   vi.stubEnv('DEV', true)
   await i18n.changeLanguage('zh-CN')
@@ -124,7 +125,10 @@ beforeEach(async () => {
   })
 })
 
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
+})
 
 describe('UserAccountPanel', () => {
   it('keeps the account entry label while loading and after signing out', async () => {

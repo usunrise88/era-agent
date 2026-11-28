@@ -31,28 +31,52 @@ async function runCloudCommand<T>(command: () => Promise<T>): Promise<T> {
   }
 }
 
+function requireCherryCloudService() {
+  const service = application.getOptional('CherryCloudService')
+  if (!service) {
+    throw new IpcError(cherryCloudErrorCodes.LOGIN_SERVICE_UNAVAILABLE, 'Cherry Cloud is disabled for this brand')
+  }
+  return service
+}
+
 export const cherryCloudHandlers: IpcHandlersFor<typeof cherryCloudRequestSchemas> = {
-  'cherry_cloud.status.get': async () => application.get('CherryCloudService').getStatus(),
-  'cherry_cloud.account_origin.get': async () => application.get('CherryCloudService').getAccountOrigin(),
-  'cherry_cloud.login.start': async () => runCloudCommand(() => application.get('CherryCloudService').startLogin()),
+  'cherry_cloud.status.get': async () => {
+    const service = application.getOptional('CherryCloudService')
+    if (!service) {
+      return { scopeId: 'disabled', revision: 0, phase: 'signed-out', accountId: null, displayName: null }
+    }
+    return service.getStatus()
+  },
+  'cherry_cloud.account_origin.get': async () => requireCherryCloudService().getAccountOrigin(),
+  'cherry_cloud.login.start': async () => runCloudCommand(() => requireCherryCloudService().startLogin()),
   'cherry_cloud.subscription.start': async (input, ctx) =>
-    runCloudCommand(() => application.get('CherryCloudService').startSubscription(input, ctx.senderId)),
+    runCloudCommand(() => requireCherryCloudService().startSubscription(input, ctx.senderId)),
   'cherry_cloud.amd_entry.open': async (input, ctx) =>
-    runCloudCommand(() => application.get('CherryCloudService').openAmdEntry(ctx.senderId, input.modelId)),
-  'cherry_cloud.login.cancel': async () => application.get('CherryCloudService').cancelLogin(),
-  'cherry_cloud.session.revoke': async () => application.get('CherryCloudService').revokeCurrentSession(),
-  'cherry_cloud.models.sync': async () => application.get('CherryCloudService').syncEntitledModelsIfStale(),
+    runCloudCommand(() => requireCherryCloudService().openAmdEntry(ctx.senderId, input.modelId)),
+  'cherry_cloud.login.cancel': async () => requireCherryCloudService().cancelLogin(),
+  'cherry_cloud.session.revoke': async () => requireCherryCloudService().revokeCurrentSession(),
+  'cherry_cloud.models.sync': async () => requireCherryCloudService().syncEntitledModelsIfStale(),
   'cherry_cloud.account.get': async () => {
-    const service = application.get('CherryCloudService')
+    const service = application.getOptional('CherryCloudService')
+    if (!service) {
+      return {
+        status: { scopeId: 'disabled', revision: 0, phase: 'signed-out', accountId: null, displayName: null },
+        reason: 'initial',
+        account: { freshness: 'unknown', error: null },
+        models: { freshness: 'unknown', error: null },
+        plans: { freshness: 'unknown', error: null }
+      }
+    }
     await service.getStatus()
     return service.getAccountReceipt()
   },
-  'cherry_cloud.account.refresh': async (input) => application.get('CherryCloudService').refreshAccount(input),
+  'cherry_cloud.account.refresh': async (input) => requireCherryCloudService().refreshAccount(input),
   'cherry_cloud.account_portal.open': async (input, ctx) =>
-    application.get('CherryCloudService').openAccountPortal(input, ctx.senderId),
-  'cherry_cloud.public_plans.get': async () => application.get('CherryCloudService').getPublicPlans(),
-  'cherry_cloud.amd_status.get': async () => application.get('CherryCloudService').getAmdStatus(),
-  'cherry_cloud.analytics.track': async ({ payload, scopeId }) => trackCherryCloudAnalyticsEvent(payload, scopeId),
+    requireCherryCloudService().openAccountPortal(input, ctx.senderId),
+  'cherry_cloud.public_plans.get': async () => requireCherryCloudService().getPublicPlans(),
+  'cherry_cloud.amd_status.get': async () => requireCherryCloudService().getAmdStatus(),
+  'cherry_cloud.analytics.track': async ({ payload, scopeId }) =>
+    application.getOptional('CherryCloudService') ? trackCherryCloudAnalyticsEvent(payload, scopeId) : undefined,
   'cherry_cloud.notifications.active.get': async () =>
     application.getOptional('CherryCloudNotificationService')?.isActive() ?? false
 }

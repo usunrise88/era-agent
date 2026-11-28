@@ -13,6 +13,8 @@ export const LEGACY_DEFAULT_PRIMARY_COLOR = '#00b96b'
 
 export interface BrandFeatures {
   readonly imageGeneration: boolean
+  readonly cherryCloud: boolean
+  readonly dialogistAuth: boolean
 }
 
 export interface BrandProfile {
@@ -84,7 +86,9 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     hasVideoBackdrop: true,
     hasVideoSpinner: true,
     features: {
-      imageGeneration: false
+      imageGeneration: false,
+      cherryCloud: false,
+      dialogistAuth: true
     }
   },
   cherry: {
@@ -120,7 +124,9 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     hasVideoBackdrop: false,
     hasVideoSpinner: false,
     features: {
-      imageGeneration: true
+      imageGeneration: true,
+      cherryCloud: true,
+      dialogistAuth: false
     }
   }
 }

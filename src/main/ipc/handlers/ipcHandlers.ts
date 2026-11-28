@@ -17,6 +17,7 @@ import { codeCliHandlers } from './codeCli'
 import { computerUseHandlers } from './computerUse'
 import { deepSeekHarnessHandlers } from './deepSeekHarness'
 import { diagnosticsHandlers } from './diagnostics'
+import { dialogistHandlers } from './dialogist'
 import { doctorHandlers } from './doctor'
 import { doctorAgentHandlers } from './doctorAgent'
 import { exportHandlers } from './export'
@@ -79,6 +80,7 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...codeCliHandlers,
   ...computerUseHandlers,
   ...deepSeekHarnessHandlers,
+  ...dialogistHandlers,
   ...diagnosticsHandlers,
   ...doctorHandlers,
   ...doctorAgentHandlers,

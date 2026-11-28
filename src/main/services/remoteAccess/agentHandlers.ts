@@ -159,8 +159,8 @@ export function registerAgentMethods(
     if (!params.cursor) {
       // A cloud refresh failure still leaves locally configured models available.
       await application
-        .get('CherryCloudService')
-        .syncEntitledModelsIfStale()
+        .getOptional('CherryCloudService')
+        ?.syncEntitledModelsIfStale()
         .catch(() => undefined)
       access.requireAgent()
     }
@@ -183,7 +183,7 @@ export function registerAgentMethods(
     let cloudRefreshFailed = false
     if (params.model && isManagedCherryCloudModel(params.model.providerId) && !remoteCommandService.get(key)) {
       try {
-        await application.get('CherryCloudService').syncEntitledModelsIfStale()
+        await application.getOptional('CherryCloudService')?.syncEntitledModelsIfStale()
       } catch {
         cloudRefreshFailed = true
       }

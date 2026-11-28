@@ -38,7 +38,15 @@ export class LoopbackCallbackTransport {
     this.busy = false
   }
 
-  waitForAuthorizationCode(expectedState: string, signal: AbortSignal): Promise<string> {
+  getBoundPort(): number | null {
+    const address = this.activeServers[0]?.address()
+    if (address && typeof address === 'object') {
+      return address.port
+    }
+    return null
+  }
+
+  waitForAuthorizationCode(expectedState: string | (() => string), signal: AbortSignal): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       // `AbortSignal.timeout` has no cancel: its internal timer fires ~10 min
       // later no matter what. Without this latch the stale abort would
@@ -77,7 +85,8 @@ export class LoopbackCallbackTransport {
           )
         }
 
-        if (!state || state !== expectedState) {
+        const resolvedExpectedState = typeof expectedState === 'function' ? expectedState() : expectedState
+        if (!state || !resolvedExpectedState || state !== resolvedExpectedState) {
           respond('Sign-in failed')
           return
         }

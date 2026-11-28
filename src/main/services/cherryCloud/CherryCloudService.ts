@@ -9,13 +9,15 @@ import { loggerService } from '@logger'
 import { SignatureClient, type SignatureHeaders, type SignatureOptions } from '@main/ai/provider/cherryai'
 import {
   BaseService,
+  Conditional,
   DependsOn,
   Emitter,
   type Event,
   Injectable,
   Phase,
   ServicePhase,
-  Signal
+  Signal,
+  when
 } from '@main/core/lifecycle'
 import { t } from '@main/i18n'
 import { getAppEdition } from '@main/utils/appEdition'
@@ -41,6 +43,7 @@ import {
 } from '@shared/ipc/schemas/cherryCloud'
 import type { InputFor, WindowId } from '@shared/ipc/types'
 import { Sequencer } from '@shared/utils/async'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { cherryAccountCredentialStore } from './CherryAccountCredentialStore'
 import { CherryCloudLoopbackCallback } from './CherryCloudLoopbackCallback'
@@ -224,6 +227,7 @@ function abortable<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise
 @Injectable('CherryCloudService')
 @ServicePhase(Phase.WhenReady)
 @DependsOn(['PowerService', 'AnalyticsService'])
+@Conditional(when(() => getActiveBrand().features.cherryCloud, 'Cherry Cloud feature'))
 export class CherryCloudService extends BaseService {
   private readonly _onStatusChanged = new Emitter<CherryCloudStatus>()
   public readonly onStatusChanged: Event<CherryCloudStatus> = this._onStatusChanged.event

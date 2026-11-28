@@ -56,6 +56,7 @@ import type { StoredEndpointConfigOverride } from '@data/db/schemas/userProvider
 import { loggerService } from '@logger'
 import { ErrorCode, isDataApiError } from '@shared/data/api/errors'
 import type { ProviderPreset, ProviderPresetField } from '@shared/data/api/schemas/providers'
+import { isDialogistProviderId } from '@shared/data/presets/dialogist'
 import type {
   Currency,
   ImageGenerationSupport,
@@ -65,7 +66,12 @@ import type {
   RuntimeReasoning,
   ServiceTierSelection
 } from '@shared/data/types/model'
-import { createUniqueModelId, CURRENCY, ReasoningSummarySchema } from '@shared/data/types/model'
+import {
+  createUniqueModelId,
+  CURRENCY,
+  ENDPOINT_TYPE as MODEL_ENDPOINT_TYPE,
+  ReasoningSummarySchema
+} from '@shared/data/types/model'
 import type { EndpointConfig, Provider, ProviderWebsites } from '@shared/data/types/provider'
 import { isQwenModel, projectModelParameterSupport } from '@shared/utils/model'
 
@@ -961,6 +967,14 @@ class ProviderRegistryService {
   }
 
   getProviderDisplayMetadata(providerId: string, presetProviderId?: string | null): ProviderDisplayMetadata {
+    if (isDialogistProviderId(providerId)) {
+      return {
+        authMethods: ['oauth'],
+        authOptional: true,
+        defaultChatEndpoint: MODEL_ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
+      }
+    }
+
     try {
       const provider = this.resolveProviderPreset(providerId, presetProviderId)
 

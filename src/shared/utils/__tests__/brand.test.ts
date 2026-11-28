@@ -34,8 +34,16 @@ describe('brand config', () => {
     expect(BRAND_PROFILES.era.repoUrl).toBe('https://github.com/usunrise88/era-agent')
     expect(BRAND_PROFILES.era.releasesUrl).toBe('https://github.com/usunrise88/era-agent/releases')
     expect(BRAND_PROFILES.era.issuesUrl).toBe('https://github.com/usunrise88/era-agent/issues')
-    expect(BRAND_PROFILES.era.features).toEqual({ imageGeneration: false })
-    expect(BRAND_PROFILES.cherry.features).toEqual({ imageGeneration: true })
+    expect(BRAND_PROFILES.era.features).toEqual({
+      imageGeneration: false,
+      cherryCloud: false,
+      dialogistAuth: true
+    })
+    expect(BRAND_PROFILES.cherry.features).toEqual({
+      imageGeneration: true,
+      cherryCloud: true,
+      dialogistAuth: false
+    })
     expect(BRAND_PROFILES.cherry.mcpClientName).toBe('Cherry Studio')
   })
 

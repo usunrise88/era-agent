@@ -3,7 +3,7 @@ import { mockUseQuery } from '@test-mocks/renderer/useDataApi'
 import { renderHook, waitFor } from '@testing-library/react'
 import { createElement, type PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CHERRY_CLOUD_PROVIDER_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
 import type { Model } from '@shared/data/types/model'
@@ -98,6 +98,7 @@ function wrapper({ children }: PropsWithChildren) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   MockUseCacheUtils.resetMocks()
   mocks.data = plans()
   mocks.phase = 'signed-in'
@@ -107,6 +108,10 @@ beforeEach(() => {
   mocks.isModelHidden.mockReset().mockReturnValue(false)
   mocks.isModelFree.mockReset().mockReturnValue(true)
   mockUseQuery.mockReturnValue({ data: [], isLoading: false, isRefreshing: false, refetch: vi.fn(), mutate: vi.fn() })
+})
+
+afterEach(() => {
+  delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
 })
 
 describe('Cloud selector policy', () => {

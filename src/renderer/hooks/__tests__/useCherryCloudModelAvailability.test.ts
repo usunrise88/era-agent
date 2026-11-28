@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { createElement, type PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Model } from '@shared/data/types/model'
 import type { CherryCloudAccountReceipt, CherryCloudModelSyncResult } from '@shared/ipc/schemas/cherryCloud'
@@ -127,11 +127,16 @@ function wrapper() {
 
 describe('useCherryCloudModelAvailability', () => {
   beforeEach(() => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     mocks.ipcRequest.mockReset()
     mocks.statusChanged = undefined
     mocks.receipt = undefined
     mocks.scope += 1
     mocks.revision = 0
+  })
+
+  afterEach(() => {
+    delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
   })
 
   it('reports availability as not ready while the first snapshot is pending', () => {

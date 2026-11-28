@@ -5,14 +5,16 @@ import { usePersistCache } from '@data/hooks/useCache'
 import { useCherryAccountSession } from '@renderer/hooks/useCherryAccountSession'
 import { useCherryCloudReceipt } from '@renderer/hooks/useCherryCloudReceipt'
 import { getAppEdition } from '@renderer/utils/appEdition'
+import { getActiveBrand } from '@shared/utils/brand'
 
 /** Plans preserve last-known paid display; current entitlement decisions also require isPlansReady. */
 export function useCherryCloudPlans(enabled = true) {
-  const session = useCherryAccountSession(enabled)
-  const { receipt, refresh, isRefreshing } = useCherryCloudReceipt(enabled)
+  const effectiveEnabled = enabled && getActiveBrand().features.cherryCloud
+  const session = useCherryAccountSession(effectiveEnabled)
+  const { receipt, refresh, isRefreshing } = useCherryCloudReceipt(effectiveEnabled)
   const scopeId = session.status?.phase === 'signed-in' ? session.status.scopeId : null
   const initial = useSWR(
-    enabled && scopeId ? ['cherry-cloud/account-initial', scopeId] : null,
+    effectiveEnabled && scopeId ? ['cherry-cloud/account-initial', scopeId] : null,
     () => refresh('initial'),
     { shouldRetryOnError: false, revalidateOnFocus: false, revalidateOnReconnect: false }
   )
@@ -46,14 +48,14 @@ export function useCherryCloudPlans(enabled = true) {
 /** China-edition Subscribe dot, quiet while current-account plans are unknown. */
 export function useCherryCloudSubscribeReminder(): boolean {
   const [subscribePromptSeen] = usePersistCache('ui.cherry_cloud.subscribe_prompt_seen')
-  const remindToSubscribe = getAppEdition() === 'cn' && !subscribePromptSeen
+  const remindToSubscribe = getActiveBrand().features.cherryCloud && getAppEdition() === 'cn' && !subscribePromptSeen
   const { session, isPlansReady, activePaid, upcomingPaid } = useCherryCloudPlans(remindToSubscribe)
   return remindToSubscribe && (session.status?.phase === 'signed-out' || (isPlansReady && !activePaid && !upcomingPaid))
 }
 
 /** China-edition Subscribe offer for a user without a paid plan, quiet while current-account plans are unknown. */
 export function useCherryCloudSubscriptionOffer(enabled: boolean): boolean {
-  const offer = enabled && getAppEdition() === 'cn'
+  const offer = enabled && getActiveBrand().features.cherryCloud && getAppEdition() === 'cn'
   const { session, isPlansReady, activePaid, upcomingPaid } = useCherryCloudPlans(offer)
   return offer && (session.status?.phase === 'signed-out' || (isPlansReady && !activePaid && !upcomingPaid))
 }

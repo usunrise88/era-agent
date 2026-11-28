@@ -55,6 +55,7 @@ vi.mock('@renderer/services/cherryCloudSubscription', () => ({
 
 const request = vi.mocked(window.api.ipcApi.request)
 beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   vi.clearAllMocks()
   plans.phase = 'signed-out'
   mockUseQuery.mockReturnValue({
@@ -64,6 +65,10 @@ beforeEach(() => {
     refetch: vi.fn(async () => undefined),
     mutate: vi.fn(async () => undefined)
   })
+})
+
+afterEach(() => {
+  delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
 })
 
 describe('Cloud selector subscription entries', () => {

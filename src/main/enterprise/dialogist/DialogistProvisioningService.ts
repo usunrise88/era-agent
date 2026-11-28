@@ -1,0 +1,429 @@
+import { and, eq, isNull } from 'drizzle-orm'
+import { net } from 'electron'
+
+import { application } from '@application'
+import { notifyDataApiDataChange } from '@data/dataApiDataChange'
+import { assistantTable } from '@data/db/schemas/assistant'
+import { preferenceTable } from '@data/db/schemas/preference'
+import { userModelTable } from '@data/db/schemas/userModel'
+import { userProviderTable } from '@data/db/schemas/userProvider'
+import { insertManyWithOrderKey, insertWithOrderKey } from '@data/services/utils/orderKey'
+import { loggerService } from '@logger'
+import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
+import { DEFAULT_MODEL_PREFERENCE_KEYS } from '@main/data/db/seeding/seeders/cherryaiDefaultModelSeeder'
+import type { DataApiDataChangeEffect } from '@shared/data/api/types'
+import { CHERRY_CLOUD_PROVIDER_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
+import {
+  DIALOGIST_CLIENT_ID,
+  DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+  DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
+  DIALOGIST_PROVIDER_ID,
+  DIALOGIST_PROVIDER_NAME
+} from '@shared/data/presets/dialogist'
+import { createUniqueModelId, ENDPOINT_TYPE, type ModelCapability } from '@shared/data/types/model'
+import {
+  type DialogistAuthState,
+  type DialogistProvisioning,
+  dialogistProvisioningSchema
+} from '@shared/ipc/schemas/dialogist'
+import { getActiveBrand } from '@shared/utils/brand'
+import { deriveModelGroupName } from '@shared/utils/model'
+
+import type { FetchLike } from './DialogistAuthService'
+
+const logger = loggerService.withContext('DialogistProvisioningService')
+const PROVISIONING_TIMEOUT_MS = 30_000
+
+export interface DialogistProvisioningServiceDeps {
+  fetchFn?: FetchLike
+}
+
+function isLegacyCherryModelId(modelId: string | null | undefined): boolean {
+  if (!modelId) return true
+  return modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) || modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
+}
+
+@Injectable('DialogistProvisioningService')
+@ServicePhase(Phase.WhenReady)
+@DependsOn(['DialogistAuthService'])
+@Conditional(when(() => getActiveBrand().features.dialogistAuth, 'Dialogist auth feature'))
+export class DialogistProvisioningService extends BaseService {
+  private readonly fetchFn: FetchLike
+  private refreshPromise: Promise<DialogistAuthState> | null = null
+
+  constructor(deps: DialogistProvisioningServiceDeps = {}) {
+    super()
+    this.fetchFn = deps.fetchFn ?? ((input, init) => net.fetch(input as string | Request, init))
+  }
+
+  protected onInit(): void {
+    const authService = application.get('DialogistAuthService')
+    authService.setLoginSettledHook(async () => {
+      await this.refresh()
+    })
+
+    this.registerDisposable(
+      authService.onSessionChanged(({ signedIn, orgSwitched }) => {
+        if (!signedIn) {
+          this.disableDialogistProvider()
+          return
+        }
+        if (orgSwitched) {
+          void this.refresh().catch((error) => {
+            logger.warn('Failed to refresh Dialogist provisioning after org switch', error as Error)
+          })
+        }
+      })
+    )
+
+    if (authService.getState().phase === 'signed-in') {
+      void this.refresh().catch((error) => {
+        logger.warn('Startup Dialogist provisioning refresh failed', error as Error)
+      })
+    } else {
+      this.ensureDialogistProviderScaffold(false, null)
+    }
+  }
+
+  protected onStop(): void {
+    this.refreshPromise = null
+  }
+
+  public refresh(): Promise<DialogistAuthState> {
+    if (this.refreshPromise) {
+      return this.refreshPromise
+    }
+
+    const promise = this.executeRefresh().finally(() => {
+      if (this.refreshPromise === promise) {
+        this.refreshPromise = null
+      }
+    })
+    this.refreshPromise = promise
+    return promise
+  }
+
+  private async executeRefresh(): Promise<DialogistAuthState> {
+    const authService = application.get('DialogistAuthService')
+    const state = authService.getState()
+    if (state.phase !== 'signed-in') {
+      return state
+    }
+
+    authService.updateProvisioningSnapshot({
+      status: 'loading',
+      error: null
+    })
+
+    try {
+      const provisioning = await this.fetchProvisioning()
+      this.syncLocalProviderAndDefaults(provisioning)
+
+      const resolvedOrgId = provisioning.profile.active_org?.id ?? null
+      authService.updateProvisioningSnapshot({
+        status: 'ready',
+        error: null,
+        provisioning,
+        lastSyncedAt: Date.now(),
+        resolvedActiveOrgId: resolvedOrgId
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      logger.warn('Dialogist provisioning failed', error as Error)
+      authService.updateProvisioningSnapshot({
+        status: 'error',
+        error: message
+      })
+    }
+
+    return authService.getState()
+  }
+
+  private async fetchProvisioning(): Promise<DialogistProvisioning> {
+    const authService = application.get('DialogistAuthService')
+    const issuerUrl = authService.getIssuerUrl()
+    const activeOrgId = authService.getActiveOrgId()
+
+    const url = new URL(`${issuerUrl}/api/v1/agent/provisioning`)
+    if (activeOrgId) {
+      url.searchParams.set('org', activeOrgId)
+    }
+
+    const send = async (forceRefresh: boolean) => {
+      const accessToken = await authService.getAccessToken({ forceRefresh })
+      if (!accessToken) {
+        throw new Error('Dialogist ID session is not available')
+      }
+      return this.fetchFn(url.toString(), {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Cache-Control': 'no-store'
+        },
+        signal: AbortSignal.timeout(PROVISIONING_TIMEOUT_MS)
+      })
+    }
+
+    let response = await send(false)
+    if (response.status === 401) {
+      void response.body?.cancel?.().catch(() => undefined)
+      response = await send(true)
+    }
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => '')
+      throw new Error(`Dialogist provisioning failed (${response.status}): ${body || response.statusText}`)
+    }
+
+    const json = (await response.json()) as unknown
+    return dialogistProvisioningSchema.parse(json)
+  }
+
+  private ensureDialogistProviderScaffold(enabled: boolean, baseUrl: string | null): void {
+    try {
+      const dbService = application.get('DbService')
+      let changed = false
+
+      dbService.withWriteTx((tx) => {
+        const [existing] = tx
+          .select({ providerId: userProviderTable.providerId })
+          .from(userProviderTable)
+          .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+          .limit(1)
+          .all()
+
+        if (!existing) {
+          insertWithOrderKey(
+            tx,
+            userProviderTable,
+            {
+              providerId: DIALOGIST_PROVIDER_ID,
+              presetProviderId: DIALOGIST_PROVIDER_ID,
+              name: DIALOGIST_PROVIDER_NAME,
+              endpointConfigs: baseUrl
+                ? {
+                    [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl }
+                  }
+                : null,
+              defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+              apiKeys: [],
+              authConfig: { type: 'oauth', clientId: DIALOGIST_CLIENT_ID },
+              providerSettings: null,
+              isEnabled: enabled
+            },
+            { pkColumn: userProviderTable.providerId, position: 'first' }
+          )
+          changed = true
+        }
+      })
+
+      if (changed) {
+        notifyDataApiDataChange([{ endpoint: '/providers', kind: 'membership', entityIds: [DIALOGIST_PROVIDER_ID] }])
+      }
+    } catch (error) {
+      logger.warn('Failed to ensure Dialogist provider scaffold', error as Error)
+    }
+  }
+
+  private disableDialogistProvider(): void {
+    try {
+      const dbService = application.get('DbService')
+      let changed = false
+      dbService.withWriteTx((tx) => {
+        const [existing] = tx
+          .select({ providerId: userProviderTable.providerId, isEnabled: userProviderTable.isEnabled })
+          .from(userProviderTable)
+          .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+          .limit(1)
+          .all()
+
+        if (existing && existing.isEnabled) {
+          tx.update(userProviderTable)
+            .set({ isEnabled: false, apiKeys: [] })
+            .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+            .run()
+          changed = true
+        }
+      })
+
+      if (changed) {
+        notifyDataApiDataChange([{ endpoint: '/providers', kind: 'membership', entityIds: [DIALOGIST_PROVIDER_ID] }])
+      }
+    } catch (error) {
+      logger.warn('Failed to disable Dialogist provider on sign-out', error as Error)
+    }
+  }
+
+  public syncLocalProviderAndDefaults(provisioning: DialogistProvisioning): void {
+    const dbService = application.get('DbService')
+    const preferenceService = application.get('PreferenceService')
+    const baseUrl = provisioning.ai_gateway.base_url?.trim() || null
+    const gatewayEnabled = Boolean(provisioning.ai_gateway.enabled && baseUrl)
+    const defaultModelName = provisioning.ai_gateway.default_model?.trim() || null
+    const contextWindow = provisioning.ai_gateway.context_window ?? DIALOGIST_DEFAULT_CONTEXT_WINDOW
+    const maxOutputTokens = provisioning.ai_gateway.max_output_tokens ?? DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS
+
+    const updatedAssistantIds: string[] = []
+    const preferenceKeysToSwitch: Array<(typeof DEFAULT_MODEL_PREFERENCE_KEYS)[number]> = []
+    let defaultUniqueModelId: string | null = null
+
+    dbService.withWriteTx((tx) => {
+      const [existingProvider] = tx
+        .select()
+        .from(userProviderTable)
+        .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+        .limit(1)
+        .all()
+
+      const nextEndpointConfigs = baseUrl
+        ? {
+            ...existingProvider?.endpointConfigs,
+            [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: {
+              ...existingProvider?.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
+              baseUrl
+            }
+          }
+        : (existingProvider?.endpointConfigs ?? null)
+
+      if (!existingProvider) {
+        insertWithOrderKey(
+          tx,
+          userProviderTable,
+          {
+            providerId: DIALOGIST_PROVIDER_ID,
+            presetProviderId: DIALOGIST_PROVIDER_ID,
+            name: DIALOGIST_PROVIDER_NAME,
+            endpointConfigs: nextEndpointConfigs,
+            defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+            apiKeys: [],
+            authConfig: { type: 'oauth', clientId: DIALOGIST_CLIENT_ID },
+            providerSettings: null,
+            isEnabled: gatewayEnabled
+          },
+          { pkColumn: userProviderTable.providerId, position: 'first' }
+        )
+      } else {
+        tx.update(userProviderTable)
+          .set({
+            name: DIALOGIST_PROVIDER_NAME,
+            endpointConfigs: nextEndpointConfigs,
+            defaultChatEndpoint: existingProvider.defaultChatEndpoint ?? ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+            // Enforce zero secrets in SQLite user_provider.
+            apiKeys: [],
+            authConfig: { type: 'oauth', clientId: DIALOGIST_CLIENT_ID },
+            isEnabled: gatewayEnabled
+          })
+          .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+          .run()
+      }
+
+      if (gatewayEnabled && defaultModelName) {
+        const uniqueModelId = createUniqueModelId(DIALOGIST_PROVIDER_ID, defaultModelName)
+        defaultUniqueModelId = uniqueModelId
+
+        const [existingModel] = tx
+          .select()
+          .from(userModelTable)
+          .where(
+            and(eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID), eq(userModelTable.modelId, defaultModelName))
+          )
+          .limit(1)
+          .all()
+
+        if (!existingModel) {
+          insertManyWithOrderKey(
+            tx,
+            userModelTable,
+            [
+              {
+                id: uniqueModelId,
+                providerId: DIALOGIST_PROVIDER_ID,
+                modelId: defaultModelName,
+                presetModelId: null,
+                name: defaultModelName,
+                description: null,
+                group: deriveModelGroupName(defaultModelName) ?? DIALOGIST_PROVIDER_NAME,
+                capabilities: [] as ModelCapability[],
+                inputModalities: null,
+                outputModalities: null,
+                endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
+                contextWindow,
+                maxInputTokens: null,
+                maxOutputTokens,
+                supportsStreaming: true,
+                reasoning: null,
+                parameters: null,
+                pricing: null,
+                isEnabled: true,
+                isHidden: false,
+                isDeprecated: false,
+                notes: null
+              }
+            ],
+            { pkColumn: userModelTable.id, scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID) }
+          )
+        } else {
+          tx.update(userModelTable)
+            .set({
+              contextWindow,
+              maxOutputTokens,
+              isEnabled: true
+            })
+            .where(eq(userModelTable.id, existingModel.id))
+            .run()
+        }
+
+        const assistants = tx
+          .select({ id: assistantTable.id, modelId: assistantTable.modelId })
+          .from(assistantTable)
+          .where(isNull(assistantTable.deletedAt))
+          .all()
+
+        for (const assistant of assistants) {
+          if (isLegacyCherryModelId(assistant.modelId)) {
+            tx.update(assistantTable).set({ modelId: uniqueModelId }).where(eq(assistantTable.id, assistant.id)).run()
+            updatedAssistantIds.push(assistant.id)
+          }
+        }
+
+        for (const key of DEFAULT_MODEL_PREFERENCE_KEYS) {
+          const [prefRow] = tx
+            .select({ value: preferenceTable.value })
+            .from(preferenceTable)
+            .where(and(eq(preferenceTable.scope, 'default'), eq(preferenceTable.key, key)))
+            .limit(1)
+            .all()
+
+          const currentValue =
+            typeof prefRow?.value === 'string'
+              ? prefRow.value
+              : typeof preferenceService.get(key) === 'string'
+                ? (preferenceService.get(key) as string)
+                : ''
+          if (isLegacyCherryModelId(currentValue)) {
+            preferenceKeysToSwitch.push(key)
+          }
+        }
+      }
+    })
+
+    if (defaultUniqueModelId && preferenceKeysToSwitch.length > 0) {
+      const updates: Record<string, string> = {}
+      for (const key of preferenceKeysToSwitch) {
+        updates[key] = defaultUniqueModelId
+      }
+      void preferenceService.setMultiple(updates).catch((error) => {
+        logger.warn('Failed to update default model preferences for Dialogist', error as Error)
+      })
+    }
+
+    const effects: DataApiDataChangeEffect[] = [
+      { endpoint: '/providers', kind: 'membership', entityIds: [DIALOGIST_PROVIDER_ID] },
+      { endpoint: '/models', kind: 'membership' }
+    ]
+    if (updatedAssistantIds.length > 0) {
+      effects.push({ endpoint: '/assistants', kind: 'projection', entityIds: updatedAssistantIds })
+    }
+    notifyDataApiDataChange(effects)
+  }
+}

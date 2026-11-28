@@ -15,6 +15,7 @@ import { codeCliRequestSchemas } from './codeCli'
 import { type ComputerUseEventSchemas, computerUseRequestSchemas } from './computerUse'
 import { deepSeekHarnessRequestSchemas } from './deepSeekHarness'
 import { diagnosticsRequestSchemas } from './diagnostics'
+import { type DialogistEventSchemas, dialogistRequestSchemas } from './dialogist'
 import { doctorRequestSchemas } from './doctor'
 import { doctorAgentRequestSchemas } from './doctorAgent'
 import { exportRequestSchemas } from './export'
@@ -75,6 +76,7 @@ export const ipcRequestSchemas = {
   ...codeCliRequestSchemas,
   ...computerUseRequestSchemas,
   ...deepSeekHarnessRequestSchemas,
+  ...dialogistRequestSchemas,
   ...diagnosticsRequestSchemas,
   ...doctorRequestSchemas,
   ...doctorAgentRequestSchemas,
@@ -132,6 +134,7 @@ export type IpcEventSchemas = AiEventSchemas &
   ChannelEventSchemas &
   CherryCloudEventSchemas &
   ComputerUseEventSchemas &
+  DialogistEventSchemas &
   FileEventSchemas &
   FileObservationEventSchemas &
   McpEventSchemas &

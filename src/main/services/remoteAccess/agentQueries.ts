@@ -385,10 +385,12 @@ function selectableModels(
   const agent = agentService.getAgent(agentId)
   if (!agent) throw new RemoteRpcError('NOT_FOUND', 'Agent not found')
   const providers = new Map(providerService.list({ enabled: true }).map((provider) => [provider.id, provider]))
-  const cloud = createCherryCloudModelAccess(application.get('CherryCloudService').getAccountReceipt().models)
+  const cloudService = application.getOptional('CherryCloudService')
+  const cloud = cloudService ? createCherryCloudModelAccess(cloudService.getAccountReceipt().models) : null
   return modelService.list({ enabled: true, providerId: selected?.providerId }).flatMap((model) => {
     const provider = providers.get(model.providerId)
-    if (!provider || !isAgentModelSelectable(agent.type, model, provider) || !cloud.isSelectable(model, true)) return []
+    if (!provider || !isAgentModelSelectable(agent.type, model, provider)) return []
+    if (cloud && !cloud.isSelectable(model, true)) return []
     const identity = parseUniqueModelId(model.id)
     if (selected && identity.modelId !== selected.modelId) return []
     return [{ id: model.id, identity, name: model.name, providerName: provider.name }]

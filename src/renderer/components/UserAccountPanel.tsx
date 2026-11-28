@@ -16,6 +16,7 @@ import { usePreference } from '@data/hooks/usePreference'
 import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { CherryCloudQuotaUsage } from '@renderer/components/CherryCloudQuotaUsage'
 import { CommandShortcut } from '@renderer/components/command'
+import { DialogistAccountPanel } from '@renderer/enterprise/dialogist/DialogistAccountPanel'
 import useAvatar from '@renderer/hooks/useAvatar'
 import { useCherryAccountSession } from '@renderer/hooks/useCherryAccountSession'
 import { useCherryCloudPlans, useCherryCloudSubscribeReminder } from '@renderer/hooks/useCherryCloudPlans'
@@ -26,19 +27,26 @@ import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { getAppEdition } from '@renderer/utils/appEdition'
 import { formatQuotaPercent, getLowestRemainingPercent } from '@renderer/utils/cherryCloudQuota'
 import { isEmoji } from '@renderer/utils/naming'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { AppearanceMenu } from './layout/AppearanceMenu'
 import { NotificationCenterButton } from './NotificationCenter'
 
-export function UserAccountPanel({
-  onRequestClose,
-  onNotificationsOpen,
-  children
-}: {
+export interface UserAccountPanelProps {
   onRequestClose?: () => void
   onNotificationsOpen?: () => void
   children?: ReactNode
-}) {
+}
+
+export function UserAccountPanel(props: UserAccountPanelProps) {
+  if (getActiveBrand().features.dialogistAuth) {
+    return <DialogistAccountPanel {...props} />
+  }
+
+  return <CherryCloudUserAccountPanel {...props} />
+}
+
+function CherryCloudUserAccountPanel({ onRequestClose, onNotificationsOpen, children }: UserAccountPanelProps) {
   const [userName] = usePreference('app.user.name')
   const { t } = useTranslation()
   const avatar = useAvatar()

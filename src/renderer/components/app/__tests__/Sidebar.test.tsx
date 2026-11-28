@@ -283,6 +283,7 @@ describe('app Sidebar', () => {
   })
 
   it('marks the account avatar until a Subscribe touchpoint has been used', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     mocks.subscribePromptSeen = false
     vi.mocked(window.api.ipcApi.request).mockImplementation(async (route) =>
       route === 'cherry_cloud.account.get'
@@ -298,22 +299,27 @@ describe('app Sidebar', () => {
           }
         : { ok: true, data: undefined }
     )
-    const { unmount } = render(<Sidebar />)
+    try {
+      const { unmount } = render(<Sidebar />)
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'User' })).toHaveAccessibleDescription(
-        'settings.subscription.go_to_subscribe'
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'User' })).toHaveAccessibleDescription(
+          'settings.subscription.go_to_subscribe'
+        )
       )
-    )
 
-    unmount()
-    mocks.subscribePromptSeen = true
-    render(<Sidebar />)
+      unmount()
+      mocks.subscribePromptSeen = true
+      render(<Sidebar />)
 
-    expect(screen.getByRole('button', { name: 'User' })).not.toHaveAccessibleDescription()
+      expect(screen.getByRole('button', { name: 'User' })).not.toHaveAccessibleDescription()
+    } finally {
+      delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
+    }
   })
 
   it('does not mark the account avatar in the global edition', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     mocks.subscribePromptSeen = false
     mocks.edition = 'global'
     vi.mocked(window.api.ipcApi.request).mockImplementation(async (route) =>
@@ -339,6 +345,7 @@ describe('app Sidebar', () => {
       expect(screen.queryByRole('status', { name: 'settings.subscription.go_to_subscribe' })).not.toBeInTheDocument()
     } finally {
       mocks.edition = 'cn'
+      delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
     }
   })
 

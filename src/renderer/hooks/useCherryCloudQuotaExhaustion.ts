@@ -7,6 +7,7 @@ import { getQuotaRecoveryTime } from '@renderer/utils/cherryCloudQuota'
 import { isManagedCherryAiProviderId, isManagedCherryCloudModel } from '@shared/data/presets/cherryai'
 import { type Model, parseUniqueModelId } from '@shared/data/types/model'
 import type { CherryCloudAccountPlans } from '@shared/ipc/schemas/cherryCloud'
+import { getActiveBrand } from '@shared/utils/brand'
 
 export type CherryCloudQuotaExhaustion = {
   isFreeModel: boolean
@@ -41,7 +42,8 @@ export function useCherryCloudQuotaExhaustion(
   model: Model | undefined,
   includeAgentOnlyModels = false
 ): CherryCloudQuotaExhaustion | null {
-  const isCloudModel = Boolean(model && isManagedCherryCloudModel(model.providerId))
+  const cherryCloudEnabled = getActiveBrand().features.cherryCloud
+  const isCloudModel = cherryCloudEnabled && Boolean(model && isManagedCherryCloudModel(model.providerId))
   const {
     isModelFree,
     isModelLocked,
@@ -57,10 +59,11 @@ export function useCherryCloudQuotaExhaustion(
     useCherryCloudPlans(isCloudModel)
   const phase = session.status?.phase
   // The built-in free CherryAI model also needs a signed-in Cherry AI account.
-  const isCherryAiModel = Boolean(model && isManagedCherryAiProviderId(model.providerId))
+  const isCherryAiModel = cherryCloudEnabled && Boolean(model && isManagedCherryAiProviderId(model.providerId))
   const cherryAiPhase = useCherryAccountSession(isCherryAiModel).status?.phase
 
   return useMemo<CherryCloudQuotaExhaustion | null>(() => {
+    if (!cherryCloudEnabled) return null
     if (model && isCherryAiModel) {
       return cherryAiPhase === 'signed-out'
         ? { isFreeModel: true, isSubscribed: undefined, reason: 'sign_in_required' }
@@ -119,6 +122,7 @@ export function useCherryCloudQuotaExhaustion(
     plansFreshness,
     availabilityFreshness,
     availabilityError,
+    cherryCloudEnabled,
     session.loadState
   ])
 }

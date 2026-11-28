@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { createElement, type PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CherryCloudAccountReceipt, CherryCloudAccountRefreshResult } from '@shared/ipc/schemas/cherryCloud'
 
@@ -26,6 +26,7 @@ function wrapper() {
   return ({ children }: PropsWithChildren) => createElement(SWRConfig, { value: { provider: () => cache } }, children)
 }
 beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   vi.clearAllMocks()
   listeners.clear()
   request.mockResolvedValue({ ok: true, data: snapshot('a', 1) })
@@ -35,6 +36,10 @@ beforeEach(() => {
       listeners.delete(listener)
     }
   })
+})
+
+afterEach(() => {
+  delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
 })
 
 describe('useCherryCloudReceipt', () => {

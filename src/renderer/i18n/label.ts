@@ -35,6 +35,7 @@ const providerKeyMap = {
   copilot: 'provider.copilot',
   dashscope: 'provider.dashscope',
   deepseek: 'provider.deepseek',
+  dialogist: 'provider.dialogist',
   dmxapi: 'provider.dmxapi',
   doubao: 'provider.doubao',
   fireworks: 'provider.fireworks',
