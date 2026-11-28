@@ -13,7 +13,7 @@ const LIGHT_THEME_COLORS = {
 }
 const DARK_THEME_COLORS = {
   symbolColor: activeBrand.titleBarSymbolColor.dark,
-  color: 'rgba(13, 17, 36, 0)'
+  color: 'rgba(7, 8, 11, 0)'
 }
 
 function getThemeColors(): Pick<TitleBarOverlay, 'color' | 'symbolColor'> {

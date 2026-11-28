@@ -56,7 +56,7 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     themeColorPresets: ['#E6372D', '#C31919', '#23397B', '#231450', '#0E212C'],
     windowBackground: {
       light: '#F8F9FC',
-      dark: '#0D1124'
+      dark: '#07080B'
     },
     titleBarSymbolColor: {
       light: '#0E212C',

@@ -46,8 +46,8 @@ export const BrandEmptyChatBackdrop: FC<BrandEmptyChatBackdropProps> = ({ classN
         className="absolute inset-0"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(40, 60, 120, 0.24) 0%, rgba(35, 20, 80, 0.16) 46%, rgba(13, 17, 36, 0) 80%)'
-            : 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(35, 57, 123, 0.04) 0%, rgba(248, 249, 252, 0.22) 56%, rgba(248, 249, 252, 0) 85%)'
+            ? 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(230, 55, 45, 0.08) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(7, 8, 11, 0) 80%)'
+            : 'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(14, 33, 44, 0.04) 0%, rgba(248, 249, 252, 0.24) 56%, rgba(248, 249, 252, 0) 85%)'
         }}
       />
       <video
@@ -68,19 +68,19 @@ export const BrandEmptyChatBackdrop: FC<BrandEmptyChatBackdropProps> = ({ classN
         style={{
           mixBlendMode: isDark ? 'screen' : 'multiply',
           filter: isDark
-            ? 'brightness(0.88) contrast(1.12)'
+            ? 'brightness(0.95) contrast(1.16)'
             : 'brightness(0.54) contrast(1.36) sepia(0.26) hue-rotate(195deg) saturate(1.7)'
         }}
         className={cn(
           'relative h-full w-full object-cover transition-opacity duration-300',
-          isDark ? 'opacity-[0.24]' : 'opacity-[0.20]'
+          isDark ? 'opacity-[0.28]' : 'opacity-[0.20]'
         )}
       />
       <div
         className="absolute inset-x-0 bottom-0 h-44"
         style={{
           background: isDark
-            ? 'linear-gradient(to top, rgba(13, 17, 36, 0.96) 0%, rgba(13, 17, 36, 0.48) 52%, transparent 100%)'
+            ? 'linear-gradient(to top, rgba(8, 9, 13, 0.96) 0%, rgba(8, 9, 13, 0.52) 52%, transparent 100%)'
             : 'linear-gradient(to top, rgba(248, 249, 252, 0.95) 0%, rgba(248, 249, 252, 0.45) 52%, transparent 100%)'
         }}
       />
