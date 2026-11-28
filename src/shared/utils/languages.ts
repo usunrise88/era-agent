@@ -1,5 +1,7 @@
 import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
 
+import { getActiveBrand } from './brand'
+
 export const languageEnglishNameMap: Record<LanguageVarious, string> = {
   'de-DE': 'German',
   'el-GR': 'Greek',
@@ -44,3 +46,37 @@ export const languageNativeNameMap: Record<LanguageVarious, string> = {
 }
 
 export const defaultLanguage = 'en-US'
+
+const SUPPORTED_LANGUAGES = Object.keys(languageEnglishNameMap) as LanguageVarious[]
+
+/**
+ * Language the app should start in.
+ *
+ * A stored preference always wins. Otherwise a brand that pins its language (Era Agent is
+ * Russian-first) ignores the OS locale entirely, while a system-following brand (Cherry)
+ * matches the OS locale when it is supported.
+ */
+export function resolveStartupLanguage(
+  stored: string | null | undefined,
+  systemLanguage: string | null | undefined
+): LanguageVarious {
+  if (stored && SUPPORTED_LANGUAGES.includes(stored as LanguageVarious)) {
+    return stored as LanguageVarious
+  }
+
+  const brand = getActiveBrand()
+  if (!brand.followSystemLanguage) {
+    return brand.defaultLanguage
+  }
+
+  if (systemLanguage) {
+    const exact = SUPPORTED_LANGUAGES.find((language) => language.toLowerCase() === systemLanguage.toLowerCase())
+    if (exact) return exact
+
+    const base = systemLanguage.split('-')[0]?.toLowerCase()
+    const byBase = SUPPORTED_LANGUAGES.find((language) => language.toLowerCase().split('-')[0] === base)
+    if (byBase) return byBase
+  }
+
+  return brand.defaultLanguage
+}

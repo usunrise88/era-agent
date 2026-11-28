@@ -20,7 +20,7 @@ import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { setInlineFilePathHomePath } from '@renderer/utils/filePath'
 import { isWin } from '@renderer/utils/platform'
-import { defaultLanguage } from '@shared/utils/languages'
+import { resolveStartupLanguage } from '@shared/utils/languages'
 
 const logger = loggerService.withContext('useWindowRuntime')
 
@@ -50,7 +50,7 @@ const DEFAULT_NAV_BACKGROUND = 'var(--sidebar)'
 export function useDayjsLocaleSync(): void {
   const [language] = usePreference('app.language')
   useEffect(() => {
-    setDayjsLocale(language || navigator.language || defaultLanguage)
+    setDayjsLocale(resolveStartupLanguage(language, navigator.language))
   }, [language])
 }
 

@@ -24,7 +24,7 @@ import { loggerService } from '@logger'
 import { preferenceService } from '@renderer/data/PreferenceService'
 import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
 import { getActiveBrand, getBrandI18nVariables } from '@shared/utils/brand'
-import { defaultLanguage } from '@shared/utils/languages'
+import { defaultLanguage, resolveStartupLanguage } from '@shared/utils/languages'
 
 const logger = loggerService.withContext('I18N')
 
@@ -53,7 +53,7 @@ const localeLoaders = {
 } satisfies Record<LanguageVarious, () => Promise<unknown>>
 
 export const getLanguage = async () => {
-  return (await preferenceService.get('app.language')) || navigator.language || defaultLanguage
+  return resolveStartupLanguage(await preferenceService.get('app.language'), navigator.language)
 }
 
 export const getLanguageCode = async () => {

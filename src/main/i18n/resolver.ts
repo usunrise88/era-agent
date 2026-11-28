@@ -3,7 +3,7 @@ import { app } from 'electron'
 import { application } from '@application'
 import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
 import { getActiveBrand, getBrandI18nVariables } from '@shared/utils/brand'
-import { defaultLanguage } from '@shared/utils/languages'
+import { defaultLanguage, resolveStartupLanguage } from '@shared/utils/languages'
 
 import csCZ from './locales/cs-cz.json'
 import deDE from './locales/de-de.json'
@@ -68,13 +68,7 @@ export const resolveSystemLanguage = (locale: string): LanguageVarious => {
 
 export const getAppLanguage = (): LanguageVarious => {
   const language = application.get('PreferenceService').get('app.language')
-  const appLocale = app.getLocale()
-
-  if (language) {
-    return language
-  }
-
-  return resolveSystemLanguage(appLocale)
+  return resolveStartupLanguage(language, app.getLocale())
 }
 
 /**
