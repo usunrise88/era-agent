@@ -78,9 +78,9 @@ vi.mock('@logger', () => ({
 }))
 
 const model = {
-  id: 'cherryin::claude-4-sonnet',
+  id: 'aihubmix::claude-4-sonnet',
   name: 'Claude 4 Sonnet',
-  providerId: 'cherryin',
+  providerId: 'aihubmix',
   capabilities: []
 } as never
 
@@ -127,13 +127,13 @@ describe('useProviderConnectionCheck', () => {
     )
 
     useProviderMock.mockReturnValue({
-      provider: { id: 'cherryin', name: 'CherryIN', isEnabled: false },
+      provider: { id: 'aihubmix', name: 'AiHubMix', isEnabled: false },
       enableProvider: enableProviderMock
     })
     useModelsMock.mockReturnValue({ models: [model] })
     useProviderEndpointsMock.mockReturnValue({
-      apiHost: 'https://open.cherryin.net',
-      anthropicApiHost: 'https://open.cherryin.net'
+      apiHost: 'https://aihubmix.com',
+      anthropicApiHost: 'https://aihubmix.com'
     })
   })
 
@@ -141,7 +141,7 @@ describe('useProviderConnectionCheck', () => {
     checkModelWithMultipleKeysMock.mockImplementation(async (_model, credentials) =>
       credentials.map((credential: ModelCheckCredential) => successfulResult(credential))
     )
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     let outcome: string | undefined
     await act(async () => {
@@ -172,7 +172,7 @@ describe('useProviderConnectionCheck', () => {
       successfulResult(credentials[0]),
       failedResult(credentials[1], 'Quota exceeded')
     ])
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     let outcome: string | undefined
     await act(async () => {
@@ -196,7 +196,7 @@ describe('useProviderConnectionCheck', () => {
     checkModelWithMultipleKeysMock.mockImplementation(async (_model, credentials: ModelCheckCredential[]) =>
       credentials.map((credential) => failedResult(credential))
     )
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     await act(async () => {
       await result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })
@@ -210,7 +210,7 @@ describe('useProviderConnectionCheck', () => {
     checkModelWithMultipleKeysMock.mockImplementationOnce(async (_model, credentials: ModelCheckCredential[]) =>
       credentials.map((credential) => failedResult(credential, 'fetch failed'))
     )
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
     await act(async () => {
       await result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })
     })
@@ -230,7 +230,7 @@ describe('useProviderConnectionCheck', () => {
     checkModelWithMultipleKeysMock.mockImplementationOnce(async (_model, credentials: ModelCheckCredential[]) =>
       credentials.map((credential) => failedResult(credential, 'fetch failed'))
     )
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
     await act(async () => {
       await result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })
     })
@@ -281,14 +281,14 @@ describe('useProviderConnectionCheck', () => {
       checkModelWithMultipleKeysMock.mockImplementation(async (_model, credentials: ModelCheckCredential[]) =>
         credentials.map((credential) => ({ ...failedResult(credential), error: failure }))
       )
-      const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+      const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
       await act(async () => {
         expect(await result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })).toBe('failed')
       })
 
       const [reportedError, context] = vi.mocked(toast.errorFromException).mock.calls[0]
       expect(reportedError).toEqual(failure)
-      const diagnosis = classifyError(serializeToastError(reportedError), 'cherryin')
+      const diagnosis = classifyError(serializeToastError(reportedError), 'aihubmix')
       expect(diagnosis.category).toBe(category)
       expect(errorToastPresentations[diagnosis.category].action).toBe(action)
 
@@ -299,7 +299,7 @@ describe('useProviderConnectionCheck', () => {
         retryError = await Promise.resolve(retry!()).catch((error: unknown) => error)
       })
       expect(retryError).toEqual(failure)
-      const retryDiagnosis = classifyError(serializeToastError(retryError), 'cherryin')
+      const retryDiagnosis = classifyError(serializeToastError(retryError), 'aihubmix')
       expect(retryDiagnosis.category).toBe(category)
       expect(errorToastPresentations[retryDiagnosis.category].action).toBe(action)
       expect(toast.errorFromException).toHaveBeenCalledOnce()
@@ -324,7 +324,7 @@ describe('useProviderConnectionCheck', () => {
         error: { name: 'ProviderError', message: 'Invalid credentials', stack: null, statusCode: 401 }
       }
     ])
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
     await act(async () => {
       expect(await result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })).toBe('failed')
     })
@@ -349,7 +349,7 @@ describe('useProviderConnectionCheck', () => {
 
   it('leaves save failure feedback to the API key owner before stopping', async () => {
     prepareCredentialsMock.mockRejectedValueOnce(new ModelCheckCredentialsSaveError(new Error('save failed')))
-    const { result } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     let outcome: string | undefined
     await act(async () => {
@@ -365,7 +365,7 @@ describe('useProviderConnectionCheck', () => {
     checkModelWithMultipleKeysMock.mockImplementation(async (_model, credentials: ModelCheckCredential[]) =>
       credentials.map((credential) => successfulResult(credential))
     )
-    const { result, rerender } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result, rerender } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     await act(async () => {
       await result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })
@@ -382,7 +382,7 @@ describe('useProviderConnectionCheck', () => {
       signal = nextSignal
       await new Promise<void>(() => undefined)
     })
-    const { result, rerender } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result, rerender } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     act(() => {
       void result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })
@@ -398,21 +398,21 @@ describe('useProviderConnectionCheck', () => {
   })
 
   it('aborts an in-flight check when the provider endpoint changes', async () => {
-    let endpoint = 'https://open.cherryin.net'
+    let endpoint = 'https://aihubmix.com'
     let capturedSignal: AbortSignal | undefined
     useProviderEndpointsMock.mockImplementation(() => ({ apiHost: endpoint, anthropicApiHost: endpoint }))
     checkModelWithMultipleKeysMock.mockImplementation(async (_model, _credentials, _timeout, signal) => {
       capturedSignal = signal
       await new Promise<void>(() => undefined)
     })
-    const { result, rerender } = renderHook(() => useProviderConnectionCheck('cherryin', getCredentialsState()))
+    const { result, rerender } = renderHook(() => useProviderConnectionCheck('aihubmix', getCredentialsState()))
 
     act(() => {
       void result.current.startSingleModelCheck({ model, keySelection: { mode: 'all' } })
     })
     await vi.waitFor(() => expect(capturedSignal).toBeDefined())
 
-    endpoint = 'https://new.cherryin.net'
+    endpoint = 'https://new.aihubmix.com'
     rerender()
 
     expect(capturedSignal?.aborted).toBe(true)

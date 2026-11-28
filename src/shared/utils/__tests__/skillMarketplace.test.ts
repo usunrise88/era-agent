@@ -19,7 +19,7 @@ describe('normalizeSubscriptionUrl', () => {
   })
 })
 
-describe('CherryIN marketplace metadata', () => {
+describe('Cherry skill marketplace metadata', () => {
   it('uses only verified ZIP members and does not invent public API contents', () => {
     const skill = {
       id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

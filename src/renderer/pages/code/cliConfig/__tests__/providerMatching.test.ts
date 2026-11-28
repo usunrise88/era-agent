@@ -20,7 +20,7 @@ const openAIProvider = {
   id: 'deepseek',
   name: 'DeepSeek',
   endpointConfigs: {
-    'openai-chat-completions': { baseUrl: 'https://express-ent-admin.cherryin.ai' },
+    'openai-chat-completions': { baseUrl: 'https://express-ent-admin.example.com' },
     'openai-responses': { baseUrl: 'https://responses.example.com' }
   }
 } as unknown as Provider
@@ -29,7 +29,7 @@ const openAIChatProvider = {
   id: 'deepseek-chat',
   name: 'DeepSeek Chat',
   endpointConfigs: {
-    'openai-chat-completions': { baseUrl: 'https://express-ent-admin.cherryin.ai' }
+    'openai-chat-completions': { baseUrl: 'https://express-ent-admin.example.com' }
   }
 } as unknown as Provider
 
@@ -49,16 +49,16 @@ const geminiProvider = {
   }
 } as unknown as Provider
 
-/** CherryIN/DMXAPI: aggregators allow-listed for Gemini CLI with no dedicated
+/** DMXAPI: an aggregator allow-listed for Gemini CLI with no dedicated
  * google-generate-content endpoint and no GEMINI_AGGREGATOR_BASE_URLS entry —
- * they proxy every protocol off their default chat endpoint's host. */
-const cherryinProvider = {
-  id: 'cherryin',
-  name: 'CherryIN',
+ * it proxies every protocol off its default chat endpoint's host. */
+const dmxapiProvider = {
+  id: 'dmxapi',
+  name: 'DMXAPI',
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': { baseUrl: 'https://open.cherryin.net' },
-    'openai-chat-completions': { baseUrl: 'https://open.cherryin.net' }
+    'anthropic-messages': { baseUrl: 'https://dmxapi.example.com' },
+    'openai-chat-completions': { baseUrl: 'https://dmxapi.example.com' }
   }
 } as unknown as Provider
 
@@ -70,7 +70,7 @@ describe('cliConfigConnectionMatchesProvider', () => {
       expect(
         cliConfigConnectionMatchesProvider(
           cliTool,
-          { baseUrl: 'https://express-ent-admin.cherryin.ai/v1', apiKey: 'sk-secret' },
+          { baseUrl: 'https://express-ent-admin.example.com/v1', apiKey: 'sk-secret' },
           openAIChatProvider,
           apiKeys
         )
@@ -82,7 +82,7 @@ describe('cliConfigConnectionMatchesProvider', () => {
     expect(
       cliConfigConnectionMatchesProvider(
         CodeCli.MINIMAX_CODE,
-        { baseUrl: 'https://express-ent-admin.cherryin.ai/v1', apiKey: 'sk-secret' },
+        { baseUrl: 'https://express-ent-admin.example.com/v1', apiKey: 'sk-secret' },
         openAIChatProvider,
         apiKeys
       )
@@ -109,7 +109,7 @@ describe('cliConfigConnectionMatchesProvider', () => {
     expect(
       cliConfigConnectionMatchesProvider(
         CodeCli.OPEN_CODE,
-        { baseUrl: 'https://express-ent-admin.cherryin.ai/v1', apiKey: 'sk-secret' },
+        { baseUrl: 'https://express-ent-admin.example.com/v1', apiKey: 'sk-secret' },
         openAIProvider,
         apiKeys
       )
@@ -223,12 +223,12 @@ describe('cliConfigConnectionMatchesProvider', () => {
     ).toBe(true)
   })
 
-  it('matches a CherryIN-style aggregator with no dedicated Gemini endpoint against its default-chat-endpoint host', () => {
+  it('matches a DMXAPI-style aggregator with no dedicated Gemini endpoint against its default-chat-endpoint host', () => {
     expect(
       cliConfigConnectionMatchesProvider(
         CodeCli.GEMINI_CLI,
-        { baseUrl: 'https://open.cherryin.net', apiKey: 'sk-secret' },
-        cherryinProvider,
+        { baseUrl: 'https://dmxapi.example.com', apiKey: 'sk-secret' },
+        dmxapiProvider,
         apiKeys
       )
     ).toBe(true)
@@ -238,7 +238,7 @@ describe('cliConfigConnectionMatchesProvider', () => {
     expect(
       cliConfigConnectionMatchesProvider(
         CodeCli.QWEN_CODE,
-        { baseUrl: 'https://express-ent-admin.cherryin.ai/v1', apiKey: 'sk-other' },
+        { baseUrl: 'https://express-ent-admin.example.com/v1', apiKey: 'sk-other' },
         openAIProvider,
         apiKeys
       )
