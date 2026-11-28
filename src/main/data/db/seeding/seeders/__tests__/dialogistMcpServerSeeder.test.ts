@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import { DialogistMcpServerSeeder } from '@data/db/seeding/seeders/dialogistMcpServerSeeder'
+import * as brandModule from '@shared/utils/brand'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
 const brandMocks = vi.hoisted(() => ({ dialogistAuth: true }))
 
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  const actual = await importOriginal<typeof brandModule>()
   return {
     ...actual,
     getActiveBrand: () => ({

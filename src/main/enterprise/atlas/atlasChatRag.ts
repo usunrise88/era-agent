@@ -132,8 +132,7 @@ export function withAtlasCitationMetadata(
     new TransformStream<UIMessageChunk, UIMessageChunk>({
       transform(chunk, controller) {
         if (chunk.type === 'text-end') {
-          const existingMeta =
-            'providerMetadata' in chunk ? (chunk.providerMetadata as ProviderMetadata | undefined) : undefined
+          const existingMeta = 'providerMetadata' in chunk ? chunk.providerMetadata : undefined
           controller.enqueue({
             ...chunk,
             providerMetadata: mergeCherryReferences(existingMeta, reference)

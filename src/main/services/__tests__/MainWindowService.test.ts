@@ -2138,9 +2138,7 @@ describe('MainWindowService', () => {
       }
       ;(svc as any).setupMainWindow(win)
 
-      const apply = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated')?.[1] as
-        | (() => void)
-        | undefined
+      const apply = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated')?.[1]
       expect(apply).toBeDefined()
 
       Object.assign(nativeTheme, { shouldUseDarkColors: true })
