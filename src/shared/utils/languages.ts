@@ -50,6 +50,30 @@ export const defaultLanguage = 'en-US'
 const SUPPORTED_LANGUAGES = Object.keys(languageEnglishNameMap) as LanguageVarious[]
 
 /**
+ * Map a raw OS locale onto a catalog language.
+ *
+ * Beyond exact and language-code matching this resolves the Chinese script: `zh-HK`,
+ * `zh-MO` and anything maximising to Hant are Traditional, everything else is Simplified.
+ * Without that step a Hong Kong system would fall back to Simplified Chinese (or, worse,
+ * to the brand default) and read the wrong dialog.
+ */
+export function matchSupportedLanguage(systemLanguage: string): LanguageVarious | undefined {
+  const normalizedLocale = systemLanguage.toLowerCase()
+  const exactMatch = SUPPORTED_LANGUAGES.find((supported) => supported.toLowerCase() === normalizedLocale)
+  if (exactMatch) return exactMatch
+
+  const language = normalizedLocale.split('-')[0]
+  if (language === 'zh') {
+    try {
+      return new Intl.Locale(systemLanguage).maximize().script === 'Hant' ? 'zh-TW' : 'zh-CN'
+    } catch {
+      return 'zh-CN'
+    }
+  }
+  return SUPPORTED_LANGUAGES.find((supported) => supported.toLowerCase().split('-')[0] === language)
+}
+
+/**
  * Language the app should start in.
  *
  * A stored preference always wins. Otherwise a brand that pins its language (Era Agent is
@@ -70,12 +94,7 @@ export function resolveStartupLanguage(
   }
 
   if (systemLanguage) {
-    const exact = SUPPORTED_LANGUAGES.find((language) => language.toLowerCase() === systemLanguage.toLowerCase())
-    if (exact) return exact
-
-    const base = systemLanguage.split('-')[0]?.toLowerCase()
-    const byBase = SUPPORTED_LANGUAGES.find((language) => language.toLowerCase().split('-')[0] === base)
-    if (byBase) return byBase
+    return matchSupportedLanguage(systemLanguage) ?? brand.defaultLanguage
   }
 
   return brand.defaultLanguage
