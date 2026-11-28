@@ -45,7 +45,8 @@ const i18nMock = vi.hoisted(() => ({
   resolvedLanguage: 'en-US'
 }))
 const brandMocks = vi.hoisted(() => ({
-  dialogistAuth: false
+  dialogistAuth: false,
+  cherryCloud: false
 }))
 const dialogistMocks = vi.hoisted(() => ({
   state: null as DialogistAuthState | null,
@@ -74,7 +75,8 @@ vi.mock('@shared/utils/brand', async (importOriginal) => {
       ...actual.BRAND_PROFILES[actual.getActiveBrandId()],
       features: {
         ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features,
-        dialogistAuth: brandMocks.dialogistAuth
+        dialogistAuth: brandMocks.dialogistAuth,
+        cherryCloud: brandMocks.cherryCloud
       }
     })
   }
@@ -317,6 +319,7 @@ describe('OnboardingPage', () => {
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.data_collection.enabled', true)
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.policy_version', LATEST_PRIVACY_POLICY_VERSION)
     brandMocks.dialogistAuth = false
+    brandMocks.cherryCloud = false
     dialogistMocks.state = dialogistAuthState()
     dialogistMocks.loginResult = null
     dialogistMocks.stateListener = undefined
@@ -826,6 +829,7 @@ describe('OnboardingPage', () => {
 
   it('opens provider setup after the warning even when an ordinary chat model is available', async () => {
     const user = userEvent.setup()
+    brandMocks.cherryCloud = true
     cloudMocks.appEdition = 'cn'
     render(<OnboardingPage enableCherryAccountLogin />)
 
