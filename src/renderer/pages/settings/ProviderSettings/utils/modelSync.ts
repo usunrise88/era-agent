@@ -139,6 +139,9 @@ async function enrichFetchedModels(providerId: string, fetchedModels: Partial<Mo
       if (field === 'endpointTypes' && base.endpointTypes?.length) {
         continue
       }
+      if (field === 'contextWindow' && typeof base.contextWindow === 'number' && base.contextWindow > 0) {
+        continue
+      }
       if (field === 'name' && keepFetchedName) {
         continue
       }
@@ -146,6 +149,15 @@ async function enrichFetchedModels(providerId: string, fetchedModels: Partial<Mo
       if (value !== undefined && value !== null && !(Array.isArray(value) && value.length === 0)) {
         ;(merged as Record<string, unknown>)[field] = value
       }
+    }
+
+    if (
+      typeof merged.contextWindow === 'number' &&
+      merged.contextWindow > 0 &&
+      typeof merged.maxOutputTokens === 'number' &&
+      merged.maxOutputTokens > merged.contextWindow
+    ) {
+      merged.maxOutputTokens = merged.contextWindow
     }
 
     return merged

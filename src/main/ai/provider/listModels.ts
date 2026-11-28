@@ -999,12 +999,14 @@ async function listOpenAICompatibleModels(
   })
   warnSkippedOpenAIModelEntries(provider.id, response)
   return listing(
-    dedup(response.data, (m) => m.id).map((m) =>
-      toModel(m.id, provider, {
+    dedup(response.data, (m) => m.id).map((m) => {
+      const contextWindow = m.max_model_len ?? m.context_length
+      return toModel(m.id, provider, {
         name: m.name || m.id,
-        ownedBy: m.owned_by
+        ownedBy: m.owned_by,
+        ...(contextWindow ? { contextWindow } : {})
       })
-    )
+    })
   )
 }
 

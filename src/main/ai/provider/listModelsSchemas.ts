@@ -9,12 +9,20 @@ import * as z from 'zod'
 
 // === OpenAI-compatible (also used by OpenRouter, PPIO, etc.) ===
 
+const optionalPositiveNumber = z
+  .number()
+  .nullable()
+  .optional()
+  .transform((v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined))
+
 const OpenAIModelSchema = z.looseObject({
   id: z.string(),
   name: z.string().optional(),
   object: z.string().optional().default('model'),
   created: z.number().optional(),
-  owned_by: z.string().optional()
+  owned_by: z.string().optional(),
+  max_model_len: optionalPositiveNumber,
+  context_length: optionalPositiveNumber
 })
 
 const OpenAIModelItemSchema = z.unknown().transform((model) => {

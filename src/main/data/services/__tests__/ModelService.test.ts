@@ -2920,4 +2920,105 @@ describe('ModelService.reconcileForProvider', () => {
     const rows = await dbh.db.select().from(userModelTable).where(eq(userModelTable.id, modelId))
     expect(rows).toHaveLength(1)
   })
+
+  it('defaults OpenAI-compatible Qwen models to 128K context while preserving explicit limits and clamping catalog maxOutputTokens', async () => {
+    await dbh.db
+      .insert(userProviderTable)
+      .values({ ...providerRow('vllm-local', 'vLLM Local'), presetProviderId: null })
+
+    resolveModelMock.mockReturnValue({
+      presetModel: {
+        id: 'qwen3-6-27b',
+        name: 'Qwen3.6 27B',
+        family: 'qwen',
+        capabilities: [MODEL_CAPABILITY.REASONING],
+        contextWindow: 262_144,
+        maxOutputTokens: 256_000
+      },
+      registryOverride: null,
+      reasoningProfile: OPENAI_CHAT_REASONING_PROFILE
+    })
+
+    const [defaulted, serverLimited, serverExtended, userEdited] = modelService.create([
+      {
+        dto: { providerId: 'vllm-local', modelId: 'qwen3-6-27b' },
+        registryData: {
+          presetModel: {
+            id: 'qwen3-6-27b',
+            name: 'Qwen3.6 27B',
+            family: 'qwen',
+            capabilities: [MODEL_CAPABILITY.REASONING],
+            contextWindow: 262_144,
+            maxOutputTokens: 256_000
+          },
+          registryOverride: null,
+          reasoningProfile: OPENAI_CHAT_REASONING_PROFILE
+        }
+      },
+      {
+        dto: { providerId: 'vllm-local', modelId: 'qwen3-6-27b-32k', contextWindow: 32_768 },
+        registryData: {
+          presetModel: {
+            id: 'qwen3-6-27b',
+            name: 'Qwen3.6 27B',
+            family: 'qwen',
+            capabilities: [MODEL_CAPABILITY.REASONING],
+            contextWindow: 262_144,
+            maxOutputTokens: 256_000
+          },
+          registryOverride: null,
+          reasoningProfile: OPENAI_CHAT_REASONING_PROFILE
+        }
+      },
+      {
+        dto: { providerId: 'vllm-local', modelId: 'qwen3-6-27b-256k', contextWindow: 262_144 },
+        registryData: {
+          presetModel: {
+            id: 'qwen3-6-27b',
+            name: 'Qwen3.6 27B',
+            family: 'qwen',
+            capabilities: [MODEL_CAPABILITY.REASONING],
+            contextWindow: 262_144,
+            maxOutputTokens: 256_000
+          },
+          registryOverride: null,
+          reasoningProfile: OPENAI_CHAT_REASONING_PROFILE
+        }
+      },
+      {
+        dto: {
+          providerId: 'vllm-local',
+          modelId: 'qwen3-6-27b-custom',
+          contextWindow: 65_536,
+          maxOutputTokens: 16_384
+        },
+        registryData: {
+          presetModel: {
+            id: 'qwen3-6-27b',
+            name: 'Qwen3.6 27B',
+            family: 'qwen',
+            capabilities: [MODEL_CAPABILITY.REASONING],
+            contextWindow: 262_144,
+            maxOutputTokens: 256_000
+          },
+          registryOverride: null,
+          reasoningProfile: OPENAI_CHAT_REASONING_PROFILE
+        }
+      }
+    ])
+
+    expect(defaulted.contextWindow).toBe(131_072)
+    expect(defaulted.maxOutputTokens).toBe(131_072)
+    expect(defaulted.hasCustomMaxOutputTokens).toBeUndefined()
+
+    expect(serverLimited.contextWindow).toBe(32_768)
+    expect(serverLimited.maxOutputTokens).toBe(32_768)
+
+    expect(serverExtended.contextWindow).toBe(262_144)
+    expect(serverExtended.maxOutputTokens).toBe(256_000)
+
+    expect(userEdited.contextWindow).toBe(65_536)
+    expect(userEdited.maxOutputTokens).toBe(16_384)
+    expect(userEdited.hasCustomMaxOutputTokens).toBe(true)
+  })
 })
