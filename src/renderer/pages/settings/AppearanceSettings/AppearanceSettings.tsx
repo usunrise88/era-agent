@@ -36,7 +36,7 @@ import { ipcApi } from '@renderer/ipc'
 import { popup } from '@renderer/services/popup'
 import { toast } from '@renderer/services/toast'
 import { formatErrorMessage } from '@renderer/utils/error'
-import { isLinux, isMac } from '@renderer/utils/platform'
+import { isLinux, isMac, isWin } from '@renderer/utils/platform'
 import { cn } from '@renderer/utils/style'
 import type { MenuPresentationMode, TopicTabPosition } from '@shared/data/preference/preferenceTypes'
 import { ThemeMode } from '@shared/data/preference/preferenceTypes'
@@ -113,6 +113,7 @@ const AppearanceSettings: FC = () => {
   const [customCss, setCustomCss] = usePreference('ui.custom_css')
   const [fontSize] = usePreference('chat.message.font_size')
   const [useSystemTitleBar, setUseSystemTitleBar] = usePreference('app.use_system_title_bar')
+  const [windowTransparency, setWindowTransparency] = usePreference('app.window.transparency')
   const [topicListPosition, setTopicListPosition] = usePreference('topic.tab.position')
   const [sessionListPosition, setSessionListPosition] = usePreference('agent.session.position')
   const [codeExecution, setCodeExecution] = useMultiplePreferences({
@@ -219,6 +220,35 @@ const AppearanceSettings: FC = () => {
 
     setTimeoutTimer(
       'handleUseSystemTitleBarChange',
+      () => {
+        void ipcApi.request('app.relaunch')
+      },
+      500
+    )
+  }
+
+  // Aero window transparency is a window-construction option (native material vs
+  // opaque backdrop), so a live toggle can't cleanly re-shape an existing window;
+  // persist + relaunch, mirroring the system-title-bar switch above.
+  const handleWindowTransparencyChange = async (checked: boolean) => {
+    const confirmed = await popup.confirm({
+      title: t('settings.window.transparency.confirm.title'),
+      content: t('settings.window.transparency.confirm.content'),
+      okText: t('common.confirm'),
+      cancelText: t('common.cancel'),
+      centered: true
+    })
+    if (!confirmed) return
+
+    try {
+      await setWindowTransparency(checked ? 'auto' : 'off')
+    } catch (error) {
+      toast.error(formatErrorMessage(error))
+      throw error
+    }
+
+    setTimeoutTimer(
+      'handleWindowTransparencyChange',
       () => {
         void ipcApi.request('app.relaunch')
       },
@@ -381,6 +411,21 @@ const AppearanceSettings: FC = () => {
             <SettingRow>
               <SettingRowTitle>{t('settings.theme.window.style.transparent')}</SettingRowTitle>
               <Switch checked={windowStyle === 'transparent'} onCheckedChange={handleWindowStyleChange} />
+            </SettingRow>
+          </>
+        )}
+        {activeBrand.id === 'era' && isWin && (
+          <>
+            <SettingDivider />
+            <SettingRow id="setting-appearance-window-transparency" className="scroll-mt-6">
+              <Flex className="items-center gap-1">
+                <SettingRowTitle>{t('settings.window.transparency.title')}</SettingRowTitle>
+                <InfoTooltip content={t('settings.window.transparency.tip')} />
+              </Flex>
+              <Switch
+                checked={windowTransparency === 'auto'}
+                onCheckedChange={handleWindowTransparencyChange}
+              />
             </SettingRow>
           </>
         )}

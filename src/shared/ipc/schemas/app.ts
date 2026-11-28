@@ -47,7 +47,8 @@ export const appRequestSchemas = {
       logsPath: z.string(),
       arch: z.string(),
       isPortable: z.boolean(),
-      installPath: z.string()
+      installPath: z.string(),
+      windowTransparency: z.enum(['auto', 'off'])
     })
   }),
   'app.user_data_relocation.inspect': defineRoute({

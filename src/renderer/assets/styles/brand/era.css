@@ -208,8 +208,26 @@
 }
 
 @layer app {
+  /* Opaque canvas by default: this also serves sub-windows and the `off`
+     transparency mode, where nothing real sits behind the window. */
   :root[data-brand='era'] #root {
     background-color: var(--background);
+  }
+
+  /* Aero transparency (main window with a native material available): the root
+     stops painting over the window backdrop and the surface tokens go translucent
+     so mica/acrylic reads through the whole canvas. `--aero-background-1/2/3`
+     already carry the per-theme alpha fills, so a single override resolves
+     correctly in both light and dark. */
+  :root[data-brand='era'][data-window-transparency='auto'] #root {
+    background-color: transparent;
+  }
+
+  :root[data-brand='era'][data-window-transparency='auto'] {
+    --background: var(--aero-background-2);
+    --background-subtle: var(--aero-background-1);
+    --sidebar: var(--aero-background-2);
+    --chat-message-well: var(--aero-background-1);
   }
 
   /* Aero frosted floating composer over conversation stream */
@@ -254,5 +272,18 @@
     --popover: #11131a;
     background-color: #101218;
     border-color: rgba(255, 255, 255, 0.11);
+  }
+
+  /* Light Aero keeps the same opacity guarantee over a translucent canvas: dialogs
+     and floating menus stay fully opaque so text never sits on a blurred glass. */
+  :root[data-brand='era'][data-window-transparency='auto'] [role='dialog'],
+  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='popover-content'],
+  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='dropdown-menu-content'],
+  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='context-menu-content'],
+  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='tooltip-content'] {
+    --card: var(--aero-background-solid);
+    --popover: var(--aero-background-solid);
+    background-color: var(--aero-background-solid);
+    border-color: rgba(14, 33, 44, 0.12);
   }
 }
