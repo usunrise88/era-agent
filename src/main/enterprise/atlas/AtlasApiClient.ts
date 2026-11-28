@@ -1,6 +1,8 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 
+import { loggerService } from '@logger'
+
 import type {
   AtlasChunkingStrategy,
   AtlasClientLimits,
@@ -19,6 +21,8 @@ import type {
   AtlasSourceType,
   AtlasUploadItem
 } from '@shared/ipc/schemas/atlas'
+
+const logger = loggerService.withContext('AtlasApiClient')
 
 export type AtlasFetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
 
@@ -205,7 +209,9 @@ export class AtlasApiClient {
       timeoutMs?: number
     }
   ): Promise<Response> {
-    const sendOnce = async (forceRefresh: boolean): Promise<Response> => {
+    const sendOnce = async (forceRefresh: boolean): Promise<{ response: Response; durationMs: number }> => {
+      const method = init.method ?? 'GET'
+      const startedAt = Date.now()
       const url = this.resolveApiUrl(apiPath)
       const token = await this.deps.getToken(forceRefresh ? { forceRefresh: true } : undefined)
       const headers = new Headers()
@@ -222,18 +228,37 @@ export class AtlasApiClient {
         }
       }
 
-      return this.fetchFn(url, {
-        method: init.method ?? 'GET',
+      const response = await this.fetchFn(url, {
+        method,
         headers,
         ...(requestBody !== undefined ? { body: requestBody } : {}),
         signal: AbortSignal.timeout(init.timeoutMs ?? this.timeoutMs)
       })
+
+      // Atlas used to fail silently: nothing in the logs said which call broke. One line per
+      // non-2xx keeps support able to answer "where did it break" without a debug build.
+      if (!response.ok) {
+        logger.warn('Atlas API request failed', {
+          method,
+          path: apiPath,
+          status: response.status,
+          durationMs: Date.now() - startedAt,
+          tokenRefreshed: forceRefresh
+        })
+      }
+
+      return { response, durationMs: Date.now() - startedAt }
     }
 
-    let response = await sendOnce(false)
+    const first = await sendOnce(false)
+    let response = first.response
     if (response.status === 401) {
+      logger.warn('Atlas API answered 401; retrying once with a refreshed token', {
+        method: init.method ?? 'GET',
+        path: apiPath
+      })
       void response.body?.cancel?.().catch(() => undefined)
-      response = await sendOnce(true)
+      response = (await sendOnce(true)).response
     }
 
     if (!response.ok) {
