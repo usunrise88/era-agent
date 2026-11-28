@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import { DialogistMcpServerSeeder } from '@data/db/seeding/seeders/dialogistMcpServerSeeder'
+import type { BrandProfile } from '@shared/utils/brand'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
 const brandMocks = vi.hoisted(() => ({ dialogistAuth: true }))

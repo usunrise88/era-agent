@@ -15,7 +15,7 @@ import {
   CHERRYAI_PROVIDER_ID
 } from '@shared/data/presets/cherryai'
 import type { DialogistAuthState } from '@shared/ipc/schemas/dialogist'
-import * as brandModule from '@shared/utils/brand'
+import type { BrandProfile } from '@shared/utils/brand'
 import { LATEST_PRIVACY_POLICY_VERSION } from '@shared/utils/constants'
 
 const toastSuccessMock = vi.fn()
@@ -64,8 +64,15 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
 
+// Only the surface the onboarding reads; importing the module as a value just for
+// its type would trip the type-only-import rule.
+type BrandModuleShape = {
+  BRAND_PROFILES: Record<string, BrandProfile>
+  getActiveBrandId: () => string
+}
+
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof brandModule>()
+  const actual = await importOriginal<BrandModuleShape>()
   return {
     ...actual,
     getActiveBrand: () => ({
