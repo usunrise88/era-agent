@@ -2,6 +2,7 @@ import type { McpServer as McpProtocolServer } from '@modelcontextprotocol/serve
 
 import { application } from '@application'
 import { loggerService } from '@logger'
+import { DIALOGIST_MCP_DEFAULT_URL } from '@shared/data/presets/dialogist'
 import type { McpServer } from '@shared/data/types/mcpServer'
 import { getActiveBrand } from '@shared/utils/brand'
 import { type BuiltinMcpServerName, BuiltinMcpServerNames, isBuiltinMcpServerName } from '@shared/utils/mcp'
@@ -42,6 +43,18 @@ export function resolveBuiltinExternalMcpServer(server: McpServer): McpServer {
       const resolved = { ...server, type: 'streamableHttp' as const }
       const apiKey = server.env?.QVERIS_API_KEY?.trim()
       return apiKey ? { ...resolved, headers: { ...resolved.headers, Authorization: `Bearer ${apiKey}` } } : resolved
+    }
+    case BuiltinMcpServerNames.dialogist: {
+      // The Dialogist MCP endpoint is per-tenant: prefer the URL the provisioning
+      // document resolved, falling back to the preset default when it is absent
+      // (e.g. before the first provisioning refresh completes).
+      const provisionedUrl = application.getOptional('DialogistAuthService')?.getState().provisioning?.mcp.url?.trim()
+      return {
+        ...server,
+        type: 'streamableHttp',
+        baseUrl: provisionedUrl || server.baseUrl || DIALOGIST_MCP_DEFAULT_URL,
+        headers: { ...server.headers, APP: appHeader }
+      }
     }
     default:
       return server

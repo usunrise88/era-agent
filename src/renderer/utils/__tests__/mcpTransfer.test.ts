@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { safeValidateMcpConfig } from '@renderer/types/mcp'
 import type { McpServer } from '@shared/data/types/mcpServer'
+import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
 import { DuplicateMcpServerNameError, isExportableMcpServer, serializeMcpServersForExport } from '../mcpTransfer'
 
@@ -128,6 +129,16 @@ describe('MCP export transfer', () => {
     ).toEqual({ same: { name: 'same', type: 'stdio', command: 'node' } })
     expect(() => serializeMcpServersForExport([builtin])).toThrow()
     expect(() => serializeMcpServersForExport([])).toThrow()
+  })
+
+  it('never exports the managed Dialogist built-in server', () => {
+    // A builtin owns its tenant-provisioned URL and OAuth setup, so it must not
+    // leak into a portable MCP config export.
+    expect(
+      isExportableMcpServer(
+        server(BuiltinMcpServerNames.dialogist, { type: 'streamableHttp', installSource: 'builtin' })
+      )
+    ).toBe(false)
   })
 
   it('refuses exact duplicates but preserves case-distinct names', () => {

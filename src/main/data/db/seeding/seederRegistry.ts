@@ -9,6 +9,7 @@ import { CherryAssistantSeeder } from './seeders/cherryAssistantSeeder'
 import { CherrySupportSeeder } from './seeders/cherrySupportSeeder'
 import { ConversationListSortSeeder } from './seeders/conversationListSortSeeder'
 import { DefaultAssistantSeeder } from './seeders/defaultAssistantSeeder'
+import { DialogistMcpServerSeeder } from './seeders/dialogistMcpServerSeeder'
 import { DialogistProviderOrderSeeder } from './seeders/dialogistProviderOrderSeeder'
 import { KnowledgeBaseOrderSeeder } from './seeders/knowledgeBaseOrderSeeder'
 import { LegacyFileCleanupPolicySeeder } from './seeders/legacyFileCleanupPolicySeeder'
@@ -61,5 +62,6 @@ export const seeders: ISeeder[] = [
   new TranslateLanguageSeeder(),
   new LocalModelSeeder(),
   new MiniAppSeeder(),
+  new DialogistMcpServerSeeder(),
   new BuiltinMcpServerSeeder()
 ]

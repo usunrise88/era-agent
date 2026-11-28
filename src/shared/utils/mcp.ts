@@ -18,6 +18,7 @@ export const BuiltinMcpServerNames = {
   difyKnowledge: '@cherry/dify-knowledge',
   python: '@cherry/python',
   didiMcp: '@cherry/didi-mcp',
+  dialogist: '@cherry/dialogist',
   browser: '@cherry/browser',
   nowledgeMem: '@cherry/nowledge-mem',
   hub: '@cherry/hub'
