@@ -3532,6 +3532,8 @@
   "notification.tip": "Controls system popups while the app is in the background. Notification center categories are configured separately.",
   "ocr.processing": "OCR processing...",
   "onboarding.cloud.no_available_models": "No models are available for this account. Set up another provider to continue.",
+  "onboarding.dialogist.provisioning": "Setting up your workspace…",
+  "onboarding.dialogist.provisioning_error": "We couldn't set up your workspace automatically. Configure your provider and model manually.",
   "onboarding.privacy.accept_and_continue": "Accept and Continue",
   "onboarding.privacy.accept_policy": "Agree to the Privacy Policy",
   "onboarding.privacy.notice": "I have read and agree to the",

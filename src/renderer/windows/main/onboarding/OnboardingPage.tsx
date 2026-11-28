@@ -1,5 +1,5 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { ArrowLeft, Check, KeyRound, Languages, LogIn } from 'lucide-react'
+import { ArrowLeft, Check, KeyRound, Languages, LoaderCircle, LogIn } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,6 +25,7 @@ import { useMultiplePreferences, usePreference } from '@data/hooks/usePreference
 import { getBrandAssets } from '@renderer/components/brand/brandAssets'
 import { BrandWordmark } from '@renderer/components/brand/BrandLogo'
 import { WindowControls } from '@renderer/components/WindowControls'
+import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { useCherryAccountSession } from '@renderer/hooks/useCherryAccountSession'
 import { useDefaultModel, useModels } from '@renderer/hooks/useModel'
 import { useProvider, useProviders } from '@renderer/hooks/useProvider'
@@ -105,8 +106,15 @@ export default function OnboardingPage({
   const loginLoadingTimeoutRef = useRef<number | null>(null)
   const cloudStatusRef = useRef<CherryCloudStatus | null>(null)
   const hasRoutedCloudLoginRef = useRef(false)
+  const dialogistLoginSettledRef = useRef(false)
   const isCnEdition = appEdition === 'cn'
   const shouldUseCherryAccountLogin = isCnEdition && enableCherryAccountLogin
+  const isDialogistBrand = getActiveBrand().features.dialogistAuth
+  const {
+    state: dialogistState,
+    login: dialogistLogin,
+    isAuthorizing: isDialogistAuthorizing
+  } = useDialogistAuth(isDialogistBrand)
   const {
     status: cloudStatus,
     login: handleCherryCloudLogin,
@@ -394,14 +402,53 @@ export default function OnboardingPage({
     }
   }, [addApiKey, syncProviderModels, t, updateProvider])
 
-  const isPrimaryLoginPending = shouldUseCherryAccountLogin ? isCloudAuthorizing : isLoggingIn
-  const primaryLoginLabel = shouldUseCherryAccountLogin
-    ? cloudStatus?.phase === 'signed-in'
-      ? t('settings.provider.cherry_cloud.logged_in')
-      : isCloudAuthorizing
-        ? t('settings.provider.cherry_cloud.signing_in')
-        : t('onboarding.welcome.login_cherry_cloud')
-    : t('onboarding.welcome.login_cherryin')
+  const handleDialogistLogin = useCallback(async () => {
+    // The login call resolves only after the main process settles provisioning;
+    // the effect below reacts to the resulting provisioningStatus.
+    await dialogistLogin()
+  }, [dialogistLogin])
+
+  // A Dialogist sign-in is self-service: once provisioning reports a default model,
+  // onboarding is done and the user lands in chat without the provider/model steps.
+  // A provisioning failure is never fatal — fall back to the manual provider step.
+  useEffect(() => {
+    if (!isDialogistBrand) return
+    const state = dialogistState
+    if (!state || state.phase !== 'signed-in') {
+      dialogistLoginSettledRef.current = false
+      return
+    }
+    if (dialogistLoginSettledRef.current) return
+    if (state.provisioningStatus !== 'ready' && state.provisioningStatus !== 'error') return
+
+    dialogistLoginSettledRef.current = true
+    if (state.provisioningStatus === 'ready' && state.provisioning?.ai_gateway.default_model) {
+      void complete('skipped')
+    } else {
+      setStep('provider')
+      toast.error(t('onboarding.dialogist.provisioning_error'))
+    }
+  }, [complete, dialogistState, isDialogistBrand, t])
+
+  const isPrimaryLoginPending = isDialogistBrand
+    ? isDialogistAuthorizing
+    : shouldUseCherryAccountLogin
+      ? isCloudAuthorizing
+      : isLoggingIn
+  const primaryLoginLabel = isDialogistBrand
+    ? isDialogistAuthorizing
+      ? t('dialogist.auth.signing_in')
+      : t('dialogist.provider.sign_in_button')
+    : shouldUseCherryAccountLogin
+      ? cloudStatus?.phase === 'signed-in'
+        ? t('settings.provider.cherry_cloud.logged_in')
+        : isCloudAuthorizing
+          ? t('settings.provider.cherry_cloud.signing_in')
+          : t('onboarding.welcome.login_cherry_cloud')
+      : t('onboarding.welcome.login_cherryin')
+
+  const isDialogistProvisioning =
+    isDialogistBrand && dialogistState?.phase === 'signed-in' && dialogistState.provisioningStatus === 'loading'
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-sidebar text-foreground">
@@ -464,6 +511,15 @@ export default function OnboardingPage({
                     </h1>
                     <p className="m-0 text-muted-foreground text-sm">{t('onboarding.welcome.subtitle')}</p>
                   </div>
+                  {isDialogistProvisioning ? (
+                    <div
+                      className="mt-8 flex w-full items-center justify-center gap-2 text-muted-foreground text-sm"
+                      role="status"
+                      data-testid="dialogist-provisioning">
+                      <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                      {t('onboarding.dialogist.provisioning')}
+                    </div>
+                  ) : (
                   <div className="mt-8 flex w-full flex-col gap-3">
                     <Button
                       type="button"
@@ -475,7 +531,11 @@ export default function OnboardingPage({
                       }
                       onClick={() =>
                         void runAfterPrivacyChoice(
-                          shouldUseCherryAccountLogin ? handleCherryCloudLogin : handleCherryInLogin
+                          isDialogistBrand
+                            ? handleDialogistLogin
+                            : shouldUseCherryAccountLogin
+                              ? handleCherryCloudLogin
+                              : handleCherryInLogin
                         )
                       }>
                       {!isPrimaryLoginPending && <LogIn size={16} />}
@@ -513,6 +573,7 @@ export default function OnboardingPage({
                       {t('onboarding.welcome.other_provider')}
                     </Button>
                   </div>
+                  )}
                   <p className="mt-4 mb-0 text-center text-muted-foreground text-xs">
                     {t('onboarding.welcome.setup_hint')}
                   </p>
