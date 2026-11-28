@@ -1,6 +1,7 @@
 import type { BrowserWindow } from 'electron'
 
 import { isDev, isWin } from '@main/core/platform'
+import type { WindowTransparency } from '@shared/data/preference/preferenceTypes'
 
 // see: https://www.electronjs.org/zh/docs/latest/api/base-window#winsetbackgroundmaterialmaterial-windows
 const WINDOWS_11_22H2_BUILD = 22621
@@ -75,4 +76,17 @@ const isWindowsMicaSupported = () => {
 
 export const getWindowsBackgroundMaterial = () => {
   return isWindowsMicaSupported() ? 'mica' : undefined
+}
+
+/**
+ * Resolve the effective native background material for the main window.
+ * The `auto` preference follows platform capability (Windows 11 22H2+ mica);
+ * `off` forces a fully opaque window so the renderer falls back to honest
+ * solid surfaces — never a "translucency" with nothing real behind it.
+ */
+export const resolveWindowBackgroundMaterial = (
+  transparency: WindowTransparency | undefined
+): 'mica' | undefined => {
+  if (transparency === 'off') return undefined
+  return getWindowsBackgroundMaterial()
 }

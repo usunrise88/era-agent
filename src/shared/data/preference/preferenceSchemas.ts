@@ -144,6 +144,8 @@ export interface PreferenceSchemas {
     'app.user.id': string
     // redux/settings/userName
     'app.user.name': string
+    // target-key-definitions/complex/complex
+    'app.window.transparency': PreferenceTypes.WindowTransparency
     // electronStore/ZoomFactor/ZoomFactor
     'app.zoom_factor': number
     // target-key-definitions/complex/complex
@@ -790,6 +792,7 @@ export const DefaultPreferences: PreferenceSchemas = {
     'app.user.avatar': '',
     'app.user.id': '',
     'app.user.name': '',
+    'app.window.transparency': 'auto',
     'app.zoom_factor': 1,
     'assistant.archive.related_topics': false,
     'assistant.icon_type': 'emoji',

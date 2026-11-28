@@ -169,7 +169,7 @@ vi.mock('electron', () => ({
   dialog: { showMessageBox: vi.fn() },
   BrowserWindow: { fromWebContents: vi.fn() },
   nativeImage: { createFromPath: vi.fn(() => ({})) },
-  nativeTheme: { shouldUseDarkColors: false },
+  nativeTheme: { shouldUseDarkColors: false, on: vi.fn(), removeListener: vi.fn() },
   session: { fromPartition: sessionFromPartitionMock, defaultSession: defaultSessionMock },
   shell: { openExternal: vi.fn(), openPath: vi.fn() },
   screen: { getDisplayMatching: vi.fn() }
@@ -180,6 +180,7 @@ vi.mock('@main/utils/appEdition', () => ({ getAppEdition: vi.fn(() => 'global') 
 
 vi.mock('@main/utils/windowUtil', () => ({
   getWindowsBackgroundMaterial: vi.fn(() => undefined),
+  resolveWindowBackgroundMaterial: vi.fn(() => undefined),
   replaceDevtoolsFont: vi.fn()
 }))
 
@@ -203,11 +204,13 @@ vi.mock('@main/core/lifecycle', async () => {
 import { app, dialog, session } from 'electron'
 import { shell } from 'electron'
 import { screen } from 'electron'
+import { nativeTheme } from 'electron'
 
 import { type OpenWindowArgs, WindowType, type WindowOptions } from '@main/core/window/types'
 import { getAppEdition } from '@main/utils/appEdition'
 import type * as ExternalUrlSafety from '@main/utils/externalUrlSafety'
 import { isSafeExternalUrl } from '@main/utils/externalUrlSafety'
+import { resolveWindowBackgroundMaterial } from '@main/utils/windowUtil'
 import { IpcChannel } from '@shared/IpcChannel'
 import { HTML_ARTIFACT_PREVIEW_DATA_URL_PREFIX, HTML_ARTIFACT_PREVIEW_PARTITION } from '@shared/utils/htmlArtifact'
 import { getWebviewPartition, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
@@ -233,6 +236,7 @@ interface MockBrowserWindow extends EventEmitter {
   setSkipTaskbar: ReturnType<typeof vi.fn>
   setVisibleOnAllWorkspaces: ReturnType<typeof vi.fn>
   setFullScreen: ReturnType<typeof vi.fn>
+  setBackgroundColor: ReturnType<typeof vi.fn>
   webContents: {
     id: number
     getURL: ReturnType<typeof vi.fn<() => string>>
@@ -265,6 +269,7 @@ function createMockWindow(): MockBrowserWindow {
   win.setSkipTaskbar = vi.fn()
   win.setVisibleOnAllWorkspaces = vi.fn()
   win.setFullScreen = vi.fn()
+  win.setBackgroundColor = vi.fn()
   win.webContents = {
     id: 1,
     getURL: vi.fn(() => 'https://app.local/index.html'),
@@ -314,9 +319,13 @@ describe('MainWindowService', () => {
     prefValues['app.tray.on_close'] = false
     prefValues['app.spell_check.enabled'] = false
     prefValues['app.spell_check.languages'] = []
+    prefValues['app.window.transparency'] = 'auto'
     trayServiceMock.state = 'created'
     trayServiceMock.isActivated = false
     prefChangeListeners.length = 0
+    Object.assign(nativeTheme, { shouldUseDarkColors: false })
+    vi.mocked(resolveWindowBackgroundMaterial).mockReset()
+    vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue(undefined)
     defaultSessionMock.setSpellCheckerEnabled.mockReset()
     defaultSessionMock.setSpellCheckerLanguages.mockReset()
     applicationMock.isQuitting = false
@@ -2070,6 +2079,104 @@ describe('MainWindowService', () => {
       expect(win.show).not.toHaveBeenCalled()
       expect(win.focus).not.toHaveBeenCalled()
       expect(win.webContents.send).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Aero window transparency', () => {
+    const openOptions = () => windowManagerMock.open.mock.calls.at(-1)?.[1]?.options
+
+    it('resolves the material from the persisted transparency preference', () => {
+      prefValues['app.window.transparency'] = 'off'
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue('mica')
+      ;(svc as any).openMainWindow()
+
+      expect(resolveWindowBackgroundMaterial).toHaveBeenCalledWith('off')
+    })
+
+    it('applies the native material without an opaque background when available', () => {
+      platformState.isWin = true
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue('mica')
+      ;(svc as any).openMainWindow()
+
+      expect(openOptions()).toMatchObject({ backgroundMaterial: 'mica' })
+      expect(openOptions()).not.toHaveProperty('backgroundColor')
+    })
+
+    it('falls back to an opaque theme-colored background when no material is available', () => {
+      platformState.isWin = true
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue(undefined)
+      Object.assign(nativeTheme, { shouldUseDarkColors: true })
+      ;(svc as any).openMainWindow()
+
+      expect(openOptions()).toMatchObject({ backgroundColor: '#07080B' })
+      expect(openOptions()).not.toHaveProperty('backgroundMaterial')
+    })
+
+    it('uses the light opaque background when the OS theme is light', () => {
+      platformState.isWin = true
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue(undefined)
+      Object.assign(nativeTheme, { shouldUseDarkColors: false })
+      ;(svc as any).openMainWindow()
+
+      expect(openOptions()).toMatchObject({ backgroundColor: '#F8F9FC' })
+    })
+
+    it('re-applies the opaque fallback background when the OS theme flips', () => {
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue(undefined)
+      for (const m of [
+        'setupWebviewSecurityProfiles',
+        'setupWindowEvents',
+        'setupWebContentsHandlers',
+        'setupWindowLifecycleEvents',
+        'setupMainWindowMonitor'
+      ]) {
+        vi.spyOn(svc as any, m).mockImplementation(() => {})
+      }
+      ;(svc as any).setupMainWindow(win)
+
+      const apply = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated')?.[1] as
+        | (() => void)
+        | undefined
+      expect(apply).toBeDefined()
+
+      Object.assign(nativeTheme, { shouldUseDarkColors: true })
+      apply!()
+      expect(win.setBackgroundColor).toHaveBeenLastCalledWith('#07080B')
+    })
+
+    it('does not register a theme-sync listener for material-backed windows', () => {
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue('mica')
+      for (const m of [
+        'setupWebviewSecurityProfiles',
+        'setupWindowEvents',
+        'setupWebContentsHandlers',
+        'setupWindowLifecycleEvents',
+        'setupMainWindowMonitor'
+      ]) {
+        vi.spyOn(svc as any, m).mockImplementation(() => {})
+      }
+      ;(svc as any).setupMainWindow(win)
+
+      const updated = vi.mocked(nativeTheme.on).mock.calls.filter(([event]) => event === 'updated')
+      expect(updated).toHaveLength(0)
+    })
+
+    it('skips the theme-sync listener on macOS', () => {
+      platformState.isMac = true
+      vi.mocked(resolveWindowBackgroundMaterial).mockReturnValue(undefined)
+      for (const m of [
+        'setupWebviewSecurityProfiles',
+        'setupWindowEvents',
+        'setupWebContentsHandlers',
+        'setupWindowLifecycleEvents',
+        'setupMainWindowMonitor'
+      ]) {
+        vi.spyOn(svc as any, m).mockImplementation(() => {})
+      }
+      ;(svc as any).setupMainWindow(win)
+
+      const updated = vi.mocked(nativeTheme.on).mock.calls.filter(([event]) => event === 'updated')
+      expect(updated).toHaveLength(0)
     })
   })
 })

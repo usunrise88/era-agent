@@ -46,6 +46,11 @@ describe('DefaultPreferences', () => {
     expect(recognitionModelId).toBe('')
   })
 
+  it('defaults window transparency to auto so the Aero material follows platform capability', () => {
+    const transparency: PreferenceSchemas['default']['app.window.transparency'] = 'auto'
+    expect(DefaultPreferences.default['app.window.transparency']).toBe(transparency)
+  })
+
   it('preserves the legacy favorites shape independently of resource shortcut defaults', () => {
     const legacyFavorites: PreferenceSchemas['default']['ui.sidebar.favorites'] = [
       { type: 'app', id: 'agents' },
