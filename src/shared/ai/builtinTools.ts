@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { KNOWLEDGE_RUNTIME_ITEMS_MAX, KnowledgeItemStatusSchema } from '@shared/data/types/knowledge'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isHttpUrl } from '@shared/utils/url'
 
 /**
@@ -146,7 +147,7 @@ export const kbSearchInputSchema = z.object({
     .describe(
       'Self-contained keyword search. MUST NOT use pronouns ("it", "their") or context-dependent ' +
         'references; expand the topic from earlier messages when the user asks a follow-up. ' +
-        'Examples: ✓ "Cherry Studio MCP cache invalidation", ✗ "its cache".'
+        `Examples: ✓ "${getActiveBrand().name} MCP cache invalidation", ✗ "its cache".`
     ),
   baseIds: z
     .array(z.string().trim().min(1))

@@ -37,6 +37,7 @@ import {
 import { type QuickPanelListItem, useOptionalQuickPanel } from '@renderer/components/QuickPanel'
 import { useCache } from '@renderer/data/hooks/useCache'
 import { usePreference } from '@renderer/data/hooks/usePreference'
+import { DialogistAuthNotice } from '@renderer/enterprise/dialogist/DialogistAuthNotice'
 import { useChatWrite } from '@renderer/hooks/chat/ChatWriteContext'
 import { useCommandHandler } from '@renderer/hooks/command'
 import { useIsActiveTab } from '@renderer/hooks/tab'
@@ -72,6 +73,7 @@ import {
 import type { Provider } from '@shared/data/types/provider'
 import { getKnowledgeBaseIdsFromParts, withKnowledgeScopePart } from '@shared/data/types/uiParts'
 import type { ReasoningEffortOption } from '@shared/types/aiSdk'
+import { getActiveBrand } from '@shared/utils/brand'
 import { imageExts } from '@shared/utils/file'
 import { isGPT5SeriesReasoningModel, isVisionModel } from '@shared/utils/model'
 
@@ -1975,7 +1977,13 @@ const ChatComposerInner = ({
           }
           onPause={onPause}
           queueContent={
-            quotaExhaustion || showProviderQuotaNotice ? (
+            getActiveBrand().features.dialogistAuth ? (
+              <>
+                <DialogistAuthNotice model={effectiveSubmittedModel} isModelMissing={Boolean(missingModelMessage)} />
+                {showProviderQuotaNotice ? <ProviderQuotaNotice /> : null}
+                {followupsDock}
+              </>
+            ) : quotaExhaustion || showProviderQuotaNotice ? (
               <>
                 {quotaExhaustion ? <CherryCloudQuotaNotice exhaustion={quotaExhaustion} /> : <ProviderQuotaNotice />}
                 {followupsDock}

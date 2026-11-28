@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import useSWR from 'swr'
 
 import { useInfiniteFlatItems, useInfiniteQuery, useInvalidateCache, useMutation } from '@data/hooks/useDataApi'
 import { useReorder } from '@data/hooks/useReorder'
 import { loggerService } from '@logger'
 import { reorderLocally } from '@renderer/data/utils/reorder'
+import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { ipcApi } from '@renderer/ipc'
 import type { KnowledgeBaseListItem, UpdateKnowledgeBaseDto } from '@shared/data/api/schemas/knowledges'
 import { KNOWLEDGE_BASES_MAX_LIMIT } from '@shared/data/api/schemas/knowledges'
 import type { CreateKnowledgeBaseDto, RestoreKnowledgeBaseDto } from '@shared/data/types/knowledge'
+import type { AtlasKnowledgeBaseSummary } from '@shared/ipc/schemas/atlas'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('useKnowledgeBases')
 const EMPTY_KNOWLEDGE_BASES: KnowledgeBaseListItem[] = []
@@ -30,13 +34,50 @@ export type RestoreKnowledgeBaseInput = Pick<
   'sourceBaseId' | 'name' | 'embeddingModelId' | 'dimensions'
 >
 
+function atlasKbToListItem(kb: AtlasKnowledgeBaseSummary): KnowledgeBaseListItem {
+  return {
+    id: kb.id,
+    orderKey: kb.created_at,
+    name: kb.name,
+    groupId: null,
+    dimensions: null,
+    embeddingModelId: null,
+    status: kb.indexing_state === 'error' ? 'failed' : 'completed',
+    error: null,
+    rerankModelId: null,
+    fileProcessorId: null,
+    chunkSize: 1024,
+    chunkOverlap: 200,
+    chunkStrategy: 'structured',
+    chunkSeparator: '\\n\\n',
+    documentCount: kb.source_count,
+    itemCount: kb.source_count,
+    createdAt: kb.created_at,
+    updatedAt: kb.updated_at
+  }
+}
+
 export const useKnowledgeBases = (options: { enabled?: boolean; revalidateOnFocus?: boolean } = {}) => {
+  const atlasEnabled = getActiveBrand().features.atlasKnowledge
   const enabled = options.enabled !== false
+  const localEnabled = enabled && !atlasEnabled
+  const { state: dialogistState } = useDialogistAuth(atlasEnabled && enabled)
+  const isAtlasReady =
+    atlasEnabled &&
+    enabled &&
+    dialogistState?.phase === 'signed-in' &&
+    Boolean(dialogistState.provisioning?.atlas.enabled)
+  const atlasKey = isAtlasReady ? `atlas/picker-kbs:${dialogistState?.activeOrgId ?? ''}` : null
+  const atlasQuery = useSWR(atlasKey, () => ipcApi.request('atlas.kb.list', { active: true, limit: 100 }), {
+    shouldRetryOnError: false,
+    revalidateOnFocus: options.revalidateOnFocus ?? false
+  })
+
   const [revalidateAllPages, setRevalidateAllPages] = useState(false)
   const { pages, isLoading, isRefreshing, error, hasNext, loadNext, refresh } = useInfiniteQuery('/knowledge-bases', {
     query: KNOWLEDGE_BASES_QUERY,
     limit: KNOWLEDGE_BASES_MAX_LIMIT,
-    enabled: options.enabled,
+    enabled: localEnabled,
     swrOptions: {
       revalidateAll: revalidateAllPages,
       revalidateFirstPage: false,
@@ -44,7 +85,7 @@ export const useKnowledgeBases = (options: { enabled?: boolean; revalidateOnFocu
     }
   })
   const flatBases = useInfiniteFlatItems(pages)
-  const isFullyLoaded = enabled && pages.length > 0 && !isLoading && !hasNext && !error
+  const isFullyLoaded = localEnabled && pages.length > 0 && !isLoading && !hasNext && !error
   const lastCompleteBasesRef = useRef<KnowledgeBaseListItem[]>(EMPTY_KNOWLEDGE_BASES)
 
   if (isFullyLoaded) {
@@ -56,16 +97,30 @@ export const useKnowledgeBases = (options: { enabled?: boolean; revalidateOnFocu
   }, [isFullyLoaded])
 
   useEffect(() => {
-    if (enabled && hasNext && !isLoading && !isRefreshing && !error) {
+    if (localEnabled && hasNext && !isLoading && !isRefreshing && !error) {
       loadNext()
     }
-  }, [enabled, error, hasNext, isLoading, isRefreshing, loadNext])
+  }, [error, hasNext, isLoading, isRefreshing, loadNext, localEnabled])
 
-  const bases = enabled ? lastCompleteBasesRef.current : EMPTY_KNOWLEDGE_BASES
+  const atlasBases = useMemo(
+    () => (isAtlasReady ? (atlasQuery.data?.items ?? []).map(atlasKbToListItem) : EMPTY_KNOWLEDGE_BASES),
+    [atlasQuery.data?.items, isAtlasReady]
+  )
+
+  if (atlasEnabled) {
+    return {
+      bases: enabled ? atlasBases : EMPTY_KNOWLEDGE_BASES,
+      isLoading: isAtlasReady && atlasQuery.isLoading,
+      error: atlasQuery.error,
+      refetch: () => atlasQuery.mutate()
+    }
+  }
+
+  const bases = localEnabled ? lastCompleteBasesRef.current : EMPTY_KNOWLEDGE_BASES
 
   return {
     bases,
-    isLoading: enabled && !isFullyLoaded && !error,
+    isLoading: localEnabled && !isFullyLoaded && !error,
     error,
     refetch: refresh
   }

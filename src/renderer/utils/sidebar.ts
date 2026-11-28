@@ -5,6 +5,7 @@ import {
   type SidebarShortcutItem,
   type SidebarShortcutTarget
 } from '@shared/data/preference/preferenceTypes'
+import { type BrandProfile, getActiveBrand } from '@shared/utils/brand'
 import { CONVERSATION_ROUTES, conversationRouteUrl } from '@shared/utils/conversationRoute'
 
 /**
@@ -155,6 +156,11 @@ export function isSidebarAppId(value: string): value is SidebarAppId {
   return sidebarFavoriteSet.has(value as SidebarAppId)
 }
 
+export function isSidebarAppEnabled(id: SidebarAppId, brand: BrandProfile = getActiveBrand()): boolean {
+  if (id === 'paintings') return brand.features.imageGeneration
+  return true
+}
+
 export const SIDEBAR_SHORTCUT_PROVIDER_IDS = {
   APP: 'core.app',
   MINI_APP: 'core.mini-app',
@@ -275,8 +281,15 @@ export function normalizeSidebarShortcutItems(values: readonly unknown[] | undef
   return items
 }
 
-export function getVisibleSidebarShortcutItems(values: readonly unknown[] | undefined): SidebarShortcutItem[] {
-  return normalizeSidebarShortcutItems(values).filter(isSidebarShortcutItem)
+export function getVisibleSidebarShortcutItems(
+  values: readonly unknown[] | undefined,
+  brand: BrandProfile = getActiveBrand()
+): SidebarShortcutItem[] {
+  return normalizeSidebarShortcutItems(values).filter(
+    (item): item is SidebarShortcutItem =>
+      isSidebarShortcutItem(item) &&
+      (!isBuiltInAppShortcutTarget(item.target) || isSidebarAppEnabled(item.target.locator.resourceId, brand))
+  )
 }
 
 function isBuiltInAppShortcutTarget(target: SidebarShortcutTarget): target is SidebarShortcutTarget & {
@@ -289,8 +302,11 @@ function isBuiltInAppShortcutTarget(target: SidebarShortcutTarget): target is Si
   )
 }
 
-export function getVisibleSidebarAppIds(values: readonly unknown[] | undefined): SidebarAppId[] {
-  return getVisibleSidebarShortcutItems(values).flatMap((item) => {
+export function getVisibleSidebarAppIds(
+  values: readonly unknown[] | undefined,
+  brand: BrandProfile = getActiveBrand()
+): SidebarAppId[] {
+  return getVisibleSidebarShortcutItems(values, brand).flatMap((item) => {
     const { target } = item
     return isBuiltInAppShortcutTarget(target) ? [target.locator.resourceId] : []
   })
@@ -298,9 +314,10 @@ export function getVisibleSidebarAppIds(values: readonly unknown[] | undefined):
 
 export function getSidebarDefaultLandingUrl(
   values: readonly unknown[] | undefined,
-  defaultPaintingProvider: string
+  defaultPaintingProvider: string,
+  brand: BrandProfile = getActiveBrand()
 ): string {
-  const firstApp = getVisibleSidebarAppIds(values)[0]
+  const firstApp = getVisibleSidebarAppIds(values, brand)[0]
   return firstApp ? getSidebarMenuPath(firstApp, defaultPaintingProvider) : ''
 }
 
@@ -400,18 +417,21 @@ export function isSidebarShortcutPinned(
  * app) is appended in canonical order, so a partial or empty store still yields
  * every app exactly once.
  */
-export function getOrderedLaunchpadApps(stored: readonly string[] | undefined): SidebarAppId[] {
+export function getOrderedLaunchpadApps(
+  stored: readonly string[] | undefined,
+  brand: BrandProfile = getActiveBrand()
+): SidebarAppId[] {
   const seen = new Set<SidebarAppId>()
   const ordered: SidebarAppId[] = []
 
   for (const id of stored ?? []) {
-    if (isSidebarAppId(id) && !seen.has(id)) {
+    if (isSidebarAppId(id) && isSidebarAppEnabled(id, brand) && !seen.has(id)) {
       seen.add(id)
       ordered.push(id)
     }
   }
   for (const id of SIDEBAR_FAVORITE_ORDER) {
-    if (!seen.has(id)) {
+    if (isSidebarAppEnabled(id, brand) && !seen.has(id)) {
       seen.add(id)
       if (id === 'marketplace' && ordered.includes('paintings')) {
         ordered.splice(ordered.indexOf('paintings') + 1, 0, id)
@@ -431,9 +451,10 @@ export function getOrderedLaunchpadApps(stored: readonly string[] | undefined): 
  */
 export function reorderLaunchpadApps(
   stored: readonly string[] | undefined,
-  orderedIds: readonly string[]
+  orderedIds: readonly string[],
+  brand: BrandProfile = getActiveBrand()
 ): SidebarAppId[] {
-  const current = getOrderedLaunchpadApps(stored)
+  const current = getOrderedLaunchpadApps(stored, brand)
   const currentSet = new Set(current)
   const seen = new Set<SidebarAppId>()
   const next: SidebarAppId[] = []

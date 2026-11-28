@@ -1,10 +1,9 @@
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from 'react'
 
-import { Avatar, AvatarFallback, AvatarImage, EmojiIcon } from '@cherrystudio/ui'
+import { Avatar, AvatarFallback, AvatarImage } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
-import { BrandAssistantGlyph } from '@renderer/components/brand/BrandAssistantGlyph'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { isEmoji } from '@renderer/utils/naming'
-import { getActiveBrand } from '@shared/utils/brand'
 
 export const MESSAGE_AVATAR_SIZE = 30
 export const MESSAGE_AVATAR_CONTAINER_CLASS =
@@ -37,11 +36,7 @@ const MessageAvatar = ({
   return (
     <MessageAvatarFrame className={cn(clickable && 'cursor-pointer', className)} onClick={onClick} {...props}>
       {isEmoji(avatar) ? (
-        getActiveBrand().id === 'era' ? (
-          <BrandAssistantGlyph size={MESSAGE_AVATAR_SIZE} className="rounded-full" />
-        ) : (
-          <EmojiIcon emoji={avatar} size={MESSAGE_AVATAR_SIZE} />
-        )
+        <NeutralEmojiIcon emoji={avatar} size={MESSAGE_AVATAR_SIZE} />
       ) : (
         <Avatar className={MESSAGE_AVATAR_INNER_CLASS} style={!avatar ? fallbackAvatarStyle : undefined}>
           {avatar && <AvatarImage className={MESSAGE_AVATAR_IMAGE_CLASS} src={avatar} />}

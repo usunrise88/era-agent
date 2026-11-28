@@ -37,6 +37,7 @@ import {
 } from '@shared/types/codeCli'
 import type { OperationResult } from '@shared/types/codeTools'
 import { formatGeminiGatewayModelId } from '@shared/utils/apiGateway'
+import { getActiveBrand } from '@shared/utils/brand'
 import type { CliConfigTarget, CliConfigWriteFile, FileConfiguredCli } from '@shared/utils/cliConfig'
 import { REDACTED } from '@shared/utils/redaction'
 
@@ -766,12 +767,13 @@ export class CodeCliService extends BaseService {
 
         // Build bat file content, including debug information
         // Use labels and goto to handle errors properly (fixes CMD control-flow issue)
+        const brandName = getActiveBrand().name
         const batContent = [
           '@echo off',
           'chcp 65001 >nul 2>&1', // Switch to UTF-8 code page for international path support
-          `title ${cliTool} - Cherry Studio`,
+          `title ${cliTool} - ${brandName}`,
           'echo ================================================',
-          'echo Cherry Studio CLI Tool Launcher',
+          `echo ${brandName} CLI Tool Launcher`,
           `echo Tool: ${CodeCliService.escapeBatchTextForEcho(cliTool)}`,
           `echo Directory: ${CodeCliService.escapeBatchTextForEcho(directory)}`,
           `echo Time: ${new Date().toLocaleString()}`,

@@ -13,6 +13,7 @@ import { application } from '@application'
 import { isBlockedSourceFile } from '@main/ai/mcp/servers/assistant'
 import { isSameOrInside } from '@main/utils/file'
 import type { DoctorAgentWrite } from '@shared/types/doctorAgent'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isDoctorFixRequest } from '@shared/utils/doctor'
 
 import { incidentLogs, incidentMessages, incidentOverview, incidentRequest, incidentTranscript } from './doctorIncident'
@@ -120,7 +121,7 @@ const REPORT_TOOL: DoctorTool = {
 
 const DATA_API_TOOL: DoctorTool = {
   name: 'data_api',
-  description: `Query Cherry Studio business data via the Data API. GET reads diagnostics; PATCH creates a proposal the user applies.`,
+  description: `Query ${getActiveBrand().name} business data via the Data API. GET reads diagnostics; PATCH creates a proposal the user applies.`,
   inputSchema: {
     type: 'object',
     properties: {

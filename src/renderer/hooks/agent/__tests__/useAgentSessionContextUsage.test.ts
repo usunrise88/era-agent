@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cacheService } from '@data/CacheService'
@@ -79,6 +79,69 @@ describe('useAgentSessionContextUsage', () => {
       }
     })
     const { result } = renderHook(() => useAgentSessionContextUsage(SESSION_ID))
+    expect(result.current.usage).toBeNull()
+    expect(result.current.percentage).toBeNull()
+  })
+
+  it('retains the last valid usage across transient context-changed and cache gaps during active agent work', () => {
+    const activeModel = model('openai::small-model', 250_000)
+    const { result, rerender } = renderHook(
+      ({ sessionId, currentModel }: { sessionId: string; currentModel: Model }) =>
+        useAgentSessionContextUsage(sessionId, currentModel),
+      { initialProps: { sessionId: SESSION_ID, currentModel: activeModel } }
+    )
+    expect(result.current.percentage).toBe(80)
+    expect(result.current.usage?.used?.tokens).toBe(200_000)
+
+    act(() => {
+      cacheService.setShared(KEY, {
+        modelId: 'openai::small-model',
+        result: {
+          status: 'unknown',
+          error: { operation: 'contextUsage', code: 'context-changed', message: 'Refreshing' }
+        }
+      })
+    })
+    expect(result.current.percentage).toBe(80)
+    expect(result.current.usage?.used?.tokens).toBe(200_000)
+
+    act(() => {
+      cacheService.deleteShared(KEY)
+    })
+    expect(result.current.percentage).toBe(80)
+
+    // Explicit compaction / reset or session switch clears retained usage.
+    act(() => {
+      cacheService.setShared(KEY, {
+        modelId: 'openai::small-model',
+        result: {
+          status: 'unknown',
+          error: { operation: 'contextUsage', code: 'compacted', message: 'Compacted' }
+        }
+      })
+    })
+    expect(result.current.usage).toBeNull()
+    expect(result.current.percentage).toBeNull()
+
+    // Re-seed valid usage and verify switching sessionId resets immediately.
+    act(() => {
+      cacheService.setShared(KEY, {
+        modelId: 'openai::small-model',
+        result: {
+          status: 'confirmed',
+          value: {
+            model: 'small-model',
+            revision: 'r2',
+            contextWindow: 250_000,
+            used: { tokens: 125_000, precision: 'reported' },
+            basis: 'current-context'
+          }
+        }
+      })
+    })
+    expect(result.current.percentage).toBe(50)
+
+    rerender({ sessionId: 'session-other', currentModel: activeModel })
     expect(result.current.usage).toBeNull()
     expect(result.current.percentage).toBeNull()
   })

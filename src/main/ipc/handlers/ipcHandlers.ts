@@ -6,6 +6,7 @@ import { aiHandlers } from './ai'
 import { apiGatewayHandlers } from './apiGateway'
 import { appHandlers } from './app'
 import { assistantHandlers } from './assistant'
+import { atlasHandlers } from './atlas'
 import { backupHandlers } from './backup'
 import { binaryHandlers } from './binary'
 import { browserHandlers } from './browser'
@@ -17,6 +18,7 @@ import { codeCliHandlers } from './codeCli'
 import { computerUseHandlers } from './computerUse'
 import { deepSeekHarnessHandlers } from './deepSeekHarness'
 import { diagnosticsHandlers } from './diagnostics'
+import { dialogistHandlers } from './dialogist'
 import { doctorHandlers } from './doctor'
 import { doctorAgentHandlers } from './doctorAgent'
 import { exportHandlers } from './export'
@@ -69,6 +71,7 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...voiceHandlers,
   ...apiGatewayHandlers,
   ...appHandlers,
+  ...atlasHandlers,
   ...backupHandlers,
   ...binaryHandlers,
   ...browserHandlers,
@@ -79,6 +82,7 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...codeCliHandlers,
   ...computerUseHandlers,
   ...deepSeekHarnessHandlers,
+  ...dialogistHandlers,
   ...diagnosticsHandlers,
   ...doctorHandlers,
   ...doctorAgentHandlers,

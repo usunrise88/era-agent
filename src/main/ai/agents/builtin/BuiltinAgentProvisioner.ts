@@ -10,7 +10,9 @@ import { createHash } from 'node:crypto'
 import path from 'path'
 
 import { loggerService } from '@logger'
+import { getAppLanguage } from '@main/i18n'
 import { toAsarUnpackedPath } from '@main/utils/asar'
+import { applyBrandMacros, getActiveBrand } from '@shared/utils/brand'
 
 import {
   type BuiltinAgentDefinition,
@@ -60,6 +62,17 @@ export function getBuiltinAgentPluginDirectory(builtinRole: string): string | un
   return pluginDirectory
 }
 
+function copyTemplateFileWithBrand(src: string, dest: string): void {
+  if (src.endsWith('.md')) {
+    const raw = fs.readFileSync(src, 'utf-8')
+    if (raw.includes('{{brand')) {
+      fs.writeFileSync(dest, applyBrandMacros(raw, getActiveBrand(), getAppLanguage()), 'utf-8')
+      return
+    }
+  }
+  fs.copyFileSync(src, dest)
+}
+
 /**
  * Recursively copy files that do not already exist, creating target dirs as needed.
  */
@@ -71,7 +84,7 @@ function copyMissingDirSync(src: string, dest: string): void {
     if (entry.isDirectory()) {
       copyMissingDirSync(srcPath, destPath)
     } else if (!fs.existsSync(destPath)) {
-      fs.copyFileSync(srcPath, destPath)
+      copyTemplateFileWithBrand(srcPath, destPath)
     }
   }
 }
@@ -116,7 +129,7 @@ export async function provisionBuiltinAgent(
       const destStat = fs.existsSync(destFile) ? fs.lstatSync(destFile) : undefined
       const shouldInitialize = !destStat || (destStat.isFile() && destStat.size === 0)
       if (shouldInitialize) {
-        fs.copyFileSync(srcFile, destFile)
+        copyTemplateFileWithBrand(srcFile, destFile)
         continue
       }
 

@@ -36,6 +36,9 @@ import { PowerService } from '@main/core/power/PowerService'
 import { SchedulerService } from '@main/core/scheduler/SchedulerService'
 import { UtilityProcessManager } from '@main/core/utilityProcess/UtilityProcessManager'
 import { WindowManager } from '@main/core/window/WindowManager'
+import { AtlasKnowledgeService } from '@main/enterprise/atlas/AtlasKnowledgeService'
+import { DialogistAuthService } from '@main/enterprise/dialogist/DialogistAuthService'
+import { DialogistProvisioningService } from '@main/enterprise/dialogist/DialogistProvisioningService'
 import { ApiGatewayService } from '@main/features/apiGateway/ApiGatewayService'
 import { BrowserSessionService } from '@main/features/browser'
 import { FileProcessingService, TesseractRuntimeService } from '@main/features/fileProcessing'
@@ -151,6 +154,9 @@ export const services = {
   CherryCloudService,
   CherryCloudNotificationService,
   DeepSeekHarnessService,
+  DialogistAuthService,
+  DialogistProvisioningService,
+  AtlasKnowledgeService,
   HermesDashboardService,
   FileManager,
   FileEditService,

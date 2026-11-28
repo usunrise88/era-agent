@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button, EmojiAvatar } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { ChannelQrLoginDialog } from '@renderer/components/channel/ChannelQrLoginDialog'
 import { useChannels } from '@renderer/hooks/agent/useChannels'
 import type { AutoConfigProgressView } from '@renderer/hooks/resourceCatalog'
@@ -55,7 +56,7 @@ function ResultAvatar({
               size={84}
               fontSize={42}
               className="shrink-0 cursor-default rounded-[28%] border border-border hover:opacity-100">
-              {avatar}
+              <NeutralAvatarGlyph value={avatar} size={42} />
             </EmojiAvatar>
           }
         />

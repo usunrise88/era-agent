@@ -23,6 +23,7 @@ import { autoDiscoverGitBash } from '@main/utils/commandResolver'
 import { getShellEnv, refreshShellEnv } from '@main/utils/shellEnv'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { Provider } from '@shared/data/types/provider'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isExternalCliProvider } from '@shared/utils/provider'
 
 const logger = loggerService.withContext('ClaudeCodeEnvironment')
@@ -167,7 +168,7 @@ export async function buildEnvironment(
     // `client-app/cherry-studio/<version>`) so gateways and analytics can
     // distinguish agent-mode traffic from a standalone Claude Code CLI.
     // Documented in the Agent SDK `Options.env` JSDoc.
-    CLAUDE_AGENT_SDK_CLIENT_APP: `cherry-studio/${app.getVersion()}`,
+    CLAUDE_AGENT_SDK_CLIENT_APP: `${getActiveBrand().mcpClientName}/${app.getVersion()}`,
     ...(customGitBashPath ? { CLAUDE_CODE_GIT_BASH_PATH: customGitBashPath } : {})
   }
 

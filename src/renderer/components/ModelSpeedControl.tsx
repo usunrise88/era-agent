@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Popover, PopoverContent, PopoverTrigger, RadioGroup, RadioGroupItem, Slider } from '@cherrystudio/ui'
 import type { ThinkingOption } from '@renderer/types/reasoning'
 import { cn } from '@renderer/utils/style'
-import { deriveThinkingOptions } from '@shared/ai/reasoning'
+import { deriveThinkingOptions, supportsReasoningSwitch } from '@shared/ai/reasoning'
 import type { Model, ReasoningSummary, ServiceTierSelection } from '@shared/data/types/model'
 
 const SLIDER_EFFORT_ORDER: readonly ThinkingOption[] = [
@@ -194,7 +194,8 @@ export function ModelSpeedControl({
     const declaredEfforts = new Set(deriveThinkingOptions(model) ?? [])
     return SLIDER_EFFORT_ORDER.filter((effort) => declaredEfforts.has(effort))
   }, [model])
-  const supportsReasoning = reasoningOptions.length > 1
+  const supportsReasoning =
+    supportsReasoningSwitch(model) && reasoningOptions.filter((effort) => effort !== 'default').length > 1
   const supportsFast = onFastModeChange !== undefined && model.supportsFastMode === true
   const serviceTierOptions = onServiceTierChange ? (model.requestControls?.serviceTier?.options ?? []) : []
   const supportsServiceTier = serviceTierOptions.length > 0
@@ -206,7 +207,7 @@ export function ModelSpeedControl({
     : SERVICE_TIER_ORDER.filter((tier) => serviceTierOptions.includes(tier) || tier === storedServiceTier)
   const [showServiceTierDetails, setShowServiceTierDetails] = useState(false)
   // Only endpoints whose wire carries a summary knob project these; the wire's own default is 'auto'.
-  const summaryOptions = onReasoningSummaryChange ? (model.reasoning?.summaryOptions ?? []) : []
+  const summaryOptions = supportsReasoning && onReasoningSummaryChange ? (model.reasoning?.summaryOptions ?? []) : []
   const selectedSummary: ReasoningSummary = reasoningSummary ?? 'auto'
 
   if (!supportsReasoning && !supportsServiceTier && !supportsFast) return null

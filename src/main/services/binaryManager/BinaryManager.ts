@@ -46,6 +46,7 @@ import type {
   BinaryToolSnapshot
 } from '@shared/types/binary'
 import { Semaphore } from '@shared/utils/async'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { claudeNpmRegistries, resolveClaudeNpmPackage } from './claudeNpm'
 import { sanitizedCommandError } from './commandError'
@@ -1918,9 +1919,10 @@ export class BinaryManager extends BaseService {
           if (status === 'absent' && (source === 'bundled' || source === 'system')) {
             if (targetVersion) {
               if (source === 'system') {
+                const brandName = getActiveBrand().name
                 return {
                   kind: 'failed',
-                  error: `Cannot satisfy ${name}@${targetVersion}: source=system; installed version cannot be verified. Cherry Studio cannot update or replace this system installation. Manage it outside Cherry Studio, or omit the version target (requestedVersion in cli_install) to use the available executable.`
+                  error: `Cannot satisfy ${name}@${targetVersion}: source=system; installed version cannot be verified. ${brandName} cannot update or replace this system installation. Manage it outside ${brandName}, or omit the version target (requestedVersion in cli_install) to use the available executable.`
                 }
               }
               const version = availability.version
@@ -1928,7 +1930,7 @@ export class BinaryManager extends BaseService {
               if (requested === null || !version || requested !== semverValid(version)) {
                 return {
                   kind: 'failed',
-                  error: `Cannot satisfy ${name}@${targetVersion}: source=bundled; bundled version=${version ?? 'unknown (version marker missing or empty)'}. The requested version could not be verified as an exact semantic-version match. Omit the version target (requestedVersion in cli_install) to use the bundled copy, or update/reinstall Cherry Studio; bundled tools cannot be updated independently.`
+                  error: `Cannot satisfy ${name}@${targetVersion}: source=bundled; bundled version=${version ?? 'unknown (version marker missing or empty)'}. The requested version could not be verified as an exact semantic-version match. Omit the version target (requestedVersion in cli_install) to use the bundled copy, or update/reinstall ${getActiveBrand().name}; bundled tools cannot be updated independently.`
                 }
               }
             }

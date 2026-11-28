@@ -501,4 +501,87 @@ describe('createRetryableWrap', () => {
       { type: 'error', error: streamError }
     ])
   })
+
+  it.each([
+    {
+      label: 'max_completion_tokens above 16,384',
+      message:
+        '400 BadRequestError: max_completion_tokens is too large: 65536. This model supports at most 32768 completion tokens.',
+      initialMaxOutputTokens: 65_536,
+      expectedRetryMaxOutputTokens: 16_384
+    },
+    {
+      label: 'max_tokens below 16,384',
+      message: 'max_tokens is too large: 32768. This model supports at most 8192 tokens.',
+      initialMaxOutputTokens: 32_768,
+      expectedRetryMaxOutputTokens: 8_192
+    }
+  ])(
+    'performs 1x fallback retry with clamped maxOutputTokens on 400 ($label)',
+    async ({ message, initialMaxOutputTokens, expectedRetryMaxOutputTokens }) => {
+      const error400 = new APICallError({
+        message,
+        url: 'https://api.test/v1/chat/completions',
+        requestBodyValues: {},
+        statusCode: 400,
+        isRetryable: false
+      })
+      const doGenerate = vi.fn().mockRejectedValueOnce(error400).mockResolvedValueOnce(okResult)
+      const doStream = vi
+        .fn()
+        .mockRejectedValueOnce(error400)
+        .mockResolvedValueOnce(
+          streamResult([
+            { type: 'stream-start', warnings: [] },
+            { type: 'text-delta', id: 'text', delta: 'recovered' },
+            {
+              type: 'finish',
+              finishReason: { unified: 'stop', raw: 'stop' },
+              usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 }
+            }
+          ])
+        )
+      const wrap = createRetryableWrap({
+        fallbacks: [],
+        retryPolicy: policy({ maxAttempts: 1 })
+      })!
+      const wrapped = wrap(makeFakeLanguageModel('qwen3-32b', doGenerate, doStream))
+
+      const genResult = await wrapped.doGenerate({ prompt: [], maxOutputTokens: initialMaxOutputTokens })
+      expect(genResult.content).toEqual(okResult.content)
+      expect(doGenerate).toHaveBeenCalledTimes(2)
+      expect(doGenerate).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ maxOutputTokens: expectedRetryMaxOutputTokens })
+      )
+
+      const streamRes = await wrapped.doStream({ prompt: [], maxOutputTokens: initialMaxOutputTokens })
+      const parts = await collectStream(streamRes.stream)
+      expect(doStream).toHaveBeenCalledTimes(2)
+      expect(doStream).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ maxOutputTokens: expectedRetryMaxOutputTokens })
+      )
+      expect(parts).toContainEqual(expect.objectContaining({ type: 'text-delta', delta: 'recovered' }))
+    }
+  )
+
+  it('does not loop beyond 1x retry when the clamped retry also fails with 400', async () => {
+    const error400 = new APICallError({
+      message: 'max_completion_tokens is too large: 65536. This model supports at most 32768 completion tokens.',
+      url: 'https://api.test/v1/chat/completions',
+      requestBodyValues: {},
+      statusCode: 400,
+      isRetryable: false
+    })
+    const doGenerate = vi.fn().mockRejectedValue(error400)
+    const wrap = createRetryableWrap({
+      fallbacks: [],
+      retryPolicy: policy({ maxAttempts: 2 })
+    })!
+    const wrapped = wrap(makeFakeLanguageModel('qwen3-32b', doGenerate))
+
+    await expect(wrapped.doGenerate({ prompt: [], maxOutputTokens: 65_536 })).rejects.toBe(error400)
+    expect(doGenerate).toHaveBeenCalledTimes(2)
+  })
 })

@@ -10,11 +10,13 @@ import { application } from '@application'
 import { formatPrivateKey, hasProviderConfig, type StringKeys } from '@cherrystudio/ai-core/provider'
 import type { CherryInProviderSettings } from '@cherrystudio/ai-sdk-provider'
 import { providerService, type ResolvedProviderApiKey } from '@main/data/services/ProviderService'
+import { createDialogistFetch } from '@main/enterprise/dialogist/dialogistFetch'
 import { t } from '@main/i18n'
 import { copilotService } from '@main/services/CopilotService'
 import { mergeHeaders } from '@main/utils/http'
 import { CHERRYAI_PROVIDER_ID, isManagedCherryCloudModel } from '@shared/data/presets/cherryai'
 import { OPENAI_CODEX_PROVIDER_ID } from '@shared/data/presets/codex'
+import { DIALOGIST_PROVIDER_ID, isDialogistProviderId } from '@shared/data/presets/dialogist'
 import { GROK_CLI_PROVIDER_ID } from '@shared/data/presets/grokCli'
 import { LOCAL_EMBEDDING_PROVIDER_ID } from '@shared/data/presets/localEmbedding'
 import type { EndpointType, Model } from '@shared/data/types/model'
@@ -122,7 +124,15 @@ function formatBaseURL(baseURL: string, provider: Provider, endpointType?: Endpo
   if (isGeminiProvider(provider)) return formatApiHost(baseURL, appendApiVersion, 'v1beta')
 
   // Providers that don't append API version
-  const noVersionProviders = ['copilot', CHERRYAI_PROVIDER_ID, 'perplexity', 'newapi', 'new-api', 'azure-openai']
+  const noVersionProviders = [
+    'copilot',
+    CHERRYAI_PROVIDER_ID,
+    DIALOGIST_PROVIDER_ID,
+    'perplexity',
+    'newapi',
+    'new-api',
+    'azure-openai'
+  ]
   if (noVersionProviders.includes(provider.id) || noVersionProviders.includes(provider.presetProviderId ?? '')) {
     return formatApiHost(baseURL, false)
   }
@@ -251,6 +261,7 @@ export async function resolveProviderAiSdkConfig(
     },
     { match: (p) => p.id === OPENAI_CODEX_PROVIDER_ID, build: withProviderAuth('oauth', buildCodexConfig) },
     { match: (p) => p.id === GROK_CLI_PROVIDER_ID, build: withProviderAuth('oauth', buildGrokCliConfig) },
+    { match: (p) => isDialogistProviderId(p.id), build: withProviderAuth('oauth', buildDialogistConfig) },
     {
       match: (p) => isManagedCherryCloudModel(p.id),
       build: withoutCredential((ctx) => buildCherryCloudProviderConfig(ctx.endpointType, ctx.endpoint, ctx.model.id))
@@ -590,7 +601,9 @@ async function buildCherryAIConfig(ctx: BuilderContext): Promise<ProviderConfig<
       headers: { ...getProviderAppHeaders(ctx.actualProvider), ...getExtraHeaders(ctx.actualProvider) },
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
         // The built-in free model is offered only to signed-in Cherry AI accounts.
-        const { phase } = await application.get('CherryCloudService').getStatus()
+        const cloudService = application.getOptional('CherryCloudService')
+        if (!cloudService) throw new ModelUnavailableError(t('chat.cherryai.sign_in_required'))
+        const { phase } = await cloudService.getStatus()
         if (phase !== 'signed-in') throw new ModelUnavailableError(t('chat.cherryai.sign_in_required'))
         const signature = generateSignature({
           method: 'POST',
@@ -600,6 +613,22 @@ async function buildCherryAIConfig(ctx: BuilderContext): Promise<ProviderConfig<
         })
         return customFetch(input, { ...init, headers: { ...init?.headers, ...signature } })
       }
+    }
+  }
+}
+
+function buildDialogistConfig(ctx: BuilderContext): ProviderConfig<'openai-compatible'> {
+  return {
+    providerId: 'openai-compatible',
+    endpoint: ctx.endpoint,
+    providerSettings: {
+      ...ctx.baseConfig,
+      // Placeholder for @ai-sdk/openai-compatible; createDialogistFetch injects the real JWT per request.
+      apiKey: 'dialogist-oauth',
+      name: ctx.actualProvider.id,
+      includeUsage: resolveEndpointDialect(ctx.actualProvider, ctx.endpointType).streamOptions,
+      headers: { ...getProviderAppHeaders(ctx.actualProvider), ...getExtraHeaders(ctx.actualProvider) },
+      fetch: createDialogistFetch(customFetch)
     }
   }
 }

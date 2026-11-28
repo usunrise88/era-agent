@@ -2175,3 +2175,43 @@ describe('listModels — Poe declared chat endpoints', () => {
     await expect(listModels(provider, undefined, { throwOnError: true })).rejects.toThrow('listing failed')
   })
 })
+
+describe('listOpenAICompatibleModels context window limits', () => {
+  it('reads max_model_len and context_length from /v1/models and prefers max_model_len', async () => {
+    const actual = await vi.importActual<typeof AiSdkProviderUtils>('@ai-sdk/provider-utils')
+    aiSdkGetFromApiMock.mockImplementationOnce(actual.getFromApi)
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        object: 'list',
+        data: [
+          { id: 'qwen-both', max_model_len: 131_072, context_length: 65_536 },
+          { id: 'qwen-ctx-only', max_model_len: null, context_length: 65_536 },
+          { id: 'qwen-no-limit' },
+          { id: 'qwen-invalid-limit', max_model_len: 0, context_length: -10 }
+        ]
+      })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const provider = makeProvider({
+        id: 'custom-vllm',
+        presetProviderId: undefined,
+        defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+        endpointConfigs: {
+          [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: {
+            baseUrl: 'http://localhost:8000',
+            adapterFamily: 'openai-compatible'
+          }
+        }
+      })
+      const { models } = await listModels(provider, undefined, { throwOnError: true })
+      expect(models).toHaveLength(4)
+      expect(models[0]).toMatchObject({ apiModelId: 'qwen-both', contextWindow: 131_072 })
+      expect(models[1]).toMatchObject({ apiModelId: 'qwen-ctx-only', contextWindow: 65_536 })
+      expect(models[2].contextWindow).toBeUndefined()
+      expect(models[3].contextWindow).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

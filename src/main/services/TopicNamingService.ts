@@ -9,9 +9,11 @@ import { WindowType } from '@main/core/window/types'
 import { messageService } from '@main/data/services/MessageService'
 import { getAppLanguage } from '@main/i18n'
 import { CHERRYAI_DEFAULT_UNIQUE_MODEL_ID } from '@shared/data/presets/cherryai'
+import { DIALOGIST_DEFAULT_UNIQUE_MODEL_ID } from '@shared/data/presets/dialogist'
 import type { Message, MessageData, UIMessage } from '@shared/data/types/message'
 import { parseUniqueModelId, type UniqueModelId, UniqueModelIdSchema } from '@shared/data/types/model'
 import type { Topic } from '@shared/data/types/topic'
+import { getActiveBrand } from '@shared/utils/brand'
 import {
   buildFirstUserMessageTitle,
   normalizeConversationTitle,
@@ -424,7 +426,9 @@ export class TopicNamingService {
       })
     }
 
-    return CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
+    return getActiveBrand().features.dialogistAuth
+      ? DIALOGIST_DEFAULT_UNIQUE_MODEL_ID
+      : CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
   }
 
   /**

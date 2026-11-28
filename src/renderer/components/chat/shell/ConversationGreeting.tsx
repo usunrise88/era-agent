@@ -1,5 +1,5 @@
-import { EmojiIcon } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { BrandEmptyChatBackdrop } from '@renderer/components/brand/BrandEmptyChatBackdrop'
 import { BrandWordmark } from '@renderer/components/brand/BrandLogo'
 import { useChatBottomOverlayInset } from '@renderer/components/chat/layout/ChatViewportInsetContext'
@@ -7,6 +7,7 @@ import { useTheme } from '@renderer/hooks/useTheme'
 import { isEmoji } from '@renderer/utils/naming'
 import { cn } from '@renderer/utils/style'
 import { ThemeMode } from '@shared/data/preference/preferenceTypes'
+import { DEFAULT_NEUTRAL_ASSISTANT_ICON } from '@shared/utils/avatarIcon'
 import { getActiveBrand } from '@shared/utils/brand'
 
 export interface ConversationGreetingProps {
@@ -50,8 +51,8 @@ export function ConversationGreeting({ avatar, fallbackEmoji, title }: Conversat
           'relative z-10 flex max-w-lg flex-col items-center gap-2.5',
           hasVideoBackdrop &&
             (isDark
-              ? 'rounded-2xl border border-white/12 bg-[#0D1124]/72 px-7 py-4 shadow-2xl backdrop-blur-md'
-              : 'rounded-2xl border border-[#E6E9F0] bg-white/86 px-7 py-4 shadow-md backdrop-blur-md')
+              ? 'rounded-2xl border border-white/10 bg-[#0A0B0F]/76 px-7 py-4 shadow-2xl backdrop-blur-xl'
+              : 'rounded-2xl border border-[#E6E9F0]/90 bg-white/78 px-7 py-4 shadow-md backdrop-blur-xl')
         )}>
         {brand.id === 'era' ? (
           <>
@@ -62,25 +63,25 @@ export function ConversationGreeting({ avatar, fallbackEmoji, title }: Conversat
                   alt=""
                   size={26}
                   className="rounded-full object-cover"
-                  fallback={<EmojiIcon emoji={fallbackEmoji || '🤖'} size={22} />}
+                  fallback={<NeutralEmojiIcon emoji={fallbackEmoji || DEFAULT_NEUTRAL_ASSISTANT_ICON} size={22} />}
                 />
               )}
               <BrandWordmark markHeight={24} className="order-first" />
             </div>
-            <h2 className={cn('m-0 text-sm font-medium', isDark ? 'text-[#E2E6F5]' : 'text-[#0E212C]')}>{title}</h2>
+            <h2 className={cn('m-0 text-sm font-medium', isDark ? 'text-[#F2F4F8]' : 'text-[#0E212C]')}>{title}</h2>
           </>
         ) : (
           <>
             {avatar &&
               (isEmoji(avatar) ? (
-                <EmojiIcon emoji={avatar} size={48} />
+                <NeutralEmojiIcon emoji={avatar} size={48} />
               ) : (
                 <AssistantAvatarImage
                   src={avatar}
                   alt=""
                   size={48}
                   className="rounded-full object-cover"
-                  fallback={<EmojiIcon emoji={fallbackEmoji || '🤖'} size={48} />}
+                  fallback={<NeutralEmojiIcon emoji={fallbackEmoji || DEFAULT_NEUTRAL_ASSISTANT_ICON} size={48} />}
                 />
               ))}
             <h2 className="m-0 text-lg font-medium text-foreground">{title}</h2>

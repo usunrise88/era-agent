@@ -81,6 +81,65 @@ export interface CreateRetryableWrapOptions {
 }
 
 const RETRY_BASE_DELAY_MS = 1_000
+const MAX_TOKENS_TOO_LARGE_RE = /max_(?:completion_)?tokens is too large.*?at most (\d+)/i
+const MAX_TOKENS_TOO_LARGE_FALLBACK_CAP = 16_384
+
+function extractMaxTokensTooLargeLimit(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined
+  const status = APICallError.isInstance(err)
+    ? err.statusCode
+    : ((err as { statusCode?: unknown; status?: unknown }).statusCode ?? (err as { status?: unknown }).status)
+  const isBadRequest =
+    status === 400 || (status === undefined && err instanceof Error && err.name === 'BadRequestError')
+  if (!isBadRequest) return undefined
+
+  const candidates: string[] = []
+  if (err instanceof Error && err.message) candidates.push(err.message)
+  if (APICallError.isInstance(err) && typeof err.responseBody === 'string') candidates.push(err.responseBody)
+
+  for (const text of candidates) {
+    const match = MAX_TOKENS_TOO_LARGE_RE.exec(text)
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10)
+      if (Number.isFinite(parsed) && parsed > 0) return parsed
+    }
+  }
+  return undefined
+}
+
+function wrapMaxTokensTooLargeRetry(model: LanguageModelV3): LanguageModelV3 {
+  const retryCall = async <T>(
+    params: LanguageModelV3CallOptions,
+    invoke: (callOptions: LanguageModelV3CallOptions) => PromiseLike<T>
+  ): Promise<T> => {
+    try {
+      return await invoke(params)
+    } catch (err) {
+      const parsedLimit = extractMaxTokensTooLargeLimit(err)
+      if (parsedLimit === undefined) throw err
+      const fallbackMaxOutputTokens = Math.min(parsedLimit, MAX_TOKENS_TOO_LARGE_FALLBACK_CAP)
+      if (params.maxOutputTokens !== undefined && params.maxOutputTokens <= fallbackMaxOutputTokens) {
+        throw err
+      }
+      logger.warn('retrying model call with clamped maxOutputTokens after 400 limit error', {
+        modelId: model.modelId,
+        parsedLimit,
+        previousMaxOutputTokens: params.maxOutputTokens,
+        fallbackMaxOutputTokens
+      })
+      return await invoke({ ...params, maxOutputTokens: fallbackMaxOutputTokens })
+    }
+  }
+
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: 'v3',
+      wrapGenerate: ({ params, model: inner }) => retryCall(params, (callOptions) => inner.doGenerate(callOptions)),
+      wrapStream: ({ params, model: inner }) => retryCall(params, (callOptions) => inner.doStream(callOptions))
+    }
+  })
+}
 
 function lazyFallbackRetryable(
   resolveFallback: FallbackResolver,
@@ -99,7 +158,8 @@ function lazyFallbackRetryable(
       return undefined
     }
     onFallbackActivated?.(fallback)
-    const model = wrapFallbackModel?.(fallback.model) ?? fallback.model
+    const clampedFallback = wrapMaxTokensTooLargeRetry(fallback.model)
+    const model = wrapFallbackModel?.(clampedFallback) ?? clampedFallback
     return fallback.options ? { model, options: fallback.options } : { model }
   }
 }
@@ -211,9 +271,10 @@ export function createRetryableWrap(options: CreateRetryableWrapOptions): WrapLa
   ]
 
   return (base) => {
+    const guardedBase = wrapMaxTokensTooLargeRetry(base)
     const primary = options.onPrimaryActivated
       ? wrapLanguageModel({
-          model: base,
+          model: guardedBase,
           middleware: {
             specificationVersion: 'v3',
             transformParams: async ({ params }) => {
@@ -222,7 +283,7 @@ export function createRetryableWrap(options: CreateRetryableWrapOptions): WrapLa
             }
           }
         })
-      : base
+      : guardedBase
     let retryActive = false
     const settleRetryStatus = () => {
       if (!retryActive) return

@@ -56,6 +56,7 @@ import type { StoredEndpointConfigOverride } from '@data/db/schemas/userProvider
 import { loggerService } from '@logger'
 import { ErrorCode, isDataApiError } from '@shared/data/api/errors'
 import type { ProviderPreset, ProviderPresetField } from '@shared/data/api/schemas/providers'
+import { isDialogistProviderId } from '@shared/data/presets/dialogist'
 import type {
   Currency,
   ImageGenerationSupport,
@@ -65,9 +66,14 @@ import type {
   RuntimeReasoning,
   ServiceTierSelection
 } from '@shared/data/types/model'
-import { createUniqueModelId, CURRENCY, ReasoningSummarySchema } from '@shared/data/types/model'
+import {
+  createUniqueModelId,
+  CURRENCY,
+  ENDPOINT_TYPE as MODEL_ENDPOINT_TYPE,
+  ReasoningSummarySchema
+} from '@shared/data/types/model'
 import type { EndpointConfig, Provider, ProviderWebsites } from '@shared/data/types/provider'
-import { projectModelParameterSupport } from '@shared/utils/model'
+import { isQwenModel, projectModelParameterSupport } from '@shared/utils/model'
 
 import { getDataService, registerDataService } from './dataServiceRegistry'
 import { resolveRegistryPaths } from './utils/registryDataPaths'
@@ -76,6 +82,64 @@ import { describeRegistryLoadFailure } from './utils/registryLoadFailure'
 const logger = loggerService.withContext('DataApi:ProviderRegistryService')
 const REGISTRY_IDLE_TTL_MS = 30_000
 const FALLBACK_LOG_INTERVAL_MS = 10 * 60_000
+const DEFAULT_SELF_HOSTED_QWEN_CONTEXT_WINDOW = 131_072
+const SELF_HOSTED_OPENAI_COMPAT_PROVIDER_IDS = new Set([
+  'ollama',
+  'lmstudio',
+  'omlx',
+  'rapid-mlx',
+  'gpustack',
+  'litellm',
+  'ovms'
+])
+
+export function isOpenAICompatibleOrSelfHostedContext(
+  context: Pick<ReasoningProviderContext, 'id' | 'presetProviderId'>
+): boolean {
+  if (context.presetProviderId === null) return true
+  return SELF_HOSTED_OPENAI_COMPAT_PROVIDER_IDS.has(context.presetProviderId ?? context.id)
+}
+
+/**
+ * Enforce Era Agent's effective context-window and catalog output-limit invariants:
+ * - OpenAI-compatible / self-hosted Qwen models without an explicit server or user
+ *   contextWindow default to 128K (131,072) instead of inflated 256K/1M catalog values.
+ * - Catalog `maxOutputTokens` never exceeds `effectiveContextWindow`.
+ */
+export function applyEffectiveContextAndOutputLimits(
+  model: Model,
+  providerContext: Pick<ReasoningProviderContext, 'id' | 'presetProviderId'>,
+  options?: { hasExplicitContextWindow?: boolean; hasExplicitMaxOutputTokens?: boolean }
+): Model {
+  let contextWindow = model.contextWindow
+  const isQwen = model.family === 'qwen' || isQwenModel(model)
+
+  if (!options?.hasExplicitContextWindow && isQwen && isOpenAICompatibleOrSelfHostedContext(providerContext)) {
+    if (contextWindow === undefined || contextWindow > DEFAULT_SELF_HOSTED_QWEN_CONTEXT_WINDOW) {
+      contextWindow = DEFAULT_SELF_HOSTED_QWEN_CONTEXT_WINDOW
+    }
+  }
+
+  let maxOutputTokens = model.maxOutputTokens
+  if (
+    !options?.hasExplicitMaxOutputTokens &&
+    contextWindow !== undefined &&
+    maxOutputTokens !== undefined &&
+    maxOutputTokens > contextWindow
+  ) {
+    maxOutputTokens = contextWindow
+  }
+
+  if (contextWindow === model.contextWindow && maxOutputTokens === model.maxOutputTokens) {
+    return model
+  }
+
+  return {
+    ...model,
+    ...(contextWindow !== undefined ? { contextWindow } : {}),
+    ...(maxOutputTokens !== undefined ? { maxOutputTokens } : {})
+  }
+}
 
 interface RegistryFallback {
   file: RegistryFileName
@@ -517,6 +581,11 @@ export function mergePresetModel(
     ? Array.from(new Set([...capabilities, MODEL_CAPABILITY.REASONING]))
     : capabilities
 
+  const effectiveMaxOutputTokens =
+    contextWindow !== undefined && maxOutputTokens !== undefined
+      ? Math.min(maxOutputTokens, contextWindow)
+      : maxOutputTokens
+
   return {
     id: createUniqueModelId(providerId, presetModel.id),
     providerId,
@@ -529,7 +598,7 @@ export function mergePresetModel(
     inputModalities,
     outputModalities,
     contextWindow,
-    maxOutputTokens,
+    maxOutputTokens: effectiveMaxOutputTokens,
     maxInputTokens,
     endpointTypes,
     supportsStreaming: true,
@@ -898,6 +967,14 @@ class ProviderRegistryService {
   }
 
   getProviderDisplayMetadata(providerId: string, presetProviderId?: string | null): ProviderDisplayMetadata {
+    if (isDialogistProviderId(providerId)) {
+      return {
+        authMethods: ['oauth'],
+        authOptional: true,
+        defaultChatEndpoint: MODEL_ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
+      }
+    }
+
     try {
       const provider = this.resolveProviderPreset(providerId, presetProviderId)
 
@@ -1299,16 +1376,26 @@ class ProviderRegistryService {
         // ids. `presetModelId` keeps the canonical link for metadata; `deriveResolvedModelName` keeps the
         // display name distinguishable between siblings that share one canonical entry.
         const canonicalApiId = model.apiModelId ?? registryOverride?.apiModelId ?? null
-        results.push({
-          ...model,
-          id: createUniqueModelId(providerId, modelId),
-          apiModelId: modelId,
-          name: deriveResolvedModelName(modelId, model.name, canonicalApiId),
-          presetModelId: presetModel.id
-        })
+        results.push(
+          applyEffectiveContextAndOutputLimits(
+            {
+              ...model,
+              id: createUniqueModelId(providerId, modelId),
+              apiModelId: modelId,
+              name: deriveResolvedModelName(modelId, model.name, canonicalApiId),
+              presetModelId: presetModel.id
+            },
+            providerContext
+          )
+        )
       } else {
         const custom = createCustomModel(providerId, modelId, reasoningProfile.wire, serviceTierControl)
-        results.push({ ...custom, name: deriveResolvedModelName(modelId, null, null) })
+        results.push(
+          applyEffectiveContextAndOutputLimits(
+            { ...custom, name: deriveResolvedModelName(modelId, null, null) },
+            providerContext
+          )
+        )
       }
     }
 

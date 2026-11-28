@@ -234,6 +234,9 @@ export function buildPathRegistry() {
     // Cherry Cloud account credentials (device identity is retained when the session is cleared)
     'feature.cherry_account.credentials_file': path.join(appUserData, 'Credentials', 'cherry-account.json'),
 
+    // Enterprise Dialogist ID credentials directory
+    'enterprise.credentials': path.join(appUserData, 'Credentials', 'enterprise'),
+
     // Trace
     'feature.trace': path.join(appUserDataRuntime, 'trace'),
 

@@ -2,9 +2,10 @@ import { Bot, Check, Filter, Plus } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EmojiIcon, MenuItem, MenuList, Popover, PopoverContent, PopoverTrigger } from '@cherrystudio/ui'
+import { MenuItem, MenuList, Popover, PopoverContent, PopoverTrigger } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import {
   getResourceCreateDefaultAvatar,
   ResourceCreateWizard,
@@ -16,6 +17,7 @@ import { type AssistantCatalogPreset, useAssistantCatalogPresets } from '@render
 import type { Assistant } from '@renderer/types/assistant'
 import { cn } from '@renderer/utils/style'
 import { buildCreateAssistantDto } from '@shared/ai/assistantCreateDto'
+import { DEFAULT_NEUTRAL_ASSISTANT_ICON } from '@shared/utils/avatarIcon'
 import { isNonChatModel } from '@shared/utils/model'
 
 const logger = loggerService.withContext('AssistantConversationPickerDialog')
@@ -73,7 +75,7 @@ export function AssistantConversationPickerDialog({
             className="size-6 rounded-full object-cover"
             fallback={
               assistant.emoji ? (
-                <EmojiIcon emoji={assistant.emoji} size={24} />
+                <NeutralEmojiIcon emoji={assistant.emoji} size={24} />
               ) : (
                 <span className="flex size-6 items-center justify-center rounded-full bg-sidebar-accent">
                   <Bot size={14} />
@@ -93,7 +95,7 @@ export function AssistantConversationPickerDialog({
       presets.map((preset) => ({
         id: `catalog:${preset.id}`,
         name: preset.name,
-        icon: <EmojiIcon emoji={preset.emoji || '🤖'} size={24} />,
+        icon: <NeutralEmojiIcon emoji={preset.emoji || DEFAULT_NEUTRAL_ASSISTANT_ICON} size={24} />,
         searchText: [preset.description, preset.prompt].filter(Boolean).join(' '),
         selection: { type: 'catalog' as const, preset }
       })),
@@ -222,7 +224,7 @@ export function AssistantConversationPickerDialog({
                 row: (query) =>
                   query
                     ? {
-                        icon: <EmojiIcon emoji={getResourceCreateDefaultAvatar('assistant')} size={24} />,
+                        icon: <NeutralEmojiIcon emoji={getResourceCreateDefaultAvatar('assistant')} size={24} />,
                         title: query,
                         tag: t('selector.assistant.create_tag')
                       }

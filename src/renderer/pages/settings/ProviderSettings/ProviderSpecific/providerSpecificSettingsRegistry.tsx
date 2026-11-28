@@ -2,6 +2,7 @@ import { lazy, type ReactNode } from 'react'
 
 import { isClaudeCodeProviderId } from '@shared/data/presets/claudeCode'
 import { isCodexProviderId } from '@shared/data/presets/codex'
+import { isDialogistProviderId } from '@shared/data/presets/dialogist'
 import { isGrokCliProviderId } from '@shared/data/presets/grokCli'
 import type { Provider } from '@shared/data/types/provider'
 import {
@@ -17,6 +18,7 @@ import type { useProviderMeta } from '../hooks/providerSetting/useProviderMeta'
 const AwsBedrockSettings = lazy(() => import('./AwsBedrockSettings'))
 const CherryInOauth = lazy(() => import('./CherryInOauth'))
 const ClaudeCodeSettings = lazy(() => import('./ClaudeCodeSettings'))
+const DialogistProviderSettings = lazy(() => import('@renderer/enterprise/dialogist/DialogistProviderSettings'))
 const DmxapiSettings = lazy(() => import('./DmxapiSettings'))
 const GithubCopilotSettings = lazy(() => import('./GithubCopilotSettings'))
 const GpuStackSettings = lazy(() => import('./GpuStackSettings'))
@@ -81,6 +83,11 @@ export const PROVIDER_SPECIFIC_SETTINGS_REGISTRY: Record<ProviderSpecificPlaceme
       key: 'grok-cli-oauth',
       when: ({ provider }) => isGrokCliProviderId(provider.id),
       render: (providerId) => <LoginOauthPanel providerId={providerId} i18nNs="grok_cli" />
+    },
+    {
+      key: 'dialogist-auth',
+      when: ({ provider }) => isDialogistProviderId(provider.id),
+      render: () => <DialogistProviderSettings />
     }
   ],
   afterAuth: [

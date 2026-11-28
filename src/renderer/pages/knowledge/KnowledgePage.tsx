@@ -1,4 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { KnowledgePageProvider, useKnowledgePage } from './KnowledgePageProvider'
 import KnowledgePageDetailSection from './sections/KnowledgePageDetailSection'
@@ -6,6 +9,8 @@ import KnowledgePageDialogSection from './sections/KnowledgePageDialogSection'
 import KnowledgePageEmptyStateSection from './sections/KnowledgePageEmptyStateSection'
 import KnowledgePageNavigatorSection from './sections/KnowledgePageNavigatorSection'
 import KnowledgePageShell from './sections/KnowledgePageShell'
+
+const AtlasKnowledgePage = lazy(() => import('@renderer/enterprise/atlas/AtlasKnowledgePage'))
 
 const KnowledgePageContent = () => {
   const { t } = useTranslation()
@@ -42,6 +47,14 @@ interface KnowledgePageProps {
 }
 
 const KnowledgePage = ({ baseId, onBaseIdChange }: KnowledgePageProps) => {
+  if (getActiveBrand().features.atlasKnowledge) {
+    return (
+      <Suspense fallback={null}>
+        <AtlasKnowledgePage baseId={baseId} onBaseIdChange={onBaseIdChange} />
+      </Suspense>
+    )
+  }
+
   return (
     <KnowledgePageProvider baseId={baseId} onBaseIdChange={onBaseIdChange}>
       <KnowledgePageContent />

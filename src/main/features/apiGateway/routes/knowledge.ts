@@ -4,6 +4,7 @@ import { application } from '@application'
 import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { loggerService } from '@logger'
 import { DataApiError, DataApiErrorFactory, ERROR_STATUS_MAP, ErrorCode } from '@shared/data/api/errors'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { DOC_DESCRIPTIONS, DOC_TAGS } from '../openapiDocs'
 import {
@@ -85,7 +86,7 @@ export const knowledgeRoutes = new Elysia({ prefix: '/knowledge-bases' })
             results: [],
             total: 0,
             searched_bases: [],
-            warnings: ['No knowledge bases configured. Please add knowledge bases in Cherry Studio.']
+            warnings: [`No knowledge bases configured. Please add knowledge bases in ${getActiveBrand().name}.`]
           }
         }
       }

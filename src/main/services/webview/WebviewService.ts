@@ -8,6 +8,7 @@ import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/c
 import { getAppLanguage, t } from '@main/i18n'
 import type { WindowId } from '@shared/ipc/types'
 import type { WebviewAnnotation, WebviewAnnotationTarget } from '@shared/types/webviewAnnotation'
+import { getActiveBrand } from '@shared/utils/brand'
 import { getWebviewPartition, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
 
 import { isSafeExternalUrl } from '../../utils/externalUrlSafety'
@@ -168,7 +169,11 @@ export class WebviewService extends BaseService {
   private initSessionUserAgent() {
     const wvSession = session.fromPartition(WEBVIEW_PARTITION)
     const originUA = wvSession.getUserAgent()
-    const newUA = originUA.replace(/CherryStudio\/\S+\s/, '').replace(/Electron\/\S+\s/, '')
+    const userAgentToken = getActiveBrand().userAgentToken
+    const newUA = originUA
+      .replace(new RegExp(`${userAgentToken}\\/\\S+\\s`), '')
+      .replace(/CherryStudio\/\S+\s/, '')
+      .replace(/Electron\/\S+\s/, '')
 
     wvSession.setUserAgent(newUA)
     wvSession.webRequest.onBeforeSendHeaders((details, cb) => {

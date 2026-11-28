@@ -17,6 +17,7 @@ import { CHERRY_CLOUD_PROVIDER_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/pre
 import { createUniqueModelId, MODEL_CAPABILITY, type Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import type { CherryCloudPlanModel } from '@shared/ipc/schemas/cherryCloud'
+import { getActiveBrand } from '@shared/utils/brand'
 
 export type CherryCloudOfferFilter = (offer: CherryCloudPlanModel) => boolean
 
@@ -39,17 +40,21 @@ export function useCherryCloudModelSelectorPolicy({
   filter,
   prioritizedProviderIds
 }: Pick<UseModelSelectorDataOptions, 'enabled' | 'includeAgentOnlyModels' | 'filter' | 'prioritizedProviderIds'>) {
-  const availability = useCherryCloudModelAvailability(enabled)
+  const cherryCloudEnabled = getActiveBrand().features.cherryCloud
+  const availability = useCherryCloudModelAvailability(enabled && cherryCloudEnabled)
   const [isCherryAIPinned, setCherryAIPinned] = usePersistCache('ui.model_selector.cherryai_pinned')
   const { providers } = useProviders({ enabled: true }, { enabled })
   const orderedProviderIds = useMemo(() => {
+    if (!cherryCloudEnabled) {
+      return [...(prioritizedProviderIds ?? []), ...providers.map(({ id }) => id)]
+    }
     if (isCherryAIPinned) return [...CHERRY_CLOUD_SELECTOR_PROVIDER_IDS, ...(prioritizedProviderIds ?? [])]
 
     const otherProviderIds = [...(prioritizedProviderIds ?? []), ...providers.map(({ id }) => id)].filter(
       (id) => !CHERRY_CLOUD_SELECTOR_PROVIDER_IDS.some((cloudId) => cloudId === id)
     )
     return [...otherProviderIds, ...CHERRY_CLOUD_SELECTOR_PROVIDER_IDS]
-  }, [isCherryAIPinned, prioritizedProviderIds, providers])
+  }, [cherryCloudEnabled, isCherryAIPinned, prioritizedProviderIds, providers])
   const { isModelHidden, isModelFree, getModelDescription, isModelUnavailable } = availability
   const modelFilter = useCallback<ModelSelectorFilter>(
     (model, provider) => !isModelHidden(model, includeAgentOnlyModels) && (filter?.(model, provider) ?? true),
@@ -111,8 +116,10 @@ export function useCherryCloudModelSelectorOffers(
   offerFilter: CherryCloudOfferFilter,
   showOffers: boolean
 ) {
-  const { session, plansQuery, activePaid, upcomingPaid, isPlansReady } = useCherryCloudPlans(enabled)
-  const { amdActivationRequiredModels, signInRequiredModels } = useCherryCloudModelAvailability(enabled)
+  const cherryCloudEnabled = getActiveBrand().features.cherryCloud
+  const effectiveEnabled = enabled && cherryCloudEnabled
+  const { session, plansQuery, activePaid, upcomingPaid, isPlansReady } = useCherryCloudPlans(effectiveEnabled)
+  const { amdActivationRequiredModels, signInRequiredModels } = useCherryCloudModelAvailability(effectiveEnabled)
   const [cachedPlanModels, setCachedPlanModels] = usePersistCache('ui.cherry_cloud.plan_models')
   const livePlanModels = useMemo(
     () =>
@@ -126,14 +133,14 @@ export function useCherryCloudModelSelectorOffers(
   useEffect(() => {
     if (livePlanModels && isPlansReady) setCachedPlanModels(livePlanModels)
   }, [isPlansReady, livePlanModels, setCachedPlanModels])
-  const signedOut = session.status?.phase === 'signed-out'
+  const signedOut = cherryCloudEnabled && session.status?.phase === 'signed-out'
   const { data: publicPlans } = useSWR(
-    enabled && showOffers && signedOut ? 'cherry-cloud/public-plans' : null,
+    effectiveEnabled && showOffers && signedOut ? 'cherry-cloud/public-plans' : null,
     () => ipcApi.request('cherry_cloud.public_plans.get'),
     { shouldRetryOnError: false }
   )
   const paidPlan = activePaid ?? upcomingPaid
-  const canOfferSubscription = showOffers && (signedOut || (isPlansReady && !paidPlan))
+  const canOfferSubscription = cherryCloudEnabled && showOffers && (signedOut || (isPlansReady && !paidPlan))
   const offers = useMemo(() => {
     const publicModels = (free: boolean) =>
       publicPlans?.plans.filter((plan) => plan.is_free === free).flatMap((plan) => plan.models)
@@ -142,16 +149,17 @@ export function useCherryCloudModelSelectorOffers(
         ? (publicModels(false) ?? cachedPlanModels)
         : (livePlanModels ?? [])
       : []
-    const candidates: { kind: CherryCloudOfferKind; offer: CherryCloudPlanModel }[] = showOffers
-      ? [
-          ...[...(signedOut ? (publicModels(true) ?? []) : []), ...signInRequiredModels].map((offer) => ({
-            kind: 'sign_in' as const,
-            offer
-          })),
-          ...subscriptionModels.map((offer) => ({ kind: 'subscription' as const, offer })),
-          ...amdActivationRequiredModels.map((offer) => ({ kind: 'amd' as const, offer }))
-        ]
-      : []
+    const candidates: { kind: CherryCloudOfferKind; offer: CherryCloudPlanModel }[] =
+      cherryCloudEnabled && showOffers
+        ? [
+            ...[...(signedOut ? (publicModels(true) ?? []) : []), ...signInRequiredModels].map((offer) => ({
+              kind: 'sign_in' as const,
+              offer
+            })),
+            ...subscriptionModels.map((offer) => ({ kind: 'subscription' as const, offer })),
+            ...amdActivationRequiredModels.map((offer) => ({ kind: 'amd' as const, offer }))
+          ]
+        : []
     // A model in a free plan is offered as free, never as a reason to subscribe.
     return uniqBy(candidates, ({ offer }) => offer.id)
       .filter(({ offer }) => {
@@ -169,6 +177,7 @@ export function useCherryCloudModelSelectorOffers(
         tags: MODEL_DISPLAY_CAPABILITY_TAGS.filter((tag) => offer.capabilities?.includes(tag))
       }))
   }, [
+    cherryCloudEnabled,
     showOffers,
     canOfferSubscription,
     signedOut,

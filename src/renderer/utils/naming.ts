@@ -4,6 +4,7 @@ import removeMarkdown from 'remove-markdown'
 import { getProviderLabelKey } from '@renderer/i18n/label'
 import i18n from '@renderer/i18n/resolver'
 import type { Provider } from '@shared/data/types/provider'
+import { isIconoirAvatarToken } from '@shared/utils/avatarIcon'
 import { sanitizeFilename } from '@shared/utils/file'
 import { isSystemProviderId } from '@shared/utils/systemProviderId'
 
@@ -174,6 +175,9 @@ export function isEmoji(str: string): boolean {
   }
   if (str.startsWith('http')) {
     return false
+  }
+  if (isIconoirAvatarToken(str)) {
+    return true
   }
   return EMOJI_REGEX.test(str)
 }

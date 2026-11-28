@@ -12,6 +12,7 @@ import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/c
 import { getAppLanguage } from '@main/i18n'
 import type { InputFor, WindowId } from '@shared/ipc/types'
 import { mcpAppGuestMessage, mcpAppHostMessage } from '@shared/types/mcpApp'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { loadMcpApp } from './mcpAppLaunch'
 import { installMcpAppNetworkPolicy } from './mcpAppNetwork'
@@ -241,7 +242,7 @@ export class McpAppViewService extends BaseService {
 
     const bridge = new AppBridge(
       null,
-      { name: 'Cherry Studio', version: '1' },
+      { name: getActiveBrand().mcpClientName, version: '1' },
       {},
       {
         hostContext: {

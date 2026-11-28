@@ -14,6 +14,7 @@ import { sanitizeUrl } from 'strict-url-sanitise'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { JsonFileStorage } from './storage'
 import type { OAuthProviderOptions } from './types'
@@ -29,13 +30,14 @@ export class McpOAuthClientProvider implements OAuthClientProvider {
 
   constructor(options: OAuthProviderOptions) {
     const configDir = application.getPath('feature.mcp.oauth')
+    const activeBrand = getActiveBrand()
     this.config = {
       serverUrlHash: options.serverUrlHash,
       callbackPort: options.callbackPort || 12346,
       callbackPath: options.callbackPath || '/oauth/callback',
       configDir: options.configDir || configDir,
-      clientName: options.clientName || 'Cherry Studio',
-      clientUri: options.clientUri || 'https://github.com/CherryHQ/cherry-studio'
+      clientName: options.clientName || activeBrand.name,
+      clientUri: options.clientUri || activeBrand.repoUrl
     }
     this.storage = new JsonFileStorage(this.config.serverUrlHash, this.config.configDir)
   }

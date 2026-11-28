@@ -22,8 +22,10 @@ import * as z from 'zod'
 import { loggerService } from '@logger'
 import { providerRegistryService } from '@main/data/services/ProviderRegistryService'
 import { providerService } from '@main/data/services/ProviderService'
+import { createDialogistFetch } from '@main/enterprise/dialogist/dialogistFetch'
 import { copilotService } from '@main/services/CopilotService'
 import { mergeHeaders } from '@main/utils/http'
+import { isDialogistProviderId } from '@shared/data/presets/dialogist'
 import type { EndpointType, ListedModels, Model } from '@shared/data/types/model'
 import {
   createUniqueModelId,
@@ -165,12 +167,14 @@ async function getFromApi<T>({
   url,
   headers,
   responseSchema,
-  abortSignal
+  abortSignal,
+  fetchFn = modelListFetch
 }: {
   url: string
   headers?: Record<string, string>
   responseSchema: z.ZodType<T>
   abortSignal?: AbortSignal
+  fetchFn?: FetchFunction
 }): Promise<T> {
   const { value } = await aiSdkGetFromApi({
     url,
@@ -181,7 +185,7 @@ async function getFromApi<T>({
       errorToMessage: (error: ApiError) => error.error?.message || error.message || 'Unknown error'
     }),
     abortSignal,
-    fetch: modelListFetch
+    fetch: fetchFn
   })
 
   return value
@@ -999,12 +1003,14 @@ async function listOpenAICompatibleModels(
   })
   warnSkippedOpenAIModelEntries(provider.id, response)
   return listing(
-    dedup(response.data, (m) => m.id).map((m) =>
-      toModel(m.id, provider, {
+    dedup(response.data, (m) => m.id).map((m) => {
+      const contextWindow = m.max_model_len ?? m.context_length
+      return toModel(m.id, provider, {
         name: m.name || m.id,
-        ownedBy: m.owned_by
+        ownedBy: m.owned_by,
+        ...(contextWindow ? { contextWindow } : {})
       })
-    )
+    })
   )
 }
 
@@ -1045,6 +1051,36 @@ const poeFetcher: ModelFetcher = {
           name: m.name || m.id,
           ownedBy: m.owned_by,
           endpointTypes: resolvePoeChatEndpointTypes(m.supported_endpoints, registryOverride?.endpointTypes)
+        })
+      })
+    )
+  }
+}
+
+const dialogistFetch = createDialogistFetch(modelListFetch)
+
+const dialogistFetcher: ModelFetcher = {
+  match: (p) => isDialogistProviderId(p.id),
+  fetch: async (provider, signal) => {
+    const baseUrl = formatApiHost(getBaseUrl(provider), false)
+    if (!baseUrl) {
+      return listing([])
+    }
+    const response = await getFromApi({
+      url: `${baseUrl}/models`,
+      headers: headersWithoutCredentials(provider),
+      responseSchema: OpenAIModelsResponseSchema,
+      abortSignal: signal,
+      fetchFn: dialogistFetch
+    })
+    warnSkippedOpenAIModelEntries(provider.id, response)
+    return listing(
+      dedup(response.data, (m) => m.id).map((m) => {
+        const contextWindow = m.max_model_len ?? m.context_length
+        return toModel(m.id, provider, {
+          name: m.name || m.id,
+          ownedBy: m.owned_by,
+          ...(contextWindow ? { contextWindow } : {})
         })
       })
     )
@@ -1241,6 +1277,7 @@ const fetchers: ModelFetcher[] = [
   huggingFaceFetcher,
   openAIFetcher,
   poeFetcher,
+  dialogistFetcher,
   openAICompatibleFetcher // always-match fallback, must be last
 ]
 

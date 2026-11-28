@@ -11,13 +11,12 @@ import {
   DEFAULT_MODEL_PREFERENCE_KEYS
 } from '@data/db/seeding/seeders/cherryaiDefaultModelSeeder'
 import { generateOrderKeyBetween } from '@data/services/utils/orderKey'
+import { CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
 import {
-  CHERRY_CLOUD_PROVIDER_ID,
-  CHERRYAI_API_BASE_URL,
-  CHERRYAI_DEFAULT_MODEL_ID,
-  CHERRYAI_DEFAULT_UNIQUE_MODEL_ID,
-  CHERRYAI_PROVIDER_ID
-} from '@shared/data/presets/cherryai'
+  DIALOGIST_DEFAULT_MODEL_ID,
+  DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
+  DIALOGIST_PROVIDER_ID
+} from '@shared/data/presets/dialogist'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 
 describe('CherryAiDefaultModelSeeder', () => {
@@ -36,40 +35,40 @@ describe('CherryAiDefaultModelSeeder', () => {
     return preference?.value
   }
 
-  it('seeds branded CherryAI providers, Qwen model, and missing default model preferences', async () => {
+  it('seeds Dialogist default provider, Qwen 3.8 27B model, and missing default model preferences for Era brand', async () => {
     new CherryAiDefaultModelSeeder().run(dbh.db)
 
     const [provider] = await dbh.db
       .select()
       .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, CHERRYAI_PROVIDER_ID))
+      .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
       .limit(1)
     const [model] = await dbh.db
       .select()
       .from(userModelTable)
-      .where(eq(userModelTable.id, CHERRYAI_DEFAULT_UNIQUE_MODEL_ID))
+      .where(eq(userModelTable.id, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID))
       .limit(1)
-    const [cloudProvider] = await dbh.db
+    const [cherryProvider] = await dbh.db
       .select()
       .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, CHERRY_CLOUD_PROVIDER_ID))
+      .where(eq(userProviderTable.providerId, CHERRYAI_PROVIDER_ID))
       .limit(1)
 
     expect(provider).toMatchObject({
-      providerId: CHERRYAI_PROVIDER_ID,
-      presetProviderId: CHERRYAI_PROVIDER_ID
+      providerId: DIALOGIST_PROVIDER_ID,
+      presetProviderId: DIALOGIST_PROVIDER_ID,
+      defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+      isEnabled: false
     })
-    expect(provider?.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]?.baseUrl).toBe(CHERRYAI_API_BASE_URL)
-    expect(cloudProvider).toMatchObject({
-      providerId: CHERRY_CLOUD_PROVIDER_ID,
-      presetProviderId: CHERRYAI_PROVIDER_ID,
-      defaultChatEndpoint: ENDPOINT_TYPE.ANTHROPIC_MESSAGES
-    })
+    expect(cherryProvider).toBeUndefined()
     expect(model).toMatchObject({
-      id: CHERRYAI_DEFAULT_UNIQUE_MODEL_ID,
-      providerId: CHERRYAI_PROVIDER_ID,
-      modelId: CHERRYAI_DEFAULT_MODEL_ID
+      id: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
+      providerId: DIALOGIST_PROVIDER_ID,
+      modelId: DIALOGIST_DEFAULT_MODEL_ID
     })
+    for (const key of DEFAULT_MODEL_PREFERENCE_KEYS) {
+      expect(await readPreferenceValue(key)).toBe(DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
+    }
   })
 
   it('does not overwrite existing non-empty default model preferences', async () => {
@@ -130,11 +129,11 @@ describe('CherryAiDefaultModelSeeder', () => {
     }
   })
 
-  it('preserves an existing CherryAI provider row', async () => {
+  it('preserves an existing Dialogist provider row', async () => {
     await dbh.db.insert(userProviderTable).values({
-      providerId: CHERRYAI_PROVIDER_ID,
-      presetProviderId: CHERRYAI_PROVIDER_ID,
-      name: 'Renamed CherryAI',
+      providerId: DIALOGIST_PROVIDER_ID,
+      presetProviderId: DIALOGIST_PROVIDER_ID,
+      name: 'Custom Dialogist',
       orderKey: generateOrderKeyBetween(null, null)
     })
 
@@ -143,15 +142,15 @@ describe('CherryAiDefaultModelSeeder', () => {
     const [provider] = await dbh.db
       .select()
       .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, CHERRYAI_PROVIDER_ID))
+      .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
       .limit(1)
     const [model] = await dbh.db
       .select()
       .from(userModelTable)
-      .where(eq(userModelTable.id, CHERRYAI_DEFAULT_UNIQUE_MODEL_ID))
+      .where(eq(userModelTable.id, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID))
       .limit(1)
 
-    expect(provider?.name).toBe('Renamed CherryAI')
-    expect(model?.id).toBe(CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
+    expect(provider?.name).toBe('Custom Dialogist')
+    expect(model?.id).toBe(DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
   })
 })

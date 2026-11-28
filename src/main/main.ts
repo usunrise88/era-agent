@@ -34,6 +34,7 @@ import { runUserDataRelocation } from '@main/services/userDataRelocation'
 import { getApplicationId } from '@main/utils/appEdition'
 
 import { registerIpc } from './ipc'
+import { splashWindowService } from './services/SplashWindowService'
 import { versionService } from './services/VersionService'
 
 // should be the first to resolveUserDataLocation()
@@ -86,6 +87,7 @@ const startApp = async () => {
   const bootstrapPromise = application.bootstrap()
 
   await app.whenReady()
+  splashWindowService.show()
   // Wait for lifecycle bootstrap (all core services are now ready)
   await bootstrapPromise
 
@@ -102,6 +104,7 @@ const startApp = async () => {
 // (ServiceInitError → dialog → exit/relaunch), so this catch only fires
 // for unexpected errors that escape the normal handling path.
 startApp().catch((error) => {
+  splashWindowService.close()
   logger.error('Fatal startup error:', error)
   application.forceExit(1)
 })

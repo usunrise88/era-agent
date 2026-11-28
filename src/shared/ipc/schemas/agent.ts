@@ -3,6 +3,7 @@ import * as z from 'zod'
 import { AGENT_MEMORY_MAX_WRITE_CHARS } from '@shared/ai/agentMemory'
 import { AgentTypeSchema } from '@shared/data/api/schemas/agents'
 import { UniqueModelIdSchema } from '@shared/data/types/model'
+import { AvatarEmojiSchema } from '@shared/utils/avatarIcon'
 
 import { defineRoute } from '../define'
 import { ImageBytesSchema } from './entityImage'
@@ -84,7 +85,7 @@ export const agentRequestSchemas = {
       agentId: z.string().min(1).max(200),
       avatar: z.discriminatedUnion('kind', [
         z.strictObject({ kind: z.literal('image'), data: ImageBytesSchema }),
-        z.strictObject({ kind: z.literal('emoji'), emoji: z.emoji() }),
+        z.strictObject({ kind: z.literal('emoji'), emoji: AvatarEmojiSchema }),
         z.strictObject({ kind: z.literal('default') })
       ])
     }),

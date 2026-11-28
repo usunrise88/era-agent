@@ -28,7 +28,12 @@ import { getSidebarIconLabelKey } from '@renderer/i18n/label'
 import { toast } from '@renderer/services/toast'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
 import type { SidebarAppId } from '@renderer/utils/sidebar'
-import { createSidebarShortcutTarget, getSidebarMenuPath, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
+import {
+  createSidebarShortcutTarget,
+  getSidebarMenuPath,
+  isSidebarAppEnabled,
+  SIDEBAR_SHORTCUT_PROVIDER_IDS
+} from '@renderer/utils/sidebar'
 import type { MiniApp as MiniAppType } from '@shared/data/types/miniApp'
 
 const LAUNCHPAD_GRID_CLASS = 'grid grid-cols-6 justify-items-center gap-2 px-2'
@@ -190,6 +195,7 @@ export default function LaunchpadPage() {
   const appMenuItems = useMemo(
     () =>
       orderedAppIds.flatMap((favorite) => {
+        if (!isSidebarAppEnabled(favorite)) return []
         if (!getSidebarMenuPath(favorite, defaultPaintingProvider)) return []
 
         return [

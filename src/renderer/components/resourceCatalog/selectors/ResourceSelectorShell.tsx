@@ -16,6 +16,7 @@ import { ScrollArea } from '@cherrystudio/ui'
 import { Checkbox, EmptyState } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import {
   MODEL_SELECTOR_ROW_CHECKBOX_CLASS,
   ModelSelectorRow,
@@ -223,7 +224,9 @@ function ResourceSelectorOptionRowComponent<T extends ResourceSelectorShellItem>
   renderPinAction
 }: ResourceSelectorOptionRowProps<T>) {
   const leading = item.emoji ? (
-    <span className="flex size-5 shrink-0 items-center justify-center text-base leading-none">{item.emoji}</span>
+    <span className="flex size-5 shrink-0 items-center justify-center text-base leading-none">
+      <NeutralAvatarGlyph value={item.emoji} size={16} />
+    </span>
   ) : fallbackIcon ? (
     <span className="flex size-5 shrink-0 items-center justify-center">{fallbackIcon}</span>
   ) : null

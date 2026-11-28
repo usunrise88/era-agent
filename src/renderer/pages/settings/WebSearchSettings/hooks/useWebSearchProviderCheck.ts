@@ -7,10 +7,11 @@ import { toast } from '@renderer/services/toast'
 import type { WebSearchCapability, WebSearchProvider } from '@shared/data/preference/preferenceTypes'
 import { IpcError } from '@shared/ipc/errors/IpcError'
 import { webSearchErrorCodes } from '@shared/ipc/errors/webSearch'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('useWebSearchProviderCheck')
 
-const WEB_SEARCH_CHECK_KEYWORD = 'Cherry Studio'
+const WEB_SEARCH_CHECK_KEYWORD = getActiveBrand().name
 const WEB_SEARCH_CHECK_URL = 'https://example.com'
 const QUERIT_FETCH_CHECK_URL = 'https://www.querit.ai/en/docs/overview/about'
 

@@ -402,6 +402,8 @@ export const ModelSchema = z.object({
   contextWindow: z.number().optional(),
   /** Maximum output tokens */
   maxOutputTokens: z.number().optional(),
+  /** Runtime provenance; never inferred by comparing maxOutputTokens with the catalog. */
+  hasCustomMaxOutputTokens: z.boolean().optional(),
   /** Maximum input tokens */
   maxInputTokens: z.number().optional(),
   /** Supported endpoint types */

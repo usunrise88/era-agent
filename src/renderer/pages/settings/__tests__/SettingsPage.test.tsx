@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryUiModule from '@cherrystudio/ui'
+import { TabsContext, type TabsContextValue } from '@renderer/hooks/tab'
 import zhCN from '@renderer/i18n/locales/zh-cn.json'
 import { ipcApi } from '@renderer/ipc'
 
@@ -235,5 +236,122 @@ describe('SettingsPage', () => {
     rerender(<SettingsPage />)
     expect(screen.queryByRole('navigation', { name: '内置工具' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '内置工具' })).not.toHaveAttribute('data-active')
+  })
+
+  describe('Escape key exit', () => {
+    it('exits settings on clean Escape press via onExit and via TabsContext closeTabs', () => {
+      const onExit = vi.fn()
+      const { unmount } = render(<SettingsPage onExit={onExit} />)
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(onExit).toHaveBeenCalledTimes(1)
+      unmount()
+
+      const closeTabs = vi.fn()
+      const tabsValue: TabsContextValue = {
+        tabs: [
+          { id: 'chat-1', type: 'route', url: '/app/chat', title: 'Chat', lastAccessTime: 10 },
+          { id: 'agent-1', type: 'route', url: '/app/agents', title: 'Agent', lastAccessTime: 50 },
+          { id: 'settings-1', type: 'route', url: '/settings/provider', title: 'Settings', lastAccessTime: 100 }
+        ],
+        activeTabId: 'settings-1',
+        activeTab: {
+          id: 'settings-1',
+          type: 'route',
+          url: '/settings/provider',
+          title: 'Settings',
+          lastAccessTime: 100
+        },
+        isLoading: false,
+        addTab: vi.fn(),
+        closeTab: vi.fn(),
+        closeTabs,
+        setActiveTab: vi.fn(),
+        updateTab: vi.fn(),
+        openTab: vi.fn(),
+        pinTab: vi.fn(),
+        unpinTab: vi.fn(),
+        reorderTabs: vi.fn(),
+        detachTab: vi.fn(),
+        attachTab: vi.fn()
+      }
+
+      render(
+        <TabsContext value={tabsValue}>
+          <SettingsPage />
+        </TabsContext>
+      )
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(closeTabs).toHaveBeenCalledWith(['settings-1'], 'agent-1')
+    })
+
+    it('does not exit when Escape is defaultPrevented or includes modifier keys', () => {
+      const onExit = vi.fn()
+      render(<SettingsPage onExit={onExit} />)
+
+      const preventedEvent = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+      preventedEvent.preventDefault()
+      window.dispatchEvent(preventedEvent)
+
+      fireEvent.keyDown(window, { key: 'Escape', altKey: true })
+      fireEvent.keyDown(window, { key: 'Escape', ctrlKey: true })
+      fireEvent.keyDown(window, { key: 'Escape', metaKey: true })
+      fireEvent.keyDown(window, { key: 'Escape', shiftKey: true })
+
+      expect(onExit).not.toHaveBeenCalled()
+    })
+
+    it('does not exit when a dialog, menu, popover, or shortcut recorder is open', () => {
+      const onExit = vi.fn()
+      const { rerender } = render(
+        <>
+          <SettingsPage onExit={onExit} />
+          <div role="dialog">Modal</div>
+        </>
+      )
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(onExit).not.toHaveBeenCalled()
+
+      rerender(<SettingsPage onExit={onExit} />)
+
+      const recorder = document.createElement('div')
+      recorder.setAttribute('data-shortcut-recording', 'true')
+      document.body.appendChild(recorder)
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(onExit).not.toHaveBeenCalled()
+      recorder.remove()
+
+      const popper = document.createElement('div')
+      popper.setAttribute('data-radix-popper-content-wrapper', '')
+      popper.innerHTML = '<div data-slot="popover-content" data-state="open">Popover</div>'
+      document.body.appendChild(popper)
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(onExit).not.toHaveBeenCalled()
+      popper.remove()
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(onExit).toHaveBeenCalledTimes(1)
+    })
+
+    it('collapses/blurs focused search input on first Escape and exits on second Escape', () => {
+      const onExit = vi.fn()
+      render(<SettingsPage onExit={onExit} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'settings.search.placeholder' }))
+      const searchInput = screen.getByTestId('settings-search-input')
+      fireEvent.change(searchInput, { target: { value: 'proxy' } })
+      searchInput.focus()
+
+      fireEvent.keyDown(searchInput, { key: 'Escape' })
+      expect(onExit).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('settings-search-input')).not.toBeInTheDocument()
+
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(onExit).toHaveBeenCalledTimes(1)
+    })
   })
 })

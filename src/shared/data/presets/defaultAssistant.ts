@@ -1,17 +1,20 @@
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
-import { getActiveBrand } from '@shared/utils/brand'
+import { DEFAULT_NEUTRAL_ASSISTANT_ICON } from '@shared/utils/avatarIcon'
+import { getActiveBrand, getBrandAssistantName } from '@shared/utils/brand'
 
 import { CHERRYAI_DEFAULT_UNIQUE_MODEL_ID } from './cherryai'
+import { DIALOGIST_DEFAULT_UNIQUE_MODEL_ID } from './dialogist'
 
 export const DEFAULT_ASSISTANT_NAME = 'Cherie' as const
-export const DEFAULT_ASSISTANT_EMOJI = '😀' as const
+export const DEFAULT_ASSISTANT_EMOJI = DEFAULT_NEUTRAL_ASSISTANT_ICON
 export const DEFAULT_ASSISTANT_PROMPT = '' as const
 
 export function getDefaultAssistantNameForLocale(locale?: string | null): string {
-  if (getActiveBrand().id === 'era') {
-    return locale?.toLowerCase().startsWith('ru') ? 'Era Ассистент' : 'Era Assistant'
-  }
-  return locale?.toLowerCase().startsWith('zh') ? 'Cherry 助手' : DEFAULT_ASSISTANT_NAME
+  return getBrandAssistantName(locale, getActiveBrand())
+}
+
+export function getDefaultAssistantSeedModelId(): string {
+  return getActiveBrand().features.dialogistAuth ? DIALOGIST_DEFAULT_UNIQUE_MODEL_ID : CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
 }
 
 export const DEFAULT_ASSISTANT_SEED = {
@@ -19,6 +22,6 @@ export const DEFAULT_ASSISTANT_SEED = {
   emoji: DEFAULT_ASSISTANT_EMOJI,
   prompt: DEFAULT_ASSISTANT_PROMPT,
   description: '',
-  modelId: CHERRYAI_DEFAULT_UNIQUE_MODEL_ID,
+  modelId: getDefaultAssistantSeedModelId(),
   settings: DEFAULT_ASSISTANT_SETTINGS
 } as const

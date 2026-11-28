@@ -31,6 +31,7 @@ import {
 } from '@shared/data/types/assistant'
 import { createUniqueModelId, ENDPOINT_TYPE, type EndpointType, type Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isFunctionCallingModel } from '@shared/utils/model'
 import {
   finalizeWebToolRoutes,
@@ -640,6 +641,9 @@ async function resolveRequestWebToolRoutes(
  * themselves steer gracefully when a lookup fails), so an error is treated as "present".
  */
 function resolveHasAnyKnowledgeBase(): boolean {
+  if (getActiveBrand().features.atlasKnowledge) {
+    return false
+  }
   try {
     return application.get('KnowledgeService').hasAnyBase()
   } catch (error) {

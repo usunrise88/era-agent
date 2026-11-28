@@ -23,6 +23,7 @@ import { initReactI18next } from 'react-i18next'
 import { loggerService } from '@logger'
 import { preferenceService } from '@renderer/data/PreferenceService'
 import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
+import { getActiveBrand, getBrandI18nVariables } from '@shared/utils/brand'
 import { defaultLanguage } from '@shared/utils/languages'
 
 const logger = loggerService.withContext('I18N')
@@ -115,13 +116,20 @@ const doInit = async (): Promise<void> => {
       // upgrading.
       initImmediate: false,
       interpolation: {
-        escapeValue: false
+        escapeValue: false,
+        defaultVariables: getBrandI18nVariables(lng, getActiveBrand())
       },
       saveMissing: true,
       missingKeyHandler: (_1, _2, key) => {
         logger.error(`Missing key: ${key}`)
       }
     })
+
+  i18n.on('languageChanged', (nextLng) => {
+    if (i18n.options.interpolation) {
+      i18n.options.interpolation.defaultVariables = getBrandI18nVariables(nextLng, getActiveBrand())
+    }
+  })
 }
 
 /**

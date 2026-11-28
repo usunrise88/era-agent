@@ -11,16 +11,30 @@ export const DEFAULT_BRAND_ID: BrandId = 'era'
 /** Legacy upstream default primary color used to detect untouched user preferences. */
 export const LEGACY_DEFAULT_PRIMARY_COLOR = '#00b96b'
 
+export interface BrandFeatures {
+  readonly imageGeneration: boolean
+  readonly cherryCloud: boolean
+  readonly dialogistAuth: boolean
+  readonly atlasKnowledge: boolean
+}
+
 export interface BrandProfile {
   readonly id: BrandId
+  readonly name: string
   readonly productName: string
   readonly shortName: string
+  readonly mcpClientName: string
+  readonly userAgentToken: string
+  readonly assistantName: string
+  readonly supportAgentName: string
+  readonly doctorAgentName: string
   readonly appId: string
   readonly protocolScheme: string
   readonly websiteUrl: string
   readonly docsUrl: string
   readonly enterpriseUrl: string
   readonly repositoryUrl: string
+  readonly repoUrl: string
   readonly releasesUrl: string
   readonly issuesUrl: string
   readonly primaryColor: string
@@ -36,19 +50,27 @@ export interface BrandProfile {
   }
   readonly hasVideoBackdrop: boolean
   readonly hasVideoSpinner: boolean
+  readonly features: BrandFeatures
 }
 
 export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
   era: {
     id: 'era',
+    name: 'Era Agent',
     productName: 'Era Agent',
     shortName: 'Era',
+    mcpClientName: 'era-agent',
+    userAgentToken: 'EraAgent',
+    assistantName: 'Era Assistant',
+    supportAgentName: 'Era Support',
+    doctorAgentName: 'Era Doctor',
     appId: 'ru.era-platform.agent',
     protocolScheme: 'era-agent',
     websiteUrl: 'https://era-platform.ru/',
     docsUrl: 'https://wiki.era-platform.ru/',
     enterpriseUrl: 'https://era-platform.ru/',
     repositoryUrl: 'https://github.com/usunrise88/era-agent',
+    repoUrl: 'https://github.com/usunrise88/era-agent',
     releasesUrl: 'https://github.com/usunrise88/era-agent/releases',
     issuesUrl: 'https://github.com/usunrise88/era-agent/issues',
     primaryColor: '#E6372D',
@@ -56,25 +78,38 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     themeColorPresets: ['#E6372D', '#C31919', '#23397B', '#231450', '#0E212C'],
     windowBackground: {
       light: '#F8F9FC',
-      dark: '#0D1124'
+      dark: '#07080B'
     },
     titleBarSymbolColor: {
       light: '#0E212C',
       dark: '#F3F4F8'
     },
     hasVideoBackdrop: true,
-    hasVideoSpinner: true
+    hasVideoSpinner: true,
+    features: {
+      imageGeneration: false,
+      cherryCloud: false,
+      dialogistAuth: true,
+      atlasKnowledge: true
+    }
   },
   cherry: {
     id: 'cherry',
+    name: 'Cherry Studio',
     productName: 'Cherry Studio',
     shortName: 'Cherry',
+    mcpClientName: 'Cherry Studio',
+    userAgentToken: 'CherryStudio',
+    assistantName: 'Cherry Assistant',
+    supportAgentName: 'Cherry Support',
+    doctorAgentName: 'Cherry Doctor',
     appId: 'com.kangfenmao.CherryStudio',
     protocolScheme: 'cherrystudio',
     websiteUrl: 'https://cherryai.com',
     docsUrl: 'https://cherryai.com/docs',
     enterpriseUrl: 'https://enterprise.cherry-ai.com',
     repositoryUrl: 'https://github.com/CherryHQ/cherry-studio',
+    repoUrl: 'https://github.com/CherryHQ/cherry-studio',
     releasesUrl: 'https://github.com/CherryHQ/cherry-studio/releases',
     issuesUrl: 'https://github.com/CherryHQ/cherry-studio/issues/new/choose',
     primaryColor: LEGACY_DEFAULT_PRIMARY_COLOR,
@@ -89,7 +124,13 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
       dark: '#E8E8E8'
     },
     hasVideoBackdrop: false,
-    hasVideoSpinner: false
+    hasVideoSpinner: false,
+    features: {
+      imageGeneration: true,
+      cherryCloud: true,
+      dialogistAuth: false,
+      atlasKnowledge: false
+    }
   }
 }
 
@@ -135,4 +176,39 @@ export function resolveBrandPrimaryColor(
     return brand.primaryColor
   }
   return trimmed
+}
+
+export function getBrandAssistantName(locale?: string | null, brand: BrandProfile = getActiveBrand()): string {
+  const normalized = locale?.toLowerCase()
+  if (brand.id === 'cherry') {
+    return normalized?.startsWith('zh') ? 'Cherry 助手' : brand.assistantName
+  }
+  return normalized?.startsWith('ru') ? `${brand.shortName} Ассистент` : brand.assistantName
+}
+
+export function getBrandI18nVariables(
+  locale?: string | null,
+  brand: BrandProfile = getActiveBrand()
+): Record<string, string> {
+  return {
+    brandName: brand.name,
+    brandShortName: brand.shortName,
+    brandMcpClientName: brand.mcpClientName,
+    brandUserAgentToken: brand.userAgentToken,
+    brandProtocolScheme: brand.protocolScheme,
+    brandAssistantName: getBrandAssistantName(locale, brand),
+    brandSupportAgentName: brand.supportAgentName,
+    brandDoctorAgentName: brand.doctorAgentName,
+    brandWebsiteUrl: brand.websiteUrl,
+    brandDocsUrl: brand.docsUrl,
+    brandRepoUrl: brand.repoUrl
+  }
+}
+
+export function applyBrandMacros(text: string, brand: BrandProfile = getActiveBrand(), locale?: string | null): string {
+  if (!text.includes('{{')) return text
+  const vars = getBrandI18nVariables(locale, brand)
+  return text.replace(/\{\{\s*(brand\w+)\s*\}\}/g, (match, key: string) =>
+    Object.hasOwn(vars, key) ? vars[key] : match
+  )
 }

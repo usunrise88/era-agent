@@ -6,6 +6,7 @@ import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, w
 import { t } from '@main/i18n'
 import { getAppEdition } from '@main/utils/appEdition'
 import type { CherryCloudStatus } from '@shared/ipc/schemas/cherryCloud'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import {
   type CloudNotification,
@@ -137,7 +138,9 @@ async function errorCode(response: Response): Promise<string | null> {
 @Injectable('CherryCloudNotificationService')
 @ServicePhase(Phase.WhenReady)
 @DependsOn(['CherryCloudService', 'NotificationService'])
-@Conditional(when(() => getAppEdition() === 'cn', 'China edition'))
+@Conditional(
+  when(() => getAppEdition() === 'cn' && getActiveBrand().features.cherryCloud, 'China edition with Cherry Cloud')
+)
 export class CherryCloudNotificationService extends BaseService {
   private connection: { accountId: string; scopeId: string; controller: AbortController } | null = null
   private readonly seenIds = new Set<string>()

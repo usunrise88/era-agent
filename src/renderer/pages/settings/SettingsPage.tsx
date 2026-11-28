@@ -1,11 +1,12 @@
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { Search, Wrench } from 'iconoir-react'
 import type { CSSProperties, FC, MouseEvent } from 'react'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MenuDivider, MenuItem, MenuList, PageHeader, ScrollArea } from '@cherrystudio/ui'
 import { BUILTIN_TOOLS_GROUP_KEY, settingsMenu } from '@renderer/components/settingsMenu'
+import { useOptionalTabsContext } from '@renderer/hooks/tab'
 import useMacTransparentWindow from '@renderer/hooks/useMacTransparentWindow'
 import SettingsFocusScroll from '@renderer/pages/settings/settingsSearch/SettingsFocusScroll'
 import SettingsFocusUrl from '@renderer/pages/settings/settingsSearch/SettingsFocusUrl'
@@ -21,15 +22,63 @@ import {
 } from '@renderer/pages/settings/settingsStyles'
 import { openExternalWebsite } from '@renderer/services/website'
 import { cn } from '@renderer/utils/style'
+import { isSettingsPath } from '@shared/data/types/settingsPath'
 
 const builtinTools = settingsMenu.filter((item) => item.groupKey === BUILTIN_TOOLS_GROUP_KEY)
 
-const SettingsPage: FC = () => {
+const BLOCKING_OVERLAY_SELECTOR = [
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '[role="menu"]',
+  '[role="listbox"]',
+  '[role="combobox"][aria-expanded="true"]',
+  '[data-slot="dialog-content"][data-state="open"]',
+  '[data-slot="alert-dialog-content"][data-state="open"]',
+  '[data-slot="drawer-content"][data-state="open"]',
+  '[data-slot="sheet-content"][data-state="open"]',
+  '[data-slot="popover-content"][data-state="open"]',
+  '[data-slot="dropdown-menu-content"][data-state="open"]',
+  '[data-slot="dropdown-menu-sub-content"][data-state="open"]',
+  '[data-slot="select-content"][data-state="open"]',
+  '[data-shortcut-recording="true"]',
+  '[data-shortcut-recorder="true"]',
+  '.ant-modal-wrap:not([style*="display: none"])',
+  '.ant-drawer-open'
+].join(', ')
+
+function isVisibleOverlayElement(element: Element): boolean {
+  return !element.closest('[hidden]') && element.getAttribute('aria-hidden') !== 'true'
+}
+
+function hasBlockingOverlayOpen(): boolean {
+  for (const element of document.querySelectorAll(BLOCKING_OVERLAY_SELECTOR)) {
+    if (isVisibleOverlayElement(element)) return true
+  }
+  for (const wrapper of document.querySelectorAll('[data-radix-popper-content-wrapper]')) {
+    if (!isVisibleOverlayElement(wrapper)) continue
+    const isTooltipOnly =
+      wrapper.children.length > 0 &&
+      Array.from(wrapper.children).every((child) => child.getAttribute('data-slot') === 'tooltip-content')
+    if (!isTooltipOnly) return true
+  }
+  return false
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true
+  if (target.isContentEditable) return true
+  return target.closest('[contenteditable="true"], [contenteditable=""]') !== null
+}
+
+const SettingsPage: FC<{ onExit?: () => void }> = ({ onExit }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const { pathname } = location
   const { t } = useTranslation()
+  const tabsContext = useOptionalTabsContext()
   const isMacTransparentWindow = useMacTransparentWindow()
+  const viewRef = useRef<HTMLDivElement>(null)
   // Anchor-lookup scope for SettingsFocusScroll (this tab's content column)
   const contentRef = useRef<HTMLDivElement>(null)
   // The full-width search field mounts only while a search session is active;
@@ -38,6 +87,46 @@ const SettingsPage: FC = () => {
   useEffect(() => {
     setSearchOpen(pathname === '/settings/search')
   }, [pathname])
+
+  const isSettingsTabActive = !tabsContext || (!!tabsContext.activeTab && isSettingsPath(tabsContext.activeTab.url))
+
+  const exitSettings = useCallback(() => {
+    if (onExit) {
+      onExit()
+      return
+    }
+    if (!tabsContext?.activeTab || !isSettingsPath(tabsContext.activeTab.url)) {
+      return
+    }
+    const previousWorkspaceTab = tabsContext.tabs.reduce<(typeof tabsContext.tabs)[number] | undefined>(
+      (latest, tab) => {
+        if (isSettingsPath(tab.url)) return latest
+        return !latest || (tab.lastAccessTime ?? 0) > (latest.lastAccessTime ?? 0) ? tab : latest
+      },
+      undefined
+    )
+    tabsContext.closeTabs([tabsContext.activeTab.id], previousWorkspaceTab?.id)
+  }, [onExit, tabsContext])
+
+  useEffect(() => {
+    if (!isSettingsTabActive) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (viewRef.current?.closest('[hidden]') || document.fullscreenElement) return
+      if (isEditableTarget(document.activeElement) || isEditableTarget(event.target)) return
+      if (hasBlockingOverlayOpen()) return
+
+      event.preventDefault()
+      exitSettings()
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [exitSettings, isSettingsTabActive])
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(`${path}/`)
   const activeBuiltinTool = builtinTools.some((item) => isActive(item.route))
@@ -55,6 +144,7 @@ const SettingsPage: FC = () => {
   return (
     <SettingsSearchDomIdsProvider>
       <div
+        ref={viewRef}
         style={isMacTransparentWindow ? ({ '--settings-group-background': 'transparent' } as CSSProperties) : undefined}
         data-ui="settings.view"
         onClickCapture={openExternalLink}

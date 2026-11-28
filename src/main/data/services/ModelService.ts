@@ -21,6 +21,7 @@ import type { DbType } from '@data/db/types'
 import { notifyModelsDeleted, selectSessionsUsingModelsTx } from '@data/services/modelDeletionEffects'
 import { pinService } from '@data/services/PinService'
 import {
+  applyEffectiveContextAndOutputLimits,
   createCustomModel,
   inferCustomModelReasoning,
   matchesModelPricingBaseline,
@@ -460,6 +461,7 @@ function customRowToRuntimeModel(row: UserModelRow): Model {
     contextWindow: row.contextWindow ?? undefined,
     maxInputTokens: row.maxInputTokens ?? undefined,
     maxOutputTokens: row.maxOutputTokens ?? undefined,
+    ...(row.maxOutputTokens != null ? { hasCustomMaxOutputTokens: true } : {}),
     endpointTypes: row.endpointTypes ?? undefined,
     supportsStreaming: row.supportsStreaming,
     // Strip legacy fields (notably `type`) and materialize the runtime-only
@@ -480,6 +482,7 @@ function applyStoredModelState(model: Model, row: UserModelRow): Model {
   return {
     ...model,
     hasCustomPricing: row.pricing != null,
+    ...(row.maxOutputTokens != null ? { hasCustomMaxOutputTokens: true } : {}),
     ...(model.reasoning && row.reasoning?.defaultEffort !== undefined
       ? { reasoning: { ...model.reasoning, defaultEffort: row.reasoning.defaultEffort } }
       : {}),
@@ -508,19 +511,26 @@ class ModelService {
   private getRegistryBaseline(providerContext: ReasoningProviderContext, modelId: string): Model | null {
     const { providerModel, presetModel, registryOverride, reasoningProfile, serviceTierControl } =
       providerRegistryService.resolveModel(providerContext, modelId)
-    if (providerModel) return providerModel
+    if (providerModel) return applyEffectiveContextAndOutputLimits(providerModel, providerContext)
     if (!presetModel) return null
-    return mergePresetModel(
-      presetModel,
-      registryOverride,
-      providerContext.id,
-      reasoningProfile.wire,
-      reasoningProfile.support,
-      serviceTierControl
+    return applyEffectiveContextAndOutputLimits(
+      mergePresetModel(
+        presetModel,
+        registryOverride,
+        providerContext.id,
+        reasoningProfile.wire,
+        reasoningProfile.support,
+        serviceTierControl
+      ),
+      providerContext
     )
   }
 
-  private buildCreateValues(dto: CreateModelDto, registryData?: CreateModelRegistryData): NewUserModelInput {
+  private buildCreateValues(
+    dto: CreateModelDto,
+    registryData?: CreateModelRegistryData,
+    providerContext?: Pick<ReasoningProviderContext, 'id' | 'presetProviderId'>
+  ): NewUserModelInput {
     if (registryData?.providerModel) {
       return {
         ...dtoToNewUserModel({ ...registryData.providerModel, ...dto, presetModelId: undefined }),
@@ -531,13 +541,16 @@ class ModelService {
     const dtoValues = dtoToNewUserModel(dto)
 
     if (presetModel) {
-      const baseline = mergePresetModel(
-        presetModel,
-        registryData?.registryOverride ?? null,
-        dto.providerId,
-        registryData?.reasoningProfile.wire,
-        registryData?.reasoningProfile.support,
-        registryData?.serviceTierControl
+      const baseline = applyEffectiveContextAndOutputLimits(
+        mergePresetModel(
+          presetModel,
+          registryData?.registryOverride ?? null,
+          dto.providerId,
+          registryData?.reasoningProfile.wire,
+          registryData?.reasoningProfile.support,
+          registryData?.serviceTierControl
+        ),
+        providerContext ?? { id: dto.providerId }
       )
       const deltaFields = collectPresetDeltaFields(dto, baseline)
       return presetDeltaToNewUserModel(dto, presetModel.id, deltaFields)
@@ -770,7 +783,14 @@ class ModelService {
             reasoningProfile.support,
             serviceTierControl
           )
-          const resolved = applyStoredPresetDeltas(baseline, row)
+          const resolved = applyEffectiveContextAndOutputLimits(
+            applyStoredPresetDeltas(baseline, row),
+            providerContext,
+            {
+              hasExplicitContextWindow: row.contextWindow != null,
+              hasExplicitMaxOutputTokens: row.maxOutputTokens != null
+            }
+          )
           const imageGeneration = registryOverride?.imageGeneration ?? presetModel.imageGeneration
           return applyStoredModelState(imageGeneration ? { ...resolved, imageGeneration } : resolved, row)
         } catch (error) {
@@ -860,7 +880,11 @@ class ModelService {
             ...(row.reasoning?.defaultEffort !== undefined ? { defaultEffort: row.reasoning.defaultEffort } : {})
           }
         else if (model.reasoning) updates.reasoning = undefined
-        return Object.keys(updates).length > 0 ? { ...model, ...updates } : model
+        const enriched = Object.keys(updates).length > 0 ? { ...model, ...updates } : model
+        return applyEffectiveContextAndOutputLimits(enriched, providerContext, {
+          hasExplicitContextWindow: row.contextWindow != null,
+          hasExplicitMaxOutputTokens: row.maxOutputTokens != null
+        })
       } catch (error) {
         // A registry-lookup failure must not silently strip a model's
         // imageGeneration / capabilities — log so a real registry/IO fault
@@ -983,7 +1007,13 @@ class ModelService {
     }
 
     const db = application.get('DbService').getDb()
-    const values = items.map(({ dto, registryData }) => this.buildCreateValues(dto, registryData))
+    const providerContexts = providerService.getReasoningContextsByProviderIdsTx(
+      db,
+      items.map(({ dto }) => dto.providerId)
+    )
+    const values = items.map(({ dto, registryData }) =>
+      this.buildCreateValues(dto, registryData, providerContexts.get(dto.providerId))
+    )
 
     const rows = withSqliteErrors(
       () =>

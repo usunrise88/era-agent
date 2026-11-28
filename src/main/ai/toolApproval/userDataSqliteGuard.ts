@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { application } from '@application'
 import type { AgentType } from '@shared/data/api/schemas/agents'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const SQLITE_FILE_PATTERN = /\.(?:db|sqlite)(?:-(?:journal|shm|wal))?$/i
 const DATABASE_SIDECARS = ['-wal', '-shm', '-journal'] as const
@@ -36,7 +37,7 @@ const TOOL_BINDINGS = {
   'pi-durable': PI_TOOL_BINDING
 } satisfies Record<AgentType, ToolBinding>
 
-export const USER_DATA_SQLITE_GUARD_REASON = 'Access to SQLite files inside Cherry Studio user data is blocked.'
+export const USER_DATA_SQLITE_GUARD_REASON = `Access to SQLite files inside ${getActiveBrand().name} user data is blocked.`
 
 export interface UserDataSqliteGuardDecision {
   ruleId: 'user-data-sqlite-write'

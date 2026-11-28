@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge, Button, Switch, Tooltip } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { useSkillMutationsById } from '@renderer/hooks/resourceCatalog'
 import { toast } from '@renderer/services/toast'
 import type { ResourceItem } from '@renderer/types/resourceCatalog'
@@ -127,7 +128,7 @@ export function ResourceCard({
                 src={r.avatarSrc}
                 alt={r.name}
                 className="size-10 rounded-lg object-cover"
-                fallback={r.avatar}
+                fallback={<NeutralAvatarGlyph value={r.avatar} size={20} />}
               />
             )}
           </div>

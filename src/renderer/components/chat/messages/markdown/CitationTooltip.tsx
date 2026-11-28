@@ -30,7 +30,15 @@ const CitationTooltip: React.FC<CitationTooltipProps> = ({ children, citation })
       isOpen={isOpen}
     />
   ) : (
-    <KnowledgeCitationHoverContent citation={{ title: citation.title, content: citation.content }} />
+    <KnowledgeCitationHoverContent
+      citation={{
+        title: citation.title,
+        content: citation.content,
+        knowledgeBaseName:
+          typeof citation.metadata?.knowledgeBaseName === 'string' ? citation.metadata.knowledgeBaseName : undefined,
+        section: typeof citation.metadata?.section === 'string' ? citation.metadata.section : undefined
+      }}
+    />
   )
 
   return (

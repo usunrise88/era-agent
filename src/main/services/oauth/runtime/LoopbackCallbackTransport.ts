@@ -1,5 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 
+import { getActiveBrand } from '@shared/utils/brand'
+
 import { OAuthServiceError } from '../errors'
 import type { LoopbackCallbackConfig } from './types'
 
@@ -36,7 +38,15 @@ export class LoopbackCallbackTransport {
     this.busy = false
   }
 
-  waitForAuthorizationCode(expectedState: string, signal: AbortSignal): Promise<string> {
+  getBoundPort(): number | null {
+    const address = this.activeServers[0]?.address()
+    if (address && typeof address === 'object') {
+      return address.port
+    }
+    return null
+  }
+
+  waitForAuthorizationCode(expectedState: string | (() => string), signal: AbortSignal): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       // `AbortSignal.timeout` has no cancel: its internal timer fires ~10 min
       // later no matter what. Without this latch the stale abort would
@@ -71,11 +81,12 @@ export class LoopbackCallbackTransport {
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
           res.end(
             `<!doctype html><html><body style="font-family:system-ui;text-align:center;padding-top:64px">` +
-              `<h2>${message}</h2><p>You can close this window and return to Cherry Studio.</p></body></html>`
+              `<h2>${message}</h2><p>You can close this window and return to ${getActiveBrand().name}.</p></body></html>`
           )
         }
 
-        if (!state || state !== expectedState) {
+        const resolvedExpectedState = typeof expectedState === 'function' ? expectedState() : expectedState
+        if (!state || !resolvedExpectedState || state !== resolvedExpectedState) {
           respond('Sign-in failed')
           return
         }

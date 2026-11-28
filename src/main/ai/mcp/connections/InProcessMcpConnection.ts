@@ -1,6 +1,8 @@
 import { InMemoryTransport } from '@modelcontextprotocol/client'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 
+import { getActiveBrand } from '@shared/utils/brand'
+
 import type { BuiltinMcpEndpoint } from '../servers/factory'
 import { ClientMcpConnection } from './ClientMcpConnection'
 import type { McpConnection, McpConnectionEvents } from './McpConnection'
@@ -19,7 +21,7 @@ export async function createInProcessMcpConnection({
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const handle = serveStdio(() => endpoint.createServer(), { transport: serverTransport, legacy: 'reject' })
   const connection = new ClientMcpConnection(
-    { name: 'Cherry Studio', version: appVersion },
+    { name: getActiveBrand().mcpClientName, version: appVersion },
     {
       capabilities: {
         elicitation: { form: {}, url: {} },

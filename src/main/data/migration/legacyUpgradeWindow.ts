@@ -13,6 +13,7 @@ import { getLegacyProfilePaths } from '@main/core/paths/legacyProfilePaths'
 import { isDev } from '@main/core/platform'
 import { validateSender } from '@main/core/security/validateSender'
 import { LegacyUpgradeChannels, type LegacyUpgradeScreen } from '@shared/types/legacyUpgrade'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { createLegacyBridgeUpdater, LegacyBridgeInstaller, prepareLegacyBridgeProfile } from './legacyBridgeInstaller'
 import { findLegacyBridgeTarget, LEGACY_PREREQUISITE_VERSION, type LegacyBridgeTarget } from './legacyBridgeTarget'
@@ -49,7 +50,7 @@ export function showLegacyUpgradeWindow(
       show: false,
       frame: false,
       autoHideMenuBar: true,
-      title: 'Cherry Studio',
+      title: getActiveBrand().name,
       backgroundColor: nativeTheme.shouldUseDarkColors ? '#18181b' : '#ffffff',
       webPreferences: {
         preload: application.getPath('app.root', 'out/preload/simplest.js'),

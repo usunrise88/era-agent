@@ -46,6 +46,7 @@ import {
 } from '@renderer/components/QuickPanel'
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { usePreference } from '@renderer/data/hooks/usePreference'
+import { DialogistAuthNotice } from '@renderer/enterprise/dialogist/DialogistAuthNotice'
 import { useUpdateAgent } from '@renderer/hooks/agent/useAgent'
 import { useAgentModelFilter } from '@renderer/hooks/agent/useAgentModelFilter'
 import { useAgentSessionCompaction } from '@renderer/hooks/agent/useAgentSessionCompaction'
@@ -89,6 +90,7 @@ import type { Model, ServiceTierSelection } from '@shared/data/types/model'
 import { getKnowledgeBaseIdsFromParts, withKnowledgeScopePart } from '@shared/data/types/uiParts'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
 import type { LocalSkill } from '@shared/types/skill'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { CherryCloudQuotaNotice } from '../CherryCloudQuotaNotice'
 import { useComposerLayerActive } from '../ComposerContext'
@@ -1817,7 +1819,11 @@ const AgentComposerInner = ({
           onShiftTab={supportsPlan ? togglePlanMode : undefined}
           queueContent={
             <>
-              {quotaExhaustion ? <CherryCloudQuotaNotice exhaustion={quotaExhaustion} /> : null}
+              {getActiveBrand().features.dialogistAuth ? (
+                <DialogistAuthNotice model={model} isModelMissing={!model} />
+              ) : quotaExhaustion ? (
+                <CherryCloudQuotaNotice exhaustion={quotaExhaustion} />
+              ) : null}
               {showProviderQuotaNotice ? <ProviderQuotaNotice /> : null}
               {compaction.status === 'failed' && (
                 <Alert

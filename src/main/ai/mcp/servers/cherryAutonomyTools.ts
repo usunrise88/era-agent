@@ -73,6 +73,7 @@ import {
 import { AGENT_WORKSPACE_TYPE, type AgentSessionWorkspaceSource } from '@shared/data/api/schemas/agentWorkspaces'
 import { JOB_ERROR_CODES, type Trigger } from '@shared/data/api/schemas/jobs'
 import { ChannelConfigSchema } from '@shared/data/types/channel'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('McpServer:CherryAutonomyTools')
 
@@ -1162,7 +1163,7 @@ function assertConfigMutationAuthorized(ctx: AutonomyToolsContext): void {
   const interaction = application.get('AgentSessionRuntimeService').getInteractionState(ctx.sessionId)
   if (interaction.currentTurn === 'headless') {
     throw new Error(
-      'Headless channel or scheduled turns cannot mutate agent configuration. Ask the user to make this change in Cherry Studio.'
+      `Headless channel or scheduled turns cannot mutate agent configuration. Ask the user to make this change in ${getActiveBrand().name}.`
     )
   }
 }

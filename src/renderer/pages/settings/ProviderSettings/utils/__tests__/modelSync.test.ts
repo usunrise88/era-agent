@@ -174,6 +174,36 @@ describe('fetchResolvedProviderModels', () => {
 
     expect(models[0].name).toBe('Provider Display Name')
   })
+
+  it('preserves server-reported contextWindow over registry metadata and clamps maxOutputTokens', async () => {
+    listModelsMock.mockResolvedValueOnce({
+      models: [
+        {
+          id: 'vllm::qwen3-6-27b',
+          providerId: 'vllm',
+          apiModelId: 'qwen3-6-27b',
+          name: 'qwen3-6-27b',
+          contextWindow: 65_536
+        }
+      ]
+    })
+    dataApiGetMock.mockResolvedValueOnce([
+      {
+        id: 'vllm::qwen3-6-27b',
+        providerId: 'vllm',
+        apiModelId: 'qwen3-6-27b',
+        presetModelId: 'qwen3-6-27b',
+        name: 'Qwen3.6 27B',
+        contextWindow: 262_144,
+        maxOutputTokens: 256_000
+      }
+    ])
+
+    const { models } = await fetchResolvedProviderModels('vllm')
+
+    expect(models[0].contextWindow).toBe(65_536)
+    expect(models[0].maxOutputTokens).toBe(65_536)
+  })
 })
 
 describe('resolveCreateModelEndpointTypes', () => {

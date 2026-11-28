@@ -5075,6 +5075,23 @@ describe('AgentSessionRuntimeService', () => {
     })
   })
 
+  it('retains a confirmed context usage reading when transient context-changed arrives', () => {
+    const usage = contextReading(64)
+    const transient = {
+      status: 'unknown',
+      error: { operation: 'contextUsage', code: 'context-changed', message: 'Refreshing' }
+    }
+    const service = new AgentSessionRuntimeService()
+    service.beginTurn(baseTurnInput)
+    const entry = getEntry(service)
+    entry.contextUsageModel = baseTurnInput.modelId
+    mocks.cacheGetShared.mockReturnValue({ modelId: baseTurnInput.modelId, result: usage })
+
+    ;(service as any).handleRuntimeEvent(entry, { type: 'context-usage', result: transient })
+
+    expect(mocks.cacheSetShared).not.toHaveBeenCalled()
+  })
+
   it('clears session-scoped shared cache entries when closing a session', async () => {
     const service = new AgentSessionRuntimeService()
     service.beginTurn(baseTurnInput)

@@ -4,6 +4,7 @@ import { getEffectiveAgentLanguage } from '@main/ai/utils/agentLanguage'
 import { replacePromptVariables } from '@main/utils/prompt'
 import { type AgentPromptOverrides, isEditablePromptSection } from '@shared/ai/agentPromptSections'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { buildAgentConfigInstructions } from './agentConfigInstructions'
 import { buildArtifactReportingInstructions } from './artifactReportingInstructions'
@@ -11,8 +12,8 @@ import { buildCitationInstructions } from './citationInstructions'
 import { type AgentPromptBase, PromptBuilder } from './promptContext'
 
 const logger = loggerService.withContext('AgentPrompt')
-const MINIMAL_CHERRY_ASSISTANT_INSTRUCTIONS =
-  'Within Cherry Studio, serve as Cherry Assistant, its built-in general-purpose Agent and onboarding guide. Help the user complete any request using the available tools.'
+const activeBrand = getActiveBrand()
+const MINIMAL_CHERRY_ASSISTANT_INSTRUCTIONS = `Within ${activeBrand.name}, serve as ${activeBrand.assistantName}, its built-in general-purpose Agent and onboarding guide. Help the user complete any request using the available tools.`
 
 const AGENT_INSTRUCTION_PRECEDENCE_PROMPT = `## Instruction Precedence
 

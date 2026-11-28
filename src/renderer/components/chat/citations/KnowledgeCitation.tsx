@@ -27,6 +27,9 @@ export const KnowledgeCitationCard: React.FC<{ citation: Citation; actions?: Cit
     openBrowserUrl: actions?.openBrowserUrl ?? providerActions?.openBrowserUrl,
     openPath: actions?.openPath ?? providerActions?.openPath
   }
+  const kbName =
+    typeof citation.metadata?.knowledgeBaseName === 'string' ? citation.metadata.knowledgeBaseName : undefined
+  const section = typeof citation.metadata?.section === 'string' ? citation.metadata.section : undefined
 
   return (
     <SelectionContextMenu openBrowserUrl={actions?.openBrowserUrl ?? providerActions?.openBrowserUrl}>
@@ -35,7 +38,7 @@ export const KnowledgeCitationCard: React.FC<{ citation: Citation; actions?: Cit
           {citation.showFavicon && <FileSearch width={16} />}
           {citation.url ? (
             <a
-              className="flex-1 text-sm leading-[1.6] text-nowrap text-foreground no-underline"
+              className="flex-1 text-sm leading-[1.6] text-nowrap text-foreground no-underline hover:underline"
               href={citation.url}
               onAuxClick={(e) => handleLinkClick(citation.url, e, linkActions)}
               onClick={(e) => handleLinkClick(citation.url, e, linkActions)}>
@@ -51,6 +54,12 @@ export const KnowledgeCitationCard: React.FC<{ citation: Citation; actions?: Cit
           </div>
           {citation.content && <CopyButton content={citation.content} actions={actions} />}
         </div>
+        {(kbName || section) && (
+          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            {kbName && <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{kbName}</span>}
+            {section && <span className="truncate">{section}</span>}
+          </div>
+        )}
         <div className="selectable-text text-muted-foreground cursor-text text-[13px] leading-[1.6] break-all select-text">
           {citation.content ?? ''}
         </div>
@@ -62,16 +71,18 @@ export const KnowledgeCitationCard: React.FC<{ citation: Citation; actions?: Cit
 export interface KnowledgeCitationHoverData {
   title?: string
   content?: string
+  knowledgeBaseName?: string
+  section?: string
 }
 
-/** Inline tooltip body for a knowledge citation: document title + matched snippet, no external link. */
+/** Inline tooltip body for a knowledge citation: document title + optional Atlas metadata + matched snippet. */
 export const KnowledgeCitationHoverContent: React.FC<{ citation: KnowledgeCitationHoverData }> = ({ citation }) => {
   const title = documentTitle(citation.title)
 
   return (
     <div style={{ userSelect: 'text' }}>
       {title && (
-        <div className="mb-2 flex items-center gap-2">
+        <div className="mb-1.5 flex items-center gap-2">
           <FileSearch size={16} className="text-muted-foreground shrink-0" />
           <div
             className="overflow-hidden text-sm leading-[1.4] text-ellipsis whitespace-nowrap text-foreground"
@@ -80,6 +91,14 @@ export const KnowledgeCitationHoverContent: React.FC<{ citation: KnowledgeCitati
             title={title}>
             {title}
           </div>
+        </div>
+      )}
+      {(citation.knowledgeBaseName || citation.section) && (
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          {citation.knowledgeBaseName && (
+            <span className="rounded bg-muted px-1.5 py-0.5 font-medium">{citation.knowledgeBaseName}</span>
+          )}
+          {citation.section && <span className="truncate">{citation.section}</span>}
         </div>
       )}
       {citation.content?.trim() && (

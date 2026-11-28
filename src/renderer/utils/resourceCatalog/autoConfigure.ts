@@ -3,6 +3,7 @@ import * as z from 'zod'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
 import type { AgentType } from '@shared/data/types/agent'
+import { getActiveBrand } from '@shared/utils/brand'
 import { toAvatarEmoji } from '@shared/utils/emoji'
 
 export type AutoConfigKind = 'assistant' | 'agent'
@@ -47,7 +48,7 @@ export type AutoConfigDraft = {
  * configuration. The reply is parsed by {@link parseAutoConfigDraft}.
  */
 export const RESOURCE_AUTO_CONFIG_SYSTEM_PROMPT = [
-  'You configure a new AI assistant or agent in Cherry Studio from the name the user gave and, when given, the purpose they describe.',
+  `You configure a new AI assistant or agent in ${getActiveBrand().name} from the name the user gave and, when given, the purpose they describe.`,
   'Reply with exactly one JSON object and nothing else — no Markdown, no code fences, no commentary.',
   '',
   'Fields:',

@@ -3,16 +3,18 @@ import useSWR from 'swr'
 
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import type { CherryCloudAccountReceipt, CherryCloudAccountRefreshResult } from '@shared/ipc/schemas/cherryCloud'
+import { getActiveBrand } from '@shared/utils/brand'
 
 export const CHERRY_CLOUD_RECEIPT_KEY = 'cherry-cloud/account-receipt'
 
 export function useCherryCloudReceipt(enabled = true) {
+  const effectiveEnabled = enabled && getActiveBrand().features.cherryCloud
   const {
     data: receipt,
     error,
     mutate
   } = useSWR<CherryCloudAccountReceipt>(
-    enabled ? CHERRY_CLOUD_RECEIPT_KEY : null,
+    effectiveEnabled ? CHERRY_CLOUD_RECEIPT_KEY : null,
     () => ipcApi.request('cherry_cloud.account.get'),
     { shouldRetryOnError: false, revalidateOnFocus: false, revalidateOnReconnect: false }
   )
@@ -26,7 +28,7 @@ export function useCherryCloudReceipt(enabled = true) {
     [mutate]
   )
   useIpcOn('cherry_cloud.account_changed', (next) => {
-    if (enabled) applyReceipt(next)
+    if (effectiveEnabled) applyReceipt(next)
   })
   const refresh = useCallback(
     async (reason: 'initial' | 'focus_refresh' = 'initial'): Promise<CherryCloudAccountRefreshResult> => {

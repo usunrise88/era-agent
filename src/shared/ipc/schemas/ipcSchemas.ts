@@ -4,6 +4,7 @@ import { type AiEventSchemas, aiRequestSchemas } from './ai'
 import { type ApiGatewayEventSchemas, apiGatewayRequestSchemas } from './apiGateway'
 import { type AppEventSchemas, appRequestSchemas } from './app'
 import { assistantRequestSchemas } from './assistant'
+import { atlasRequestSchemas } from './atlas'
 import { type BackupEventSchemas, backupRequestSchemas } from './backup'
 import { type BinaryEventSchemas, binaryRequestSchemas } from './binary'
 import { type BrowserEventSchemas, browserRequestSchemas } from './browser'
@@ -15,6 +16,7 @@ import { codeCliRequestSchemas } from './codeCli'
 import { type ComputerUseEventSchemas, computerUseRequestSchemas } from './computerUse'
 import { deepSeekHarnessRequestSchemas } from './deepSeekHarness'
 import { diagnosticsRequestSchemas } from './diagnostics'
+import { type DialogistEventSchemas, dialogistRequestSchemas } from './dialogist'
 import { doctorRequestSchemas } from './doctor'
 import { doctorAgentRequestSchemas } from './doctorAgent'
 import { exportRequestSchemas } from './export'
@@ -65,6 +67,7 @@ export const ipcRequestSchemas = {
   ...voiceRequestSchemas,
   ...apiGatewayRequestSchemas,
   ...appRequestSchemas,
+  ...atlasRequestSchemas,
   ...backupRequestSchemas,
   ...binaryRequestSchemas,
   ...browserRequestSchemas,
@@ -75,6 +78,7 @@ export const ipcRequestSchemas = {
   ...codeCliRequestSchemas,
   ...computerUseRequestSchemas,
   ...deepSeekHarnessRequestSchemas,
+  ...dialogistRequestSchemas,
   ...diagnosticsRequestSchemas,
   ...doctorRequestSchemas,
   ...doctorAgentRequestSchemas,
@@ -132,6 +136,7 @@ export type IpcEventSchemas = AiEventSchemas &
   ChannelEventSchemas &
   CherryCloudEventSchemas &
   ComputerUseEventSchemas &
+  DialogistEventSchemas &
   FileEventSchemas &
   FileObservationEventSchemas &
   McpEventSchemas &

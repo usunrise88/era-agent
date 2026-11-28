@@ -14,7 +14,11 @@ import { ENDPOINT_TYPE, type Model, ModelSchema } from '@shared/data/types/model
 import { type AuthConfig, type Provider, ProviderSchema } from '@shared/data/types/provider'
 import { getRawModelId } from '@shared/utils/model'
 
-import { createPiGatewayModelBinding } from './gatewayModelBinding'
+import {
+  createPiGatewayModelBinding,
+  DEFAULT_PI_MAX_OUTPUT_TOKENS,
+  resolvePiMaxOutputTokens
+} from './gatewayModelBinding'
 import type { ReplayAssistantMessage } from './replayHistory'
 
 const dbh = setupTestDatabase()
@@ -361,6 +365,58 @@ it('preserves a per-call output cap when native reasoning disagrees with the gat
     { reasoning: 'high', maxTokens: 256 }
   )
   expect(requests).toEqual([{ maxTokens: 256, thinkingBudget: undefined, reasoning: 'ultra' }])
+})
+
+it('caps catalog maxOutputTokens at 32,768 and respects context headroom while preserving explicit user overrides', async () => {
+  const provider = ProviderSchema.parse({
+    id: 'compat-cap',
+    name: 'Compat',
+    isEnabled: true,
+    apiKeys: [],
+    authType: 'api-key',
+    settings: {},
+    reportsActualCost: false
+  })
+
+  const catalogHuge = ModelSchema.parse({
+    id: 'compat-cap::qwen3-6-27b',
+    providerId: provider.id,
+    name: 'Qwen 3.6 27B',
+    capabilities: [],
+    isEnabled: true,
+    isHidden: false,
+    supportsStreaming: true,
+    maxOutputTokens: 256_000
+  })
+  const hugeBinding = await createPiGatewayModelBinding({ sessionId: 'session-1' }, provider, catalogHuge)
+  expect(hugeBinding.model.contextWindow).toBe(131_072)
+  expect(hugeBinding.model.maxTokens).toBe(DEFAULT_PI_MAX_OUTPUT_TOKENS)
+
+  const tightWindow = ModelSchema.parse({
+    ...catalogHuge,
+    id: 'compat-cap::tight',
+    contextWindow: 16_384,
+    maxOutputTokens: 32_768
+  })
+  const tightBinding = await createPiGatewayModelBinding({ sessionId: 'session-1' }, provider, tightWindow)
+  expect(tightBinding.model.maxTokens).toBe(12_288)
+  expect(resolvePiMaxOutputTokens(tightWindow, 2_048)).toBe(1_024)
+
+  const userExplicit = ModelSchema.parse({
+    ...catalogHuge,
+    id: 'compat-cap::user-explicit',
+    contextWindow: 131_072,
+    maxOutputTokens: 65_536,
+    hasCustomMaxOutputTokens: true
+  })
+  const explicitBinding = await createPiGatewayModelBinding({ sessionId: 'session-1' }, provider, userExplicit)
+  expect(explicitBinding.model.maxTokens).toBe(65_536)
+
+  const userOverWindow = ModelSchema.parse({
+    ...userExplicit,
+    maxOutputTokens: 200_000
+  })
+  expect(resolvePiMaxOutputTokens(userOverWindow, 131_072)).toBe(131_072)
 })
 
 it.each(['same', 'provider', 'model', 'api'])(

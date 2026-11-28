@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   CHERRY_CLOUD_PROVIDER_ID,
@@ -120,6 +120,7 @@ const paidPlan = (): CherryCloudAccountPlans['entitlements'][number] => ({
 })
 
 beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   Object.assign(facts, {
     freshness: 'fresh',
     availabilityError: undefined,
@@ -136,6 +137,10 @@ beforeEach(() => {
     activePaid: undefined,
     upcomingPaid: undefined
   })
+})
+
+afterEach(() => {
+  delete (globalThis as { __APP_BRAND__?: unknown }).__APP_BRAND__
 })
 
 describe('useCherryCloudQuotaExhaustion', () => {

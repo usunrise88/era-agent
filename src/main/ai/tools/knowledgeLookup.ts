@@ -47,6 +47,7 @@ import type {
   KnowledgeSearchResult
 } from '@shared/data/types/knowledge'
 import { KnowledgeAddItemInputSchema } from '@shared/data/types/knowledge'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('KnowledgeLookup')
 
@@ -153,6 +154,35 @@ export async function searchKnowledge(
   }
 
   if (targetIds.length === 0) return []
+
+  if (getActiveBrand().features.atlasKnowledge) {
+    const atlasService = application.getOptional('AtlasKnowledgeService')
+    if (!atlasService) {
+      return { error: 'Atlas knowledge service is unavailable.' }
+    }
+    try {
+      const response = await atlasService.retrieve({
+        query,
+        knowledgeBaseIds: targetIds,
+        mode: 'quality',
+        topK: 8
+      })
+      const prefix = newCitePrefix()
+      return response.results.map((chunk, index) => ({
+        id: citeId(prefix, index),
+        baseId: chunk.knowledge_base_id,
+        conceptId: chunk.source_id,
+        title: chunk.title ?? chunk.uri ?? undefined,
+        type: chunk.source_type ?? undefined,
+        content: chunk.text,
+        score: Math.max(0, Math.min(1, chunk.score))
+      }))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      logger.warn('AtlasKnowledgeService.retrieve failed in kb_search', { targetIds, query, error: message })
+      return { error: message }
+    }
+  }
 
   const knowledgeService = application.get('KnowledgeService')
   const perBase = await Promise.all(
@@ -428,6 +458,36 @@ export async function listOrOutlineKnowledge(
   input: KbListInput,
   allowedIds: readonly string[]
 ): Promise<KnowledgeListResultOrError> {
+  if (getActiveBrand().features.atlasKnowledge && !input.baseId) {
+    const atlasService = application.getOptional('AtlasKnowledgeService')
+    if (!atlasService) {
+      return { error: 'Atlas knowledge service is unavailable.' }
+    }
+    try {
+      const page = await atlasService.listKnowledgeBases({
+        active: true,
+        q: input.query,
+        limit: input.limit ?? KB_LIST_DEFAULT_LIMIT
+      })
+      const allowedSet = allowedIds.length > 0 ? new Set(allowedIds) : null
+      const filtered = allowedSet ? page.items.filter((kb) => allowedSet.has(kb.id)) : page.items
+      return {
+        items: filtered.map((kb) => ({
+          id: kb.id,
+          name: kb.name,
+          groupId: null,
+          status: kb.indexing_state === 'error' ? 'failed' : 'completed',
+          itemCount: kb.source_count,
+          sampleSources: []
+        })),
+        total: filtered.length
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      logger.warn('AtlasKnowledgeService.listKnowledgeBases failed in kb_list', { error: message })
+      return { error: message }
+    }
+  }
   if (input.baseId) {
     return readTree(input.baseId, { maxDepth: input.maxDepth ?? undefined }, allowedIds)
   }
