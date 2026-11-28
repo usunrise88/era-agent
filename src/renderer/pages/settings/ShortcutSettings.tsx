@@ -500,6 +500,7 @@ const ShortcutSettings: FC = () => {
             }}
             type="button"
             variant="ghost"
+            data-shortcut-recorder="true"
             className={cn(
               'h-8 w-36 rounded-lg border-border-subtle bg-background text-center text-sm',
               !pendingDisplay && 'text-muted-foreground',
@@ -646,7 +647,10 @@ const ShortcutSettings: FC = () => {
   }
 
   return (
-    <div className="flex flex-1" data-theme-mode={theme}>
+    <div
+      className="flex flex-1"
+      data-theme-mode={theme}
+      data-shortcut-recording={editingKey !== null ? 'true' : undefined}>
       <div className="flex h-[calc(100vh-var(--navbar-height)-6px)] w-full flex-1 overflow-hidden">
         <ScrollArea className={settingsContentScrollClassName}>
           <SettingsContentBody className="pt-4">
