@@ -30,6 +30,13 @@ export function deriveThinkingOptions(model: Model): ReasoningEffortOption[] | u
   return ['default', ...(vocabulary.includes('none') ? (['none'] as const) : []), ...rest]
 }
 
+/** True only when the user can actually switch reasoning modes or effort levels in UI controls. */
+export function supportsReasoningSwitch(model: Model): boolean {
+  const options = deriveThinkingOptions(model)
+  if (!options) return false
+  return options.filter((effort) => effort !== 'default').length > 1
+}
+
 /** Resolve a persisted selection to the nearest effort exposed by the next model. */
 export function nearestThinkingOption(
   target: ReasoningEffortOption,

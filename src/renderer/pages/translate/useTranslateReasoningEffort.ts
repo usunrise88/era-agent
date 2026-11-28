@@ -20,7 +20,7 @@ import { useCallback, useEffect } from 'react'
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
 import { useModelById } from '@renderer/hooks/useModel'
-import { deriveThinkingOptions } from '@shared/ai/reasoning'
+import { supportsReasoningSwitch } from '@shared/ai/reasoning'
 import { isUniqueModelId } from '@shared/data/types/model'
 import type { ReasoningEffortOption } from '@shared/types/aiSdk'
 
@@ -45,7 +45,7 @@ export function useTranslateReasoningEffort() {
   )
 
   // Matches the control's own visibility rule: more than a bare 'default'.
-  const supportsReasoning = model ? (deriveThinkingOptions(model)?.length ?? 0) > 1 : false
+  const supportsReasoning = model ? supportsReasoningSwitch(model) : false
 
   return { model, effort, selectEffort, supportsReasoning }
 }

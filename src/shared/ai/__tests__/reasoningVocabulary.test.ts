@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Model, RuntimeReasoning } from '@shared/data/types/model'
 
-import { deriveThinkingOptions, nearestThinkingOption } from '../reasoning'
+import { deriveThinkingOptions, nearestThinkingOption, supportsReasoningSwitch } from '../reasoning'
 
 const model = (reasoning?: RuntimeReasoning, capabilities: string[] = ['reasoning']): Model =>
   ({
@@ -53,5 +53,20 @@ describe('nearestThinkingOption', () => {
 
   it("never returns 'default'", () => {
     expect(nearestThinkingOption('high', ['default', 'high'])).toBe('high')
+  })
+})
+
+describe('supportsReasoningSwitch', () => {
+  it('returns false when reasoning cannot actually be switched', () => {
+    expect(supportsReasoningSwitch(model(undefined, []))).toBe(false)
+    expect(supportsReasoningSwitch(model(undefined))).toBe(false)
+    expect(supportsReasoningSwitch(model({ selectableEfforts: [] }))).toBe(false)
+    expect(supportsReasoningSwitch(model({ selectableEfforts: ['auto'] }))).toBe(false)
+    expect(supportsReasoningSwitch(model({ selectableEfforts: ['high'] }))).toBe(false)
+  })
+
+  it('returns true for toggle and multi-effort reasoning models', () => {
+    expect(supportsReasoningSwitch(model({ selectableEfforts: ['none', 'auto'] }))).toBe(true)
+    expect(supportsReasoningSwitch(model({ selectableEfforts: ['low', 'medium', 'high'] }))).toBe(true)
   })
 })

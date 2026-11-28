@@ -483,3 +483,70 @@ describe('ModelSpeedControl service tiers', () => {
     expect(screen.queryByRole('button', { name: 'agent.speed.service_tier.details' })).not.toBeInTheDocument()
   })
 })
+
+describe('ModelSpeedControl hiding non-switchable reasoning', () => {
+  it.each([
+    {
+      label: 'non-reasoning model',
+      capabilities: [] as Model['capabilities'],
+      reasoning: undefined
+    },
+    {
+      label: 'always-on fixed reasoning model (e.g. DeepSeek R1)',
+      capabilities: [MODEL_CAPABILITY.REASONING],
+      reasoning: undefined
+    },
+    {
+      label: 'empty selectableEfforts',
+      capabilities: [MODEL_CAPABILITY.REASONING],
+      reasoning: { selectableEfforts: [] }
+    },
+    {
+      label: 'single auto effort (no off toggle)',
+      capabilities: [MODEL_CAPABILITY.REASONING],
+      reasoning: { selectableEfforts: ['auto' as const] }
+    },
+    {
+      label: 'single fixed effort (e.g. gpt-5-pro)',
+      capabilities: [MODEL_CAPABILITY.REASONING],
+      reasoning: { selectableEfforts: ['high' as const] }
+    }
+  ])('renders nothing for $label without fastMode or service tiers', ({ capabilities, reasoning }) => {
+    const model: Model = {
+      ...codexModel,
+      id: 'custom::plain',
+      providerId: 'custom',
+      apiModelId: 'plain',
+      supportsFastMode: false,
+      capabilities,
+      reasoning
+    }
+    const { container } = render(<ControlledSpeedControl model={model} initialEffort="default" />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('hides reasoning and summary controls when only fast mode is supported', () => {
+    const fastOnlyModel: Model = {
+      ...codexModel,
+      supportsFastMode: true,
+      reasoning: {
+        selectableEfforts: ['high'],
+        summaryOptions: ['auto', 'concise', 'detailed']
+      }
+    }
+    render(
+      <ModelSpeedControl
+        model={fastOnlyModel}
+        reasoningEffort="default"
+        reasoningSummary="auto"
+        fastMode={false}
+        onReasoningEffortChange={vi.fn()}
+        onReasoningSummaryChange={vi.fn()}
+        onFastModeChange={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'agent.speed.fast' })).toBeInTheDocument()
+    expect(screen.queryByTestId('model-speed-effort-label')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'agent.speed.summary.concise' })).not.toBeInTheDocument()
+  })
+})
