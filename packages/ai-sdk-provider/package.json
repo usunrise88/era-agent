@@ -1,11 +1,10 @@
 {
   "name": "@cherrystudio/ai-sdk-provider",
   "version": "0.1.12",
-  "description": "Cherry Studio AI SDK provider bundle with CherryIN routing.",
+  "description": "Cherry Studio AI SDK provider bundle with relay routing helpers.",
   "keywords": [
     "ai-sdk",
     "cherry-studio",
-    "cherryin",
     "provider",
     "vercel-ai-sdk"
   ],

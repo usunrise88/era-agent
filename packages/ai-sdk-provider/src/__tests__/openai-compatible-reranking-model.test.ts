@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createCherryIn } from '../cherryin-provider'
 import { createOpenAICompatibleRerankingModel } from '../openai-compatible-reranking-model'
 
 describe('createOpenAICompatibleRerankingModel', () => {
@@ -162,7 +161,7 @@ describe('createOpenAICompatibleRerankingModel', () => {
     ).rejects.toThrow()
   })
 
-  it('is reused by CherryIN reranking models', async () => {
+  it('forwards static headers and bearer auth to the rerank endpoint', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -170,20 +169,21 @@ describe('createOpenAICompatibleRerankingModel', () => {
         })
       )
     )
-    const provider = createCherryIn({
-      apiKey: 'cherry-key',
-      baseURL: 'https://open.cherryin.net/v1',
+    const model = createOpenAICompatibleRerankingModel('BAAI/bge-reranker-v2-m3', {
+      name: 'relay',
+      baseURL: 'https://relay.example/v1',
+      apiKey: 'relay-key',
       headers: { 'x-static': 'yes' },
       fetch: fetchMock
     })
 
-    const result = await provider.rerankingModel('BAAI/bge-reranker-v2-m3').doRerank({
+    const result = await model.doRerank({
       query: 'hello',
       documents: { type: 'text', values: ['alpha'] },
       topN: 1
     })
 
-    expect(fetchMock).toHaveBeenCalledWith('https://open.cherryin.net/v1/rerank', expect.any(Object))
+    expect(fetchMock).toHaveBeenCalledWith('https://relay.example/v1/rerank', expect.any(Object))
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit
     expect(JSON.parse(init.body as string)).toEqual({
       model: 'BAAI/bge-reranker-v2-m3',
@@ -191,7 +191,7 @@ describe('createOpenAICompatibleRerankingModel', () => {
       documents: ['alpha'],
       top_n: 1
     })
-    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer cherry-key')
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer relay-key')
     expect(new Headers(init.headers).get('x-static')).toBe('yes')
     expect(result.ranking).toEqual([{ index: 0, relevanceScore: 0.7 }])
   })
