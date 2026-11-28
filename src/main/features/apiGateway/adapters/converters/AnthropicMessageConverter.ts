@@ -347,7 +347,7 @@ export class AnthropicMessageConverter implements IMessageConverter<MessageCreat
         description: sanitizeDescription(toolDef.description || ''),
         inputSchema: jsonSchema(schema),
         providerOptions: cacheProviderOptions(toolDef),
-        // Only Responses needs an explicit opt-out; omit elsewhere because CherryIN/Bedrock rejects unknown tool fields (#23378).
+        // Only Responses needs an explicit opt-out; omit elsewhere because Bedrock rejects unknown tool fields (#23378).
         ...(typeof toolDef.strict === 'boolean'
           ? { strict: toolDef.strict }
           : targetEndpointType === ENDPOINT_TYPE.OPENAI_RESPONSES

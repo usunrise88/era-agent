@@ -297,7 +297,7 @@ describe('AnthropicMessageConverter.toUIMessages', () => {
 
   // Gateway addresses are `providerId:apiModelId`, and the apiModelId carries a `models/`
   // prefix for some providers but not others — the Gemini 3 check must survive both shapes.
-  it.each(['gemini:models/gemini-flash-latest', 'cherryin:gemini-flash-latest', 'gemini:gemini-3-pro-preview'])(
+  it.each(['gemini:models/gemini-flash-latest', 'newapi:gemini-flash-latest', 'gemini:gemini-3-pro-preview'])(
     'restores the cached thought signature for %s',
     (model) => {
       const googleReasoningCache = new Map([['google-c4', 'sig-abc']])

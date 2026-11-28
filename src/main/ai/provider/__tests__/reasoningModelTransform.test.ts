@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createExecutor } from '@cherrystudio/ai-core'
 import { extensionRegistry } from '@cherrystudio/ai-core/provider'
-import {
-  applyReasoningModelMaxTokensConversion,
-  createCherryIn,
-  isOpenAIReasoningModelId
-} from '@cherrystudio/ai-sdk-provider'
+import { applyReasoningModelMaxTokensConversion, isOpenAIReasoningModelId } from '@cherrystudio/ai-sdk-provider'
 import { CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 
@@ -250,7 +246,7 @@ describe('wire-body regression through real construction paths', () => {
       defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
       endpointConfigs: {
         [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: {
-          baseUrl: 'https://express-ent-admin.cherryin.net/v1'
+          baseUrl: 'https://relay.example.com/v1'
         }
       }
     })
@@ -274,7 +270,7 @@ describe('wire-body regression through real construction paths', () => {
 
     const request = fetchSpy.mock.calls[0][0]
     expect(request instanceof Request ? request.url : String(request)).toBe(
-      'https://express-ent-admin.cherryin.net/v1/responses'
+      'https://relay.example.com/v1/responses'
     )
   })
 
@@ -298,25 +294,6 @@ describe('wire-body regression through real construction paths', () => {
     expect(body.max_tokens).toBeUndefined()
   })
 
-  it('CherryIn createCherryIn path rewrites max_tokens on the wire', async () => {
-    const fetchSpy = vi.fn().mockResolvedValue(fakeSuccessResponse())
-    const provider = createCherryIn({
-      baseURL: 'https://open.cherryin.net/v1',
-      apiKey: 'sk-test',
-      fetch: fetchSpy,
-      endpointType: 'openai'
-    })
-
-    const model = provider.chat('gpt-5')
-    await model.doGenerate({
-      prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
-      maxOutputTokens: 4096
-    })
-
-    const body = JSON.parse(fetchSpy.mock.calls[0][1].body)
-    expect(body.max_completion_tokens).toBe(4096)
-    expect(body.max_tokens).toBeUndefined()
-  })
 
   it('CherryAI path (own providerSettings builder) rewrites max_tokens on the wire', async () => {
     const provider = makeProvider({

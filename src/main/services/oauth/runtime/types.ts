@@ -35,8 +35,8 @@ export interface OAuthTokenStore {
   /**
    * Drop the stored OAuth tokens. `disableProvider` also flips the provider to
    * disabled — correct for providers whose only credential is the OAuth session
-   * (Codex, Grok), but wrong for one that can also hold a manual API key
-   * (CherryIN), where disabling would take the manual key down with it.
+   * (Codex, Grok), but wrong for one that can also hold a manual API key, where
+   * disabling would take the manual key down with it.
    */
   clear(
     providerId: string,
@@ -78,7 +78,7 @@ export interface OAuthRuntimeProviderDefinition<
    * Whether clearing the OAuth session (logout / unrecoverable token loss) also
    * disables the provider. `true` for OAuth-only providers (Codex, Grok) where
    * no credential remains; `false`/omitted for providers that can fall back to a
-   * manual API key (CherryIN), so logout never strips that key's enablement.
+   * manual API key, so logout never strips that key's enablement.
    */
   clearDisablesProvider?: boolean
   transport: LoopbackCallbackConfig
@@ -87,7 +87,7 @@ export interface OAuthRuntimeProviderDefinition<
   matchesSignInContext?(current: TContext, requested: TContext): boolean
   /**
    * Post-exchange side effect, run *after* the tokens are persisted so a failure
-   * here never discards a valid token (CherryIN fetches the user's API keys).
+   * here never discards a valid token.
    * Its result is returned only to the initiator window, after the HTTP callback.
    */
   afterPersistTokens?(

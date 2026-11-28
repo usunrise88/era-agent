@@ -8,20 +8,20 @@ import { userProviderTable } from '@data/db/schemas/userProvider'
 import { providerService } from '@data/services/ProviderService'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 
-// Stub the registry loader so the preset lookup returns a minimal CherryIN row
-// (its anthropic / gemini / OpenAI endpoints tagged `cherryin`) without
+// Stub the registry loader so the preset lookup returns a minimal AiHubMix row
+// (its anthropic / gemini / OpenAI endpoints tagged `aihubmix`) without
 // reading the shipped providers.json, whose path is mocked away in the harness.
 vi.mock('@cherrystudio/provider-registry/node', () => {
   class RegistryLoader {
     loadProviders() {
       return [
         {
-          id: 'cherryin',
+          id: 'aihubmix',
           endpointConfigs: {
-            'anthropic-messages': { adapterFamily: 'cherryin', baseUrl: 'https://open.cherryin.net' },
-            'google-generate-content': { adapterFamily: 'cherryin', baseUrl: 'https://open.cherryin.net' },
-            'openai-responses': { adapterFamily: 'cherryin', baseUrl: 'https://open.cherryin.net' },
-            'openai-chat-completions': { adapterFamily: 'cherryin', baseUrl: 'https://open.cherryin.net' }
+            'anthropic-messages': { adapterFamily: 'aihubmix', baseUrl: 'https://aihubmix.com' },
+            'google-generate-content': { adapterFamily: 'aihubmix', baseUrl: 'https://aihubmix.com' },
+            'openai-responses': { adapterFamily: 'aihubmix', baseUrl: 'https://aihubmix.com' },
+            'openai-chat-completions': { adapterFamily: 'aihubmix', baseUrl: 'https://aihubmix.com' }
           }
         }
       ]
@@ -70,45 +70,45 @@ describe('ProviderService.update — endpoint config overrides', () => {
   })
 
   it('persists a { baseUrl }-only override when a settings PATCH adds an endpoint', async () => {
-    // A correctly-created preset-derived instance (openai-chat tagged `cherryin`).
+    // A correctly-created preset-derived instance (openai-chat tagged `aihubmix`).
     providerService.create({
-      providerId: 'cherryin-express',
-      presetProviderId: 'cherryin',
-      name: 'CherryIn Express',
+      providerId: 'aihubmix-express',
+      presetProviderId: 'aihubmix',
+      name: 'AiHubMix Express',
       defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
       endpointConfigs: {
-        [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://express-ent-admin.cherryin.ai' }
+        [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://express-ent-admin.example.com' }
       }
     })
 
     // The "add endpoint" drawer PATCHes the public baseUrl-only shape.
-    providerService.update('cherryin-express', {
+    providerService.update('aihubmix-express', {
       endpointConfigs: {
         [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: {
-          baseUrl: 'https://express-ent-admin.cherryin.ai'
+          baseUrl: 'https://express-ent-admin.example.com'
         },
-        [ENDPOINT_TYPE.ANTHROPIC_MESSAGES]: { baseUrl: 'https://express-ent-admin.cherryin.ai/v1' }
+        [ENDPOINT_TYPE.ANTHROPIC_MESSAGES]: { baseUrl: 'https://express-ent-admin.example.com/v1' }
       }
     })
 
     const [row] = await dbh.db
       .select()
       .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, 'cherryin-express'))
+      .where(eq(userProviderTable.providerId, 'aihubmix-express'))
 
     // Rows persist only the user-owned override shape — the echoed
     // adapterFamily is stripped for preset-linked providers.
     expect(row.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]).toEqual({
-      baseUrl: 'https://express-ent-admin.cherryin.ai/v1'
+      baseUrl: 'https://express-ent-admin.example.com/v1'
     })
     expect(row.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]).toEqual({
-      baseUrl: 'https://express-ent-admin.cherryin.ai'
+      baseUrl: 'https://express-ent-admin.example.com'
     })
     // The runtime read supplies the preset family for the newly-added
     // endpoint instead of the openai-compatible fallback.
-    const runtime = providerService.getByProviderId('cherryin-express')
-    expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]?.adapterFamily).toBe('cherryin')
-    expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]?.adapterFamily).toBe('cherryin')
+    const runtime = providerService.getByProviderId('aihubmix-express')
+    expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]?.adapterFamily).toBe('aihubmix')
+    expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]?.adapterFamily).toBe('aihubmix')
   })
 
   it('preserves a main-only legacy adapterFamily when a custom provider baseUrl is updated', async () => {
@@ -142,31 +142,31 @@ describe('ProviderService.update — endpoint config overrides', () => {
     expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]?.adapterFamily).toBe('newapi')
   })
 
-  it('uses the preset adapter family when adding the CherryIN Responses endpoint', async () => {
+  it('uses the preset adapter family when adding the AiHubMix Responses endpoint', async () => {
     providerService.create({
-      providerId: 'cherryin-express-2',
-      presetProviderId: 'cherryin',
-      name: 'CherryIn Express 2',
+      providerId: 'aihubmix-express-2',
+      presetProviderId: 'aihubmix',
+      name: 'AiHubMix Express 2',
       defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
       endpointConfigs: {
-        [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://express-ent-admin.cherryin.ai' }
+        [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://express-ent-admin.example.com' }
       }
     })
 
-    providerService.update('cherryin-express-2', {
+    providerService.update('aihubmix-express-2', {
       endpointConfigs: {
-        [ENDPOINT_TYPE.OPENAI_RESPONSES]: { baseUrl: 'https://express-ent-admin.cherryin.ai' }
+        [ENDPOINT_TYPE.OPENAI_RESPONSES]: { baseUrl: 'https://express-ent-admin.example.com' }
       }
     })
 
     const [row] = await dbh.db
       .select()
       .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, 'cherryin-express-2'))
+      .where(eq(userProviderTable.providerId, 'aihubmix-express-2'))
     expect(row.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_RESPONSES]).toEqual({
-      baseUrl: 'https://express-ent-admin.cherryin.ai'
+      baseUrl: 'https://express-ent-admin.example.com'
     })
-    const runtime = providerService.getByProviderId('cherryin-express-2')
-    expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_RESPONSES]?.adapterFamily).toBe('cherryin')
+    const runtime = providerService.getByProviderId('aihubmix-express-2')
+    expect(runtime.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_RESPONSES]?.adapterFamily).toBe('aihubmix')
   })
 })

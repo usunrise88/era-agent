@@ -76,7 +76,7 @@ const baseTurnInput = {
   topicId: 'agent-session:session-1',
   agentId: 'agent-1',
   agentType: 'test-runtime',
-  modelId: 'cherryin::google/gemini-3.6-flash' as any,
+  modelId: 'newapi::google/gemini-3.6-flash' as any,
   assistantMessageId: 'assistant-1',
   traceId: 'a'.repeat(32)
 }
