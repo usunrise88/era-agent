@@ -281,8 +281,6 @@ describe('Anthropic Messages thinking binding', () => {
   })
 
   it.each([
-    ['cherryin', 'anthropic/claude-sonnet-5.5', ENDPOINT_TYPE.ANTHROPIC_MESSAGES, true],
-    ['cherryin', 'gpt-4o', ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS, false],
     ['aihubmix', modelId, ENDPOINT_TYPE.ANTHROPIC_MESSAGES, true],
     ['aihubmix', modelId, ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS, true],
     ['aihubmix', 'gpt-4o', ENDPOINT_TYPE.ANTHROPIC_MESSAGES, false]

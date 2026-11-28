@@ -1,1 +1,1 @@
-export { getAppLanguage, resolveSystemLanguage, SUPPORTED_LANGUAGES, t } from './resolver'
+export { getAppLanguage, resolveStartupLanguage, resolveSystemLanguage, SUPPORTED_LANGUAGES, t } from './resolver'

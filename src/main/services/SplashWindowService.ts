@@ -12,7 +12,21 @@ const logger = loggerService.withContext('SplashWindowService')
 
 const SPLASH_WIDTH = 280
 const SPLASH_HEIGHT = 280
-const SPLASH_SAFETY_TIMEOUT_MS = 30_000
+const SPLASH_SAFETY_TIMEOUT_MS = 60_000
+
+/**
+ * Inline stand-in used when the bundled HTML/video asset is missing (a bad package, or a
+ * platform where `resources/splash` was not unpacked). A dark, borderless mark is better
+ * than an invisible startup: the user sees that the app is alive.
+ */
+const FALLBACK_SPLASH_HTML = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:transparent;display:flex;align-items:center;justify-content:center;
+-webkit-user-select:none}
+.mark{width:120px;height:120px;border-radius:28px;background:radial-gradient(circle at 30% 25%,#f2605a,#e6372d 55%,#7f1111);
+display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px rgba(0,0,0,.45);
+font:600 44px/1 system-ui,sans-serif;color:#fff;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.72;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}
+</style></head><body><div class="mark">Era</div></body></html>`
 
 export interface SplashWindowOptions {
   safetyTimeoutMs?: number
@@ -59,8 +73,8 @@ export class SplashWindowService {
 
     const splashHtmlPath = this.resolveSplashHtmlPath()
     if (!splashHtmlPath) {
-      logger.warn('Splash screen HTML asset not found; skipping splash window')
-      return
+      // Not a reason to leave the user staring at nothing for the whole bootstrap.
+      logger.warn('Splash screen HTML asset not found; using the inline fallback mark')
     }
 
     const win = new BrowserWindow({
@@ -89,16 +103,24 @@ export class SplashWindowService {
     app.once('before-quit', this.boundBeforeQuit)
 
     this.safetyTimer = setTimeout(() => {
-      logger.warn('Splash screen safety timeout reached; closing splash window')
+      logger.warn('Splash screen safety timeout reached; closing splash window', {
+        safetyTimeoutMs: this.safetyTimeoutMs
+      })
       this.close()
     }, this.safetyTimeoutMs)
     this.safetyTimer.unref?.()
 
-    win.once('ready-to-show', () => {
-      if (!this.closed && !win.isDestroyed()) {
-        win.show()
-      }
-    })
+    // `ready-to-show` is not guaranteed for transparent windows on every Windows GPU
+    // configuration, so the load finishing is enough to reveal the window. `show()` is
+    // idempotent here: whichever signal arrives first wins, the other is ignored.
+    let revealed = false
+    const reveal = (reason: 'ready-to-show' | 'loaded') => {
+      if (revealed || this.closed || win.isDestroyed()) return
+      revealed = true
+      win.show()
+      logger.info('Splash window shown', { reason, source: splashHtmlPath ?? 'inline-fallback' })
+    }
+    win.once('ready-to-show', () => reveal('ready-to-show'))
 
     win.once('closed', () => {
       this.cleanupTimerAndListeners()
@@ -107,10 +129,16 @@ export class SplashWindowService {
       }
     })
 
-    void win.loadFile(splashHtmlPath).catch((error) => {
-      logger.warn('Failed to load splash screen HTML', error as Error)
-      this.close()
-    })
+    const load = splashHtmlPath
+      ? win.loadFile(splashHtmlPath)
+      : win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(FALLBACK_SPLASH_HTML)}`)
+
+    void load
+      .then(() => reveal('loaded'))
+      .catch((error) => {
+        logger.warn('Failed to load splash screen HTML', error as Error)
+        this.close()
+      })
   }
 
   public close(): void {
@@ -121,6 +149,7 @@ export class SplashWindowService {
     const win = this.window
     this.window = null
     if (!win) return
+    logger.info('Splash window closed')
 
     try {
       if (!win.isDestroyed()) {

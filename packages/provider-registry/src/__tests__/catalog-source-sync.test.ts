@@ -100,13 +100,11 @@ describe('catalog ↔ source sync (regenerate guard)', () => {
     }
   )
 
-  it('keeps AMD GPU Cloud in the twentieth slot used to seed new profiles', () => {
-    expect(PROVIDERS[19]?.id).toBe('radeon-cloud')
-    expect(providers[19]?.id).toBe('radeon-cloud')
-  })
-
-  it('makes CherryIN available in the China edition', () => {
-    expect(PROVIDERS.find((provider) => provider.id === 'cherryin')?.availableInEditions).toContain('cn')
+  // Dropping a provider from the head of the registry shifts every later entry one
+  // slot up, so the default-order guard pins the position AMD GPU Cloud lands in.
+  it('keeps AMD GPU Cloud in the nineteenth slot used to seed new profiles', () => {
+    expect(PROVIDERS[18]?.id).toBe('radeon-cloud')
+    expect(providers[18]?.id).toBe('radeon-cloud')
   })
 
   it('classifies every source provider by supported application edition', () => {

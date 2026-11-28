@@ -16,6 +16,10 @@ export interface BrandFeatures {
   readonly cherryCloud: boolean
   readonly dialogistAuth: boolean
   readonly atlasKnowledge: boolean
+  /** Translation workspace in the sidebar. */
+  readonly translation: boolean
+  /** Code Mate (CLI tooling workspace) in the sidebar and the new-tab app menu. */
+  readonly codeTools: boolean
 }
 
 export interface BrandProfile {
@@ -50,6 +54,10 @@ export interface BrandProfile {
   }
   readonly hasVideoBackdrop: boolean
   readonly hasVideoSpinner: boolean
+  /** Language the app starts in before the user picks one in settings. */
+  readonly defaultLanguage: 'ru-RU' | 'en-US'
+  /** Cherry follows the OS locale; a localized product pins its own language instead. */
+  readonly followSystemLanguage: boolean
   readonly features: BrandFeatures
 }
 
@@ -86,11 +94,15 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     },
     hasVideoBackdrop: true,
     hasVideoSpinner: true,
+    defaultLanguage: 'ru-RU',
+    followSystemLanguage: false,
     features: {
       imageGeneration: false,
       cherryCloud: false,
       dialogistAuth: true,
-      atlasKnowledge: true
+      atlasKnowledge: true,
+      translation: false,
+      codeTools: false
     }
   },
   cherry: {
@@ -125,11 +137,15 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     },
     hasVideoBackdrop: false,
     hasVideoSpinner: false,
+    defaultLanguage: 'en-US',
+    followSystemLanguage: true,
     features: {
       imageGeneration: true,
       cherryCloud: true,
       dialogistAuth: false,
-      atlasKnowledge: false
+      atlasKnowledge: false,
+      translation: true,
+      codeTools: true
     }
   }
 }

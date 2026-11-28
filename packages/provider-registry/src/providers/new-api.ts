@@ -53,7 +53,7 @@ export default defineProvider({
       adapterFamily: 'newapi'
     }
   },
-  // Gateway-mapped delivery (same vendor-segment fallback as cherryin): a
+  // Gateway-mapped delivery (same vendor-segment fallback as aihubmix): a
   // self-hosted New API can front any model, but only vendors owning a native
   // tool factory actually receive one.
   serverTools: [

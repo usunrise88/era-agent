@@ -63,3 +63,17 @@ or symlink escapes out of those roots are rejected too. Temporary conversions ol
 Call `mcp__cherry-tools__to_markdown` with `reports/q3-review.pptx` → read or search the
 returned temporary Markdown path in slices → summarize the relevant sections. Do not
 install a separate document CLI or load the complete Markdown into model context.
+
+## Producing a PDF
+
+`to_markdown` only reads. To hand the user a **PDF file**, use the `pdf-build` skill:
+
+- "this document/conversation as PDF" → the app's `print.export_pdf` route (Chromium render,
+  system fonts, the user picks the save path).
+- a file at a known path, or a build that must not depend on system fonts → the skill's
+  `scripts/build_pdf.py`, which embeds DejaVu Sans and therefore renders Cyrillic on any
+  machine.
+
+Cyrillic in generated PDFs breaks for one reason: the PDF base-14 fonts (`Helvetica`,
+`Times`, `Courier`) are Latin-1 only. Never set non-Latin text in them, always embed a TTF,
+and verify the result by extracting text (`pypdf`) before telling the user it worked.

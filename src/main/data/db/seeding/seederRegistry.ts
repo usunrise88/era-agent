@@ -9,6 +9,8 @@ import { CherryAssistantSeeder } from './seeders/cherryAssistantSeeder'
 import { CherrySupportSeeder } from './seeders/cherrySupportSeeder'
 import { ConversationListSortSeeder } from './seeders/conversationListSortSeeder'
 import { DefaultAssistantSeeder } from './seeders/defaultAssistantSeeder'
+import { DialogistMcpServerSeeder } from './seeders/dialogistMcpServerSeeder'
+import { DialogistProviderOrderSeeder } from './seeders/dialogistProviderOrderSeeder'
 import { KnowledgeBaseOrderSeeder } from './seeders/knowledgeBaseOrderSeeder'
 import { LegacyFileCleanupPolicySeeder } from './seeders/legacyFileCleanupPolicySeeder'
 import { LocalModelSeeder } from './seeders/LocalModelSeeder'
@@ -44,6 +46,7 @@ export const seeders: ISeeder[] = [
   new PresetProviderSeeder(),
   new PoeChatEndpointUpgradeSeeder(),
   new CherryAiDefaultModelSeeder(),
+  new DialogistProviderOrderSeeder(),
   new CherryAssistantSeeder(),
   new CherryAssistantInstructionsUpgradeSeeder(),
   new CherrySupportSeeder(),
@@ -59,5 +62,6 @@ export const seeders: ISeeder[] = [
   new TranslateLanguageSeeder(),
   new LocalModelSeeder(),
   new MiniAppSeeder(),
+  new DialogistMcpServerSeeder(),
   new BuiltinMcpServerSeeder()
 ]

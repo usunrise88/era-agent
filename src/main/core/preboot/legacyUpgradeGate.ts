@@ -14,7 +14,7 @@ import { showLegacyUpgradeWindow } from '@data/migration/legacyUpgradeWindow'
 import { loggerService } from '@logger'
 import { isPortable } from '@main/core/platform'
 import { bootConfigService } from '@main/data/bootConfig'
-import { resolveSystemLanguage, t } from '@main/i18n'
+import { resolveStartupLanguage, t } from '@main/i18n'
 import { getAppEdition } from '@main/utils/appEdition'
 
 import { getNormalizedExecutablePath } from './userDataLocation'
@@ -48,7 +48,7 @@ export async function runLegacyUpgradeGate(): Promise<'handled' | 'skipped'> {
       return 'handled'
     }
     await app.whenReady()
-    const language = resolveSystemLanguage(app.getLocale())
+    const language = resolveStartupLanguage(null, app.getLocale())
     const platform = {
       platform: process.platform,
       arch: process.arch,
@@ -105,7 +105,7 @@ export async function runLegacyUpgradeGate(): Promise<'handled' | 'skipped'> {
   } catch (error) {
     logger.error('Cannot complete legacy upgrade check', error as Error)
     await app.whenReady()
-    const language = resolveSystemLanguage(app.getLocale())
+    const language = resolveStartupLanguage(null, app.getLocale())
     dialog.showErrorBox(
       t('dialog.legacy_upgrade.title', undefined, language),
       t('dialog.legacy_upgrade.error', { error: error instanceof Error ? error.message : String(error) }, language)

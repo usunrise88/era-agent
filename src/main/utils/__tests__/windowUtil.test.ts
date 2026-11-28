@@ -58,3 +58,41 @@ describe('getWindowsBackgroundMaterial', () => {
     expect(getWindowsBackgroundMaterial()).toBeUndefined()
   })
 })
+
+describe('resolveWindowBackgroundMaterial', () => {
+  it('forces an opaque window when transparency is off, even on a mica-capable build', async () => {
+    const { resolveWindowBackgroundMaterial } = await loadWindowUtil({
+      isWin: true,
+      systemVersion: '10.0.22621'
+    })
+
+    expect(resolveWindowBackgroundMaterial('off')).toBeUndefined()
+  })
+
+  it('follows platform capability for auto on Windows 11 22H2+', async () => {
+    const { resolveWindowBackgroundMaterial } = await loadWindowUtil({
+      isWin: true,
+      systemVersion: '10.0.22621'
+    })
+
+    expect(resolveWindowBackgroundMaterial('auto')).toBe('mica')
+  })
+
+  it('falls back to opaque for auto below the Windows 11 22H2 build threshold', async () => {
+    const { resolveWindowBackgroundMaterial } = await loadWindowUtil({
+      isWin: true,
+      systemVersion: '10.0.22000'
+    })
+
+    expect(resolveWindowBackgroundMaterial('auto')).toBeUndefined()
+  })
+
+  it('treats an unset preference like auto', async () => {
+    const { resolveWindowBackgroundMaterial } = await loadWindowUtil({
+      isWin: true,
+      systemVersion: '10.0.22621'
+    })
+
+    expect(resolveWindowBackgroundMaterial(undefined)).toBe('mica')
+  })
+})

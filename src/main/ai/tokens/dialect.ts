@@ -14,7 +14,7 @@ export type TokenDialect = 'anthropic' | 'openai' | 'google' | 'ollama'
 /**
  * Wire dialect of an endpoint, keyed on the endpoint **type** (the protocol) — never the
  * provider's `adapterFamily`, which is vendor identity: a relay (AiHubMix / NewAPI / DMXAPI /
- * CherryIN / Bedrock) exposes an `anthropic-messages` / `google-generate-content` endpoint
+ * Bedrock) exposes an `anthropic-messages` / `google-generate-content` endpoint
  * while carrying a vendor-specific family, and the protocol is what determines the tokenizer,
  * media cost, remote-count availability, and what media the wire can carry. Anything else
  * (`openai-chat-completions`, `openai-responses`, …) is the openai-compatible default.

@@ -101,37 +101,6 @@ describe('mergePresetModel', () => {
     maxOutputTokens: 4096
   } as any
 
-  it('resolves CherryIN Fable 5.2 with its limits and sends xhigh through Messages', () => {
-    const apiModelId = 'anthropic/claude-fable-5.2'
-    const override = registryLoader.findOverride('cherryin', apiModelId)
-    assert(override)
-    const preset = registryLoader.findModel(override.modelId)
-    assert(preset)
-    const { wire } = resolveReasoningProfileFromRegistry({
-      endpointType: 'anthropic-messages',
-      wireDialect: preset.reasoning?.wireDialect
-    })
-    const model = mergePresetModel(preset, override, 'cherryin', wire)
-
-    expect(model).toMatchObject({
-      apiModelId,
-      endpointTypes: ['anthropic-messages', 'openai-chat-completions'],
-      contextWindow: 1000000,
-      maxOutputTokens: 128000,
-      parameterSupport: { temperature: { supported: false }, topP: { supported: false }, topK: { supported: false } },
-      reasoning: {
-        defaultEffort: 'high',
-        selectableEfforts: ['low', 'medium', 'high', 'xhigh', 'max']
-      }
-    })
-    expect(encodeReasoningInvocation(resolveReasoningInvocation({ model, selection: 'xhigh', profile: wire }))).toEqual(
-      {
-        thinking: { type: 'adaptive', display: 'summarized' },
-        effort: 'xhigh'
-      }
-    )
-  })
-
   it('merges from preset when no override', () => {
     const model = mergePresetModel(presetModel, null, 'openai')
     expect(model.name).toBe('GPT-4o')
@@ -165,47 +134,6 @@ describe('mergePresetModel', () => {
     } satisfies ProtoProviderModelOverride
     expect(mergePresetModel(presetModel, override, 'openai-codex').supportsFastMode).toBe(true)
     expect(mergePresetModel(presetModel, null, 'openai-codex').supportsFastMode).toBeUndefined()
-  })
-})
-
-describe('CherryIN Qwen media capability overrides', () => {
-  const unsupportedAudioModels = [
-    ['qwen/qwen3.5-122b-a10b', 'qwen3-5-122b-a10b', ['text', 'image', 'video']],
-    ['qwen/qwen3.5-27b', 'qwen3-5-27b', ['text', 'image', 'video']],
-    ['qwen/qwen3.5-35b-a3b', 'qwen3-5-35b-a3b', ['text', 'image', 'video']],
-    ['qwen/qwen3.5-35b-a3b(free)', 'qwen3-5-35b-a3b', ['text', 'image']],
-    ['qwen/qwen3.5-397b-a17b', 'qwen3-5-397b-a17b', ['text', 'image', 'video']],
-    ['qwen/qwen3.5-4b(free)', 'qwen3-5-4b', ['text', 'image']],
-    ['qwen/qwen3.5-9b(free)', 'qwen3-5-9b', ['text', 'image']]
-  ] as const
-
-  it.each(unsupportedAudioModels)(
-    'resolves %s without unsupported media',
-    (apiModelId, presetModelId, inputModalities) => {
-      const override = registryLoader.findOverride('cherryin', apiModelId)
-      expect(override).not.toBeNull()
-
-      const presetModel = registryLoader.findModel(override!.modelId)
-      expect(presetModel?.id).toBe(presetModelId)
-
-      const model = mergePresetModel(presetModel!, override, 'cherryin')
-      expect(model.apiModelId).toBe(apiModelId)
-      expect(model.capabilities).not.toContain('audio-recognition')
-      expect(model.inputModalities).toEqual(inputModalities)
-      expect(model.inputModalities).not.toContain('audio')
-
-      if (!inputModalities.some((modality) => modality === 'video')) {
-        expect(model.capabilities).not.toContain('video-recognition')
-      }
-    }
-  )
-
-  it('preserves Qwen Omni audio support', () => {
-    expect(registryLoader.findOverride('cherryin', 'qwen3-omni-flash')).toBeNull()
-
-    const presetModel = registryLoader.findModel('qwen3-omni-flash')
-    expect(presetModel?.capabilities).toContain('audio-recognition')
-    expect(presetModel?.inputModalities).toContain('audio')
   })
 })
 

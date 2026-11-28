@@ -207,6 +207,13 @@ export type AssistantIconType = 'model' | 'emoji' | 'none'
 
 export type ProxyMode = 'system' | 'custom' | 'none'
 
+/**
+ * Native window transparency (Aero/mica). `auto` follows platform capability
+ * (Windows 11 22H2+ mica); `off` forces an honest opaque window so the renderer
+ * never renders translucent surfaces with nothing real behind them.
+ */
+export type WindowTransparency = 'auto' | 'off'
+
 export type MultiModelFoldDisplayMode = 'expanded' | 'compact'
 
 export enum UpgradeChannel {

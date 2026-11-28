@@ -116,7 +116,7 @@ describe('HeartbeatTasksPage', () => {
 
   it('explains a failed last run instead of showing the raw provider error', async () => {
     const raw =
-      'cherryin API error (401): {"error":{"code":"","message":"无效的令牌 (request id: 20261119104456)","type":"new_api_error"}}'
+      'newapi API error (401): {"error":{"code":"","message":"无效的令牌 (request id: 20261119104456)","type":"new_api_error"}}'
     MockUseDataApiUtils.mockQueryData('/agents/:agentId/heartbeat', {
       scheduleEnabled: true,
       latestRun: {

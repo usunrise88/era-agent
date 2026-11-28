@@ -335,10 +335,16 @@ export class ServiceContainer {
 
     // Resolve dependencies
     for (const depName of metadata.dependencies) {
-      if (!this.services.has(depName)) {
+      const dependency = this.services.get(depName)
+      if (!dependency) {
         throw new Error(`[ServiceContainer] Dependency '${depName}' not found for service '${metadata.name}'`)
       }
-      deps.push(this.get(depName))
+      // `get()` rejects conditional services by contract, so the accessor follows the
+      // dependency's own metadata: an included @Conditional dependency is created on
+      // demand, an excluded one resolves to undefined. Without this, any service that
+      // depends on a conditional one (DialogistProvisioningService, AtlasKnowledgeService)
+      // can never be instantiated.
+      deps.push(dependency.provider.metadata.conditions?.length ? this.getOptional(depName) : this.get(depName))
     }
 
     // Create instance with dependencies

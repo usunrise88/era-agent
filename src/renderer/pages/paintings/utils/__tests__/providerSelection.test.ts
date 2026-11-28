@@ -5,9 +5,9 @@ import { getValidPaintingOptions, resolvePaintingProvider } from '../providerSel
 describe('providerSelection', () => {
   describe('getValidPaintingOptions', () => {
     it('filters ovms when it is not available', () => {
-      expect(getValidPaintingOptions(['zhipu', 'ovms', 'cherryin'], false, 'not-running')).toEqual([
+      expect(getValidPaintingOptions(['zhipu', 'ovms', 'aihubmix'], false, 'not-running')).toEqual([
         'zhipu',
-        'cherryin'
+        'aihubmix'
       ])
     })
 

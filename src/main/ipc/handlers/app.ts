@@ -10,6 +10,7 @@ import { requestDataReset } from '@main/services/dataReset'
 import { regionService } from '@main/services/RegionService'
 import { inspectUserDataRelocationTarget, requestUserDataRelocation } from '@main/services/userDataRelocation'
 import { getAndroidDownloadUrl } from '@main/utils/mobileAppDownload'
+import { resolveWindowBackgroundMaterial } from '@main/utils/windowUtil'
 import { handleZoomFactor } from '@main/utils/zoom'
 import { IpcError } from '@shared/ipc/errors/IpcError'
 import type { appRequestSchemas } from '@shared/ipc/schemas/app'
@@ -29,7 +30,14 @@ export const appHandlers: IpcHandlersFor<typeof appRequestSchemas> = {
     logsPath: loggerService.getLogsDir(),
     arch: arch(),
     isPortable: isWin && 'PORTABLE_EXECUTABLE_DIR' in process.env,
-    installPath: application.getPath('app.install')
+    installPath: application.getPath('app.install'),
+    // Effective window transparency: 'auto' only when a native material (mica) is
+    // actually available — otherwise the renderer falls back to honest opaque surfaces.
+    windowTransparency: resolveWindowBackgroundMaterial(
+      application.get('PreferenceService').get('app.window.transparency')
+    )
+      ? 'auto'
+      : 'off'
   }),
   // The request face of userData relocation IPC: the running app validates a
   // target and persists the request here. The execution face (a relocation-only

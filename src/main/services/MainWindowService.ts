@@ -27,7 +27,7 @@ import {
 } from '@main/utils/agentWebviewRequest'
 import { getAppEdition } from '@main/utils/appEdition'
 import { isAllowedHtmlArtifactRequest } from '@main/utils/htmlArtifactRequest'
-import { getWindowsBackgroundMaterial, replaceDevtoolsFont } from '@main/utils/windowUtil'
+import { resolveWindowBackgroundMaterial, replaceDevtoolsFont } from '@main/utils/windowUtil'
 import { IpcChannel } from '@shared/IpcChannel'
 import type { MainWindowInitData } from '@shared/types/mainWindow'
 import { getActiveBrand } from '@shared/utils/brand'
@@ -272,12 +272,12 @@ export class MainWindowService extends BaseService {
     const preferenceService = application.get('PreferenceService')
     const windowManager = application.get('WindowManager')
 
-    const windowsBackgroundMaterial = getWindowsBackgroundMaterial()
+    const windowsBackgroundMaterial = resolveWindowBackgroundMaterial(
+      preferenceService.get('app.window.transparency')
+    )
     let mainWindowBackgroundColor: string | undefined
     if (!isMac && !windowsBackgroundMaterial) {
-      mainWindowBackgroundColor = nativeTheme.shouldUseDarkColors
-        ? activeBrand.windowBackground.dark
-        : activeBrand.windowBackground.light
+      mainWindowBackgroundColor = this.resolveMainWindowBackgroundColor()
     }
 
     // onWindowCreatedByType fires synchronously during open() on fresh-create,
@@ -306,6 +306,15 @@ export class MainWindowService extends BaseService {
     return isWin || (isLinux && !application.get('PreferenceService').get('app.use_system_title_bar'))
   }
 
+  /**
+   * Opaque window background for the current OS theme. Only used when the window
+   * has no native material (mica) — with a material the DWM keeps the backdrop in
+   * sync with the OS theme on its own, and an opaque backgroundColor would cover it.
+   */
+  private resolveMainWindowBackgroundColor(): string {
+    return nativeTheme.shouldUseDarkColors ? activeBrand.windowBackground.dark : activeBrand.windowBackground.light
+  }
+
   private setupMainWindow(mainWindow: BrowserWindow) {
     // Position/size are restored declaratively by WindowManager (rememberBounds);
     // re-apply the saved maximized state here, on our own show schedule (tray
@@ -314,6 +323,7 @@ export class MainWindowService extends BaseService {
     this.setupMaximize(mainWindow, saved?.isMaximized ?? false)
     // Runs inside openMainWindow's open() call, so it sees the same preference value.
     if (this.usesTitleBarOverlay()) syncTitleBarOverlayWithTheme(mainWindow)
+    this.setupOpaqueBackgroundThemeSync(mainWindow)
 
     this.setupWebviewSecurityProfiles(mainWindow)
     this.setupWindowEvents(mainWindow)
@@ -322,6 +332,28 @@ export class MainWindowService extends BaseService {
     this.setupMainWindowMonitor(mainWindow)
     replaceDevtoolsFont(mainWindow)
     // Content loading is handled by WindowManager via the registry's htmlPath.
+  }
+
+  /**
+   * Keep the opaque fallback background in sync with the OS theme for the window's
+   * lifetime. Only applies when the window has no native material: `backgroundColor`
+   * is theme-dependent and was snapshotted at create time, so without this a dark→light
+   * switch leaves a stale backdrop behind the transparent Aero canvas. macOS is skipped
+   * (vibrancy owns the backdrop there) and material windows are skipped (DWM handles it).
+   */
+  private setupOpaqueBackgroundThemeSync(mainWindow: BrowserWindow) {
+    const windowsBackgroundMaterial = resolveWindowBackgroundMaterial(
+      application.get('PreferenceService').get('app.window.transparency')
+    )
+    if (isMac || windowsBackgroundMaterial) return
+
+    const apply = () => {
+      if (!mainWindow.isDestroyed()) {
+        mainWindow.setBackgroundColor(this.resolveMainWindowBackgroundColor())
+      }
+    }
+    nativeTheme.on('updated', apply)
+    mainWindow.once('closed', () => nativeTheme.removeListener('updated', apply))
   }
 
   /**

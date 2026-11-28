@@ -46,13 +46,13 @@ const anthropicProvider = {
 
 /** Gemini-CLI-allow-listed aggregator (CLI_TOOL_PROVIDER_MAP) with no dedicated
  * google-generate-content endpoint and no GEMINI_AGGREGATOR_BASE_URLS entry. */
-const cherryinProvider = {
-  id: 'cherryin',
-  name: 'CherryIN',
+const dmxapiProvider = {
+  id: 'dmxapi',
+  name: 'DMXAPI',
   defaultChatEndpoint: 'openai-chat-completions',
   endpointConfigs: {
-    'anthropic-messages': { baseUrl: 'https://open.cherryin.net' },
-    'openai-chat-completions': { baseUrl: 'https://open.cherryin.net' }
+    'anthropic-messages': { baseUrl: 'https://dmxapi.example.com' },
+    'openai-chat-completions': { baseUrl: 'https://dmxapi.example.com' }
   }
 } as unknown as Provider
 
@@ -428,27 +428,27 @@ describe('writeCliConfigDraft', () => {
       })
     })
 
-    it('normalizes a versioned CherryIN endpoint before writing Claude Code config', async () => {
-      const versionedCherryinProvider = {
-        ...cherryinProvider,
+    it('normalizes a versioned relay endpoint before writing Claude Code config', async () => {
+      const versionedRelayProvider = {
+        ...dmxapiProvider,
         endpointConfigs: {
-          ...cherryinProvider.endpointConfigs,
-          'anthropic-messages': { baseUrl: 'https://open.cherryin.net/v1/' }
+          ...dmxapiProvider.endpointConfigs,
+          'anthropic-messages': { baseUrl: 'https://dmxapi.example.com/v1/' }
         }
       } as Provider
       mockGet({
-        '/providers/cherryin': () => versionedCherryinProvider,
-        '/providers/cherryin/api-keys': () => ({ keys: [enabledKey] }),
+        '/providers/dmxapi': () => versionedRelayProvider,
+        '/providers/dmxapi/api-keys': () => ({ keys: [enabledKey] }),
         '/models/': () => null
       })
 
       await writeCliConfigDraft({
         cliTool: CodeCli.CLAUDE_CODE,
-        modelId: 'cherryin::moonshotai/kimi-k3'
+        modelId: 'dmxapi::moonshotai/kimi-k3'
       })
 
       expect(JSON.parse(written!.content).env).toEqual({
-        ANTHROPIC_BASE_URL: 'https://open.cherryin.net',
+        ANTHROPIC_BASE_URL: 'https://dmxapi.example.com',
         ANTHROPIC_AUTH_TOKEN: 'sk-secret',
         ANTHROPIC_MODEL: 'moonshotai/kimi-k3'
       })
@@ -1281,19 +1281,19 @@ describe('writeCliConfigDraft', () => {
       expect(settings.advanced).toBeUndefined()
     })
 
-    it('resolves a CherryIN-style aggregator base URL from its default chat endpoint', async () => {
+    it('resolves an aggregator base URL from its default chat endpoint', async () => {
       mockGet({
-        '/providers/cherryin': () => cherryinProvider,
-        '/providers/cherryin/api-keys': () => ({ keys: [enabledKey] }),
+        '/providers/dmxapi': () => dmxapiProvider,
+        '/providers/dmxapi/api-keys': () => ({ keys: [enabledKey] }),
         '/models/': () => null
       })
 
       await writeCliConfigDraft({
         cliTool: CodeCli.GEMINI_CLI,
-        modelId: 'cherryin::agent/deepseek-v4-flash'
+        modelId: 'dmxapi::agent/deepseek-v4-flash'
       })
 
-      expect(findWrite('.env').content).toContain('GOOGLE_GEMINI_BASE_URL=https://open.cherryin.net')
+      expect(findWrite('.env').content).toContain('GOOGLE_GEMINI_BASE_URL=https://dmxapi.example.com')
       const settings = JSON.parse(findWrite('settings.json').content)
       expect(settings.model).toEqual({ name: 'agent/deepseek-v4-flash' })
     })

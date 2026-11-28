@@ -32,7 +32,7 @@ async function readMarketplace<T>(url: string, read: (response: Response) => Pro
   const timer = setTimeout(() => controller.abort(), timeout)
   try {
     const response = await net.fetch(url, { signal: controller.signal })
-    if (!response.ok) throw new Error(`CherryIN HTTP ${response.status}`)
+    if (!response.ok) throw new Error(`Cherry skill marketplace HTTP ${response.status}`)
     return await read(response)
   } finally {
     clearTimeout(timer)
@@ -41,7 +41,7 @@ async function readMarketplace<T>(url: string, read: (response: Response) => Pro
 }
 
 async function readMarketplaceJson(response: Response): Promise<unknown> {
-  if (!response.body) throw new Error('Empty CherryIN response')
+  if (!response.body) throw new Error('Empty Cherry skill marketplace response')
   const reader = response.body.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
@@ -50,7 +50,7 @@ async function readMarketplaceJson(response: Response): Promise<unknown> {
       const { done, value } = await reader.read()
       if (done) break
       size += value.byteLength
-      if (size > MAX_MARKETPLACE_JSON_BYTES) throw new Error('CherryIN response exceeds the size limit')
+      if (size > MAX_MARKETPLACE_JSON_BYTES) throw new Error('Cherry skill marketplace response exceeds the size limit')
       chunks.push(value)
     }
     return JSON.parse(new TextDecoder().decode(Buffer.concat(chunks, size)))
@@ -85,7 +85,7 @@ export async function getMarketplaceSkill(id: string, readMembers = false): Prom
     `${CHERRY_SKILL_MARKETPLACE_URL}/api/skills/${encodeURIComponent(id)}`,
     async (response) => CherrySkillDetailSchema.parse(await readMarketplaceJson(response))
   )
-  if (skill.id !== id) throw new Error('CherryIN skill is unavailable')
+  if (skill.id !== id) throw new Error('Cherry skill marketplace skill is unavailable')
   const detail = { ...summarizeSkill(skill), longDescription: skill.longDescription }
   if (readMembers && detail.hasPackage && !detail.membersKnown) {
     const downloaded = await downloadMarketplaceSkill(detail)
@@ -163,7 +163,7 @@ export async function downloadSkillPackage(url: string, collection = false) {
 }
 
 export async function downloadMarketplaceSkill(skill: MarketplaceSkillDetail) {
-  if (!skill.hasPackage) throw new Error('CherryIN skill has no installable package')
+  if (!skill.hasPackage) throw new Error('Cherry skill marketplace skill has no installable package')
   const downloaded = await downloadSkillPackage(
     CHERRY_SKILL_MARKETPLACE_URL + '/api/skills/' + encodeURIComponent(skill.id) + '/download',
     skill.tags.includes('collection')

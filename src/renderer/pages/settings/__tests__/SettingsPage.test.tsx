@@ -51,7 +51,7 @@ vi.mock('@renderer/hooks/useMacTransparentWindow', () => ({
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => (
     <>
-      <a href="https://open.cherryin.ai" target="_blank" rel="noreferrer">
+      <a href="https://provider.example.com" target="_blank" rel="noreferrer">
         <span>Provider website</span>
       </a>
       <a href="#provider">Internal settings</a>
@@ -117,7 +117,7 @@ describe('SettingsPage', () => {
       const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: type === 'auxclick' ? 1 : 0 })
       fireEvent(screen.getByText('Provider website'), event)
       expect(event.defaultPrevented).toBe(true)
-      expect(ipcApi.request).toHaveBeenCalledWith('system.shell.open_external_website', 'https://open.cherryin.ai/')
+      expect(ipcApi.request).toHaveBeenCalledWith('system.shell.open_external_website', 'https://provider.example.com/')
     }
   )
 

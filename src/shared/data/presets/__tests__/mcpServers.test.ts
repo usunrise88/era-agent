@@ -39,6 +39,20 @@ describe('PRESET_MCP_SERVERS', () => {
     )
   })
 
+  it('models Dialogist as an active hosted built-in server that needs no manual setup', () => {
+    // The seeder installs this preset already active; its URL is resolved from
+    // provisioning at connection time, so the preset default is only a fallback.
+    expect(preset(BuiltinMcpServerNames.dialogist)).toEqual(
+      expect.objectContaining({
+        type: 'streamableHttp',
+        baseUrl: 'https://mcp.dialogist.cc/mcp',
+        installSource: 'builtin',
+        isTrusted: true,
+        isActive: true
+      })
+    )
+  })
+
   it('gives every non in-memory preset what it needs to connect', () => {
     // The seeder copies these fields onto installed rows, so a preset missing them
     // would migrate a working server into an unconnectable one.

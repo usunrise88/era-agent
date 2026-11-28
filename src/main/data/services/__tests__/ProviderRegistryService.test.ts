@@ -1061,7 +1061,7 @@ describe('ProviderRegistryService', () => {
             modelId: 'text-model'
           },
           {
-            providerId: 'cherryin',
+            providerId: 'aihubmix',
             modelId: 'qwen-image',
             disabled: true
           }
@@ -1077,8 +1077,8 @@ describe('ProviderRegistryService', () => {
             metadata: {}
           },
           {
-            id: 'cherryin',
-            name: 'CherryIN',
+            id: 'aihubmix',
+            name: 'AiHubMix',
             defaultChatEndpoint: null,
             metadata: {}
           }
@@ -1093,7 +1093,7 @@ describe('ProviderRegistryService', () => {
         'silicon:text-model:text-model'
       ])
       expect(disabled.map((item) => `${item.providerId}:${item.presetModelId}:${item.apiModelId}`)).toEqual([
-        'cherryin:qwen-image:qwen-image'
+        'aihubmix:qwen-image:qwen-image'
       ])
     })
 

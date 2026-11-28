@@ -20,7 +20,15 @@ describe('skill export policy', () => {
   )
 
   it('explicitly classifies every bundled skill exactly once', async () => {
-    const exportable = ['find-skills', 'office-transform', 'skill-creator']
+    const exportable = [
+      'avoid-ai-writing',
+      'find-skills',
+      'humanizer',
+      'office-transform',
+      'pdf-build',
+      'skill-creator',
+      'stop-slop'
+    ]
     const resources = new URL('../../../../../resources/skills/', import.meta.url)
     const folders: string[] = []
     for (const entry of await fs.readdir(resources, { withFileTypes: true })) {

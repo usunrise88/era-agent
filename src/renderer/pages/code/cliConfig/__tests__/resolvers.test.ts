@@ -69,16 +69,16 @@ describe('resolveGeminiBaseUrl', () => {
     expect(resolveGeminiBaseUrl(provider({ id: 'aihubmix' }))).toBe('https://aihubmix.com/gemini')
   })
 
-  it('uses the default-chat-endpoint host as-is for aggregators without a /gemini sub-path (CherryIN)', () => {
+  it('uses the default-chat-endpoint host as-is for aggregators without a /gemini sub-path', () => {
     expect(
       resolveGeminiBaseUrl(
         provider({
-          id: 'cherryin',
+          id: 'dmxapi',
           defaultChatEndpoint: 'openai-chat-completions',
-          endpointConfigs: { 'openai-chat-completions': { baseUrl: 'https://open.cherryin.net' } }
+          endpointConfigs: { 'openai-chat-completions': { baseUrl: 'https://dmxapi.example.com' } }
         })
       )
-    ).toBe('https://open.cherryin.net')
+    ).toBe('https://dmxapi.example.com')
   })
 
   it('returns empty for a provider with no resolvable endpoint', () => {

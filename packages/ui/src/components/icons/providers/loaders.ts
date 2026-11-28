@@ -38,7 +38,7 @@ export const PROVIDER_ICON_LOADERS = {
   canva: () => import('./canva/canva').then(({ CanvaIcon }) => CanvaIcon),
   cephalon: () => import('./cephalon').then(({ CephalonIcon }) => CephalonIcon),
   cerebras: () => import('./cerebras').then(({ CerebrasIcon }) => CerebrasIcon),
-  cherryin: () => import('./cherryin').then(({ CherryinIcon }) => CherryinIcon),
+  cherryai: () => import('./cherryai').then(({ CherryaiIcon }) => CherryaiIcon),
   'claude-code': () => import('./claude-code').then(({ ClaudeCodeIcon }) => ClaudeCodeIcon),
   cloudflare: () => import('./cloudflare').then(({ CloudflareIcon }) => CloudflareIcon),
   cohere: () => import('./cohere').then(({ CohereIcon }) => CohereIcon),

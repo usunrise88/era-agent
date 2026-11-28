@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { usePreference } from '@data/hooks/usePreference'
 import i18n from '@renderer/i18n/resolver'
-import { defaultLanguage } from '@shared/utils/languages'
+import { resolveStartupLanguage } from '@shared/utils/languages'
 
 /**
  * Keep i18next's active language in sync with the `app.language` preference.
@@ -18,6 +18,6 @@ export function useLanguageSync(): void {
   const [language] = usePreference('app.language')
 
   useEffect(() => {
-    void i18n.changeLanguage(language || navigator.language || defaultLanguage)
+    void i18n.changeLanguage(resolveStartupLanguage(language, navigator.language))
   }, [language])
 }

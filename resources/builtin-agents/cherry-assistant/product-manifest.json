@@ -891,13 +891,9 @@
     }
   ],
   "providers": {
-    "version": "5179a16fddc562d9",
-    "count": 68,
+    "version": "fda1b73d4d8dfaf7",
+    "count": 67,
     "entries": [
-      {
-        "id": "cherryin",
-        "name": "CherryIN"
-      },
       {
         "id": "silicon",
         "name": "Silicon"

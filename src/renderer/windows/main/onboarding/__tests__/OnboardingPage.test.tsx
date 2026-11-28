@@ -7,18 +7,16 @@ import {
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SWRConfig } from 'swr'
 
 import {
   CHERRY_CLOUD_PROVIDER_ID,
   CHERRYAI_DEFAULT_UNIQUE_MODEL_ID,
   CHERRYAI_PROVIDER_ID
 } from '@shared/data/presets/cherryai'
+import type { DialogistAuthState } from '@shared/ipc/schemas/dialogist'
 import { LATEST_PRIVACY_POLICY_VERSION } from '@shared/utils/constants'
 
-const addApiKeyMock = vi.fn()
-const updateProviderMock = vi.fn()
-const oauthWithCherryInMock = vi.fn()
-const syncProviderModelsMock = vi.fn()
 const toastSuccessMock = vi.fn()
 const toastErrorMock = vi.fn()
 const modelSettingsPropsMock = vi.fn()
@@ -42,6 +40,15 @@ const i18nMock = vi.hoisted(() => ({
   language: 'en-US',
   resolvedLanguage: 'en-US'
 }))
+const brandMocks = vi.hoisted(() => ({
+  dialogistAuth: false,
+  cherryCloud: false
+}))
+const dialogistMocks = vi.hoisted(() => ({
+  state: null as DialogistAuthState | null,
+  loginResult: null as { outcome: 'signed-in'; state: DialogistAuthState } | null,
+  stateListener: undefined as ((state: DialogistAuthState) => void) | undefined
+}))
 const enabledProvidersMock: Array<{ id: string; isEnabled: boolean }> = []
 const enabledModelsMock: Array<{ id: string; providerId: string; isEnabled: boolean; capabilities: string[] }> = []
 const selectedModelsMock: {
@@ -55,6 +62,21 @@ const defaultUseMultiplePreferencesImplementation = mockUseMultiplePreferences.g
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
+
+vi.mock('@shared/utils/brand', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  return {
+    ...actual,
+    getActiveBrand: () => ({
+      ...actual.BRAND_PROFILES[actual.getActiveBrandId()],
+      features: {
+        ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features,
+        dialogistAuth: brandMocks.dialogistAuth,
+        cherryCloud: brandMocks.cherryCloud
+      }
+    })
+  }
+})
 
 vi.mock('@data/DataApiService', () => ({
   dataApiService: dataApiMocks
@@ -87,6 +109,8 @@ vi.mock('@renderer/ipc', () => {
     ipcApi: {
       request: async (route: string, ...args: unknown[]) => {
         if (route === 'cherry_cloud.account.get') return receipt(await cloudMocks.ipcRequest('cherry_cloud.status.get'))
+        if (route === 'dialogist.auth.get_state') return dialogistMocks.state
+        if (route === 'dialogist.auth.login') return dialogistMocks.loginResult
         const result = await cloudMocks.ipcRequest(route, ...args)
         if (route === 'cherry_cloud.login.start' && result?.phase === 'authorizing') {
           cloudMocks.statusListener?.(result)
@@ -97,15 +121,12 @@ vi.mock('@renderer/ipc', () => {
     },
     useIpcOn: vi.fn((event: string, listener: (value: unknown) => void) => {
       if (event === 'cherry_cloud.account_changed') cloudMocks.statusListener = (status) => listener(receipt(status))
+      if (event === 'dialogist.auth.state_changed') dialogistMocks.stateListener = (state) => listener(state)
     })
   }
 })
 
 vi.mock('@renderer/hooks/useProvider', () => ({
-  useProvider: () => ({
-    addApiKey: addApiKeyMock,
-    updateProvider: updateProviderMock
-  }),
   useProviders: () => ({ providers: enabledProvidersMock, isLoading: false })
 }))
 
@@ -116,7 +137,6 @@ vi.mock('@renderer/hooks/useModel', () => ({
 
 vi.mock('@renderer/services/oauth', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  oauthWithCherryIn: (...args: unknown[]) => oauthWithCherryInMock(...args)
 }))
 
 vi.mock('@renderer/services/toast', () => ({
@@ -131,11 +151,7 @@ vi.mock('@renderer/components/WindowControls', () => ({
 }))
 
 vi.mock('@renderer/pages/settings/ProviderSettings', () => ({
-  ProviderSettingsPage: () => <div data-testid="provider-settings" />,
-  useProviderModelSync: () => ({
-    syncProviderModels: syncProviderModelsMock,
-    isSyncingModels: false
-  })
+  ProviderSettingsPage: () => <div data-testid="provider-settings" />
 }))
 
 vi.mock('@renderer/pages/settings/ModelSettings/ModelSettings', () => ({
@@ -185,6 +201,59 @@ async function openModelSelection() {
   await screen.findByTestId('model-settings')
 }
 
+// Dialogist sign-in tests share one SWR cache by default, so give each a fresh
+// cache to avoid a previous test's signed-in state leaking into the next mount.
+function renderDialogist() {
+  return render(
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+      <OnboardingPage />
+    </SWRConfig>
+  )
+}
+
+function dialogistProvisioning(overrides: { default_model?: string | null } = {}) {
+  const defaultModel = 'default_model' in overrides ? overrides.default_model : 'qwen-max'
+  return {
+    ai_gateway: {
+      enabled: true,
+      base_url: 'https://gw.dialogist.cc/v1',
+      default_model: defaultModel
+    },
+    atlas: { enabled: false, base_url: null, audience: 'atlas', token_endpoint: null, state: null, roles: [] },
+    mcp: { enabled: true, url: 'https://mcp.dialogist.cc/mcp', oauth_metadata_url: null },
+    installation: { id: 'inst-1', name: { en: 'Dialogist' }, portal_url: 'https://id.dialogist.cc' },
+    profile: {
+      sub: 'u1',
+      email: 'alice@dialogist.cc',
+      name: 'Alice',
+      active_org: {
+        id: 'org-1',
+        name: 'Dialogist Org',
+        slug: 'dialogist',
+        role: 'admin',
+        status: 'active',
+        suspend_reason: null
+      },
+      orgs: []
+    },
+    products: []
+  }
+}
+
+function dialogistAuthState(overrides: Partial<DialogistAuthState> = {}): DialogistAuthState {
+  return {
+    phase: 'signed-out',
+    issuerUrl: 'https://id.dialogist.cc',
+    activeOrgId: null,
+    expiresAt: null,
+    provisioningStatus: 'idle',
+    provisioningError: null,
+    lastSyncedAt: null,
+    provisioning: null,
+    ...overrides
+  }
+}
+
 describe('OnboardingPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -213,10 +282,6 @@ describe('OnboardingPage', () => {
     }
     MockUsePreferenceUtils.resetMocks()
     i18nMock.changeLanguage.mockResolvedValue(undefined)
-    oauthWithCherryInMock.mockResolvedValue('sk-test')
-    addApiKeyMock.mockResolvedValue(undefined)
-    updateProviderMock.mockResolvedValue(undefined)
-    syncProviderModelsMock.mockResolvedValue([{ id: 'cherryin::gpt-4o-mini', providerId: 'cherryin', isEnabled: true }])
     dataApiMocks.get.mockImplementation(async (path: string) => {
       if (path === '/assistants') return { items: [], total: 0 }
       if (path === '/agents') return { items: [], total: 0 }
@@ -236,6 +301,11 @@ describe('OnboardingPage', () => {
     MockUsePreferenceUtils.setPreferenceValue('app.onboarding.provider_setup.status', 'pending')
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.data_collection.enabled', true)
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.policy_version', LATEST_PRIVACY_POLICY_VERSION)
+    brandMocks.dialogistAuth = false
+    brandMocks.cherryCloud = false
+    dialogistMocks.state = dialogistAuthState()
+    dialogistMocks.loginResult = null
+    dialogistMocks.stateListener = undefined
   })
 
   afterEach(() => {
@@ -629,57 +699,14 @@ describe('OnboardingPage', () => {
     expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.data_collection.enabled')).toBe(false)
   })
 
-  it('starts CherryIN login without privacy acceptance and disables data collection', async () => {
-    MockUsePreferenceUtils.setPreferenceValue('app.privacy.policy_version', '')
-    oauthWithCherryInMock.mockImplementation(async (setKey: (keys: string) => Promise<void>) => {
-      await setKey('sk-one')
-      return 'sk-one'
-    })
-    render(<OnboardingPage />)
-
-    fireEvent.click(screen.getByRole('checkbox', { name: 'onboarding.privacy.accept_policy' }))
-    await waitFor(() =>
-      expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.data_collection.enabled')).toBe(false)
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'onboarding.welcome.login_cherryin' }))
-
-    await waitFor(() => expect(oauthWithCherryInMock).toHaveBeenCalledTimes(1))
-    expect(screen.queryByTestId('privacy-policy-dialog')).not.toBeInTheDocument()
-    expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.policy_version')).toBe('')
-    expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.data_collection.enabled')).toBe(false)
-  })
-
-  it('uses CherryIN in the CN edition when Cherry Account onboarding is disabled', async () => {
-    const user = userEvent.setup()
-    cloudMocks.appEdition = 'cn'
-    render(<OnboardingPage />)
-
-    await user.click(screen.getByRole('button', { name: 'onboarding.welcome.login_cherryin' }))
-
-    await waitFor(() => expect(oauthWithCherryInMock).toHaveBeenCalledTimes(1))
-    expect(cloudMocks.ipcRequest).not.toHaveBeenCalled()
-  })
-
-  it('keeps CherryIN in the global edition when Cherry Account onboarding is enabled', async () => {
-    const user = userEvent.setup()
-    render(<OnboardingPage enableCherryAccountLogin />)
-
-    await user.click(screen.getByRole('button', { name: 'onboarding.welcome.login_cherryin' }))
-
-    await waitFor(() => expect(oauthWithCherryInMock).toHaveBeenCalledTimes(1))
-    expect(cloudMocks.ipcRequest).not.toHaveBeenCalled()
-  })
-
-  it('uses cancellable Cherry Cloud login instead of CherryIN in the CN edition', async () => {
+  it('uses cancellable Cherry Cloud login in the CN edition', async () => {
     const user = userEvent.setup()
     cloudMocks.appEdition = 'cn'
     render(<OnboardingPage enableCherryAccountLogin />)
 
-    expect(screen.queryByRole('button', { name: 'onboarding.welcome.login_cherryin' })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'onboarding.welcome.login_cherry_cloud' }))
 
     expect(cloudMocks.ipcRequest).toHaveBeenCalledWith('cherry_cloud.login.start')
-    expect(oauthWithCherryInMock).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'settings.provider.cherry_cloud.signing_in' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'common.cancel' }))
@@ -742,6 +769,7 @@ describe('OnboardingPage', () => {
 
   it('opens provider setup after the warning even when an ordinary chat model is available', async () => {
     const user = userEvent.setup()
+    brandMocks.cherryCloud = true
     cloudMocks.appEdition = 'cn'
     render(<OnboardingPage enableCherryAccountLogin />)
 
@@ -878,84 +906,81 @@ describe('OnboardingPage', () => {
     await waitFor(() => expect(MockUsePreferenceUtils.getPreferenceValue('app.language')).toBe('zh-CN'))
   })
 
-  it('disables login while waiting and restores the action after timeout', async () => {
-    vi.useFakeTimers()
-    oauthWithCherryInMock.mockImplementation(() => new Promise<string>(() => {}))
-    render(<OnboardingPage />)
+  it('completes onboarding via Dialogist when provisioning returns a default model', async () => {
+    const user = userEvent.setup()
+    brandMocks.dialogistAuth = true
+    dialogistMocks.loginResult = {
+      outcome: 'signed-in',
+      state: dialogistAuthState({
+        phase: 'signed-in',
+        provisioningStatus: 'ready',
+        provisioning: dialogistProvisioning({ default_model: 'qwen-max' })
+      })
+    }
 
-    const loginButton = screen.getByRole('button', { name: 'onboarding.welcome.login_cherryin' })
-    await act(async () => fireEvent.click(loginButton))
+    renderDialogist()
 
-    expect(loginButton).toBeDisabled()
+    await user.click(await screen.findByRole('button', { name: 'dialogist.provider.sign_in_button' }))
 
-    await act(() => vi.advanceTimersByTime(9_999))
-    expect(loginButton).toBeDisabled()
-
-    await act(() => vi.advanceTimersByTime(1))
-    expect(loginButton).toBeEnabled()
+    await waitFor(() =>
+      expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('skipped')
+    )
+    // The user lands straight in chat: no provider or model selection step.
+    expect(screen.queryByTestId('provider-settings')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('model-settings')).not.toBeInTheDocument()
   })
 
-  it('syncs CherryIN models before moving a fresh install to model selection', async () => {
-    enabledProvidersMock.splice(0, enabledProvidersMock.length, { id: 'cherryai', isEnabled: true })
-    enabledModelsMock.splice(0, enabledModelsMock.length, {
-      id: 'cherryai::qwen',
-      providerId: 'cherryai',
-      isEnabled: true,
-      capabilities: []
-    })
-    selectedModelsMock.defaultModel = { id: 'cherryai::qwen', providerId: CHERRYAI_PROVIDER_ID, capabilities: [] }
-    selectedModelsMock.quickModel = { id: 'cherryai::qwen', providerId: CHERRYAI_PROVIDER_ID, capabilities: [] }
-    selectedModelsMock.translateModel = { id: 'cherryai::qwen', providerId: CHERRYAI_PROVIDER_ID, capabilities: [] }
-    oauthWithCherryInMock.mockImplementation(async (setKey: (keys: string) => Promise<void>) => {
-      await setKey('sk-one, sk-two')
-      return 'sk-one, sk-two'
-    })
+  it('shows a workspace setup state while Dialogist provisioning is loading', async () => {
+    const user = userEvent.setup()
+    brandMocks.dialogistAuth = true
+    dialogistMocks.loginResult = {
+      outcome: 'signed-in',
+      state: dialogistAuthState({ phase: 'signed-in', provisioningStatus: 'loading' })
+    }
 
-    render(<OnboardingPage />)
+    renderDialogist()
 
-    fireEvent.click(screen.getByRole('button', { name: /onboarding\.welcome\.login_cherryin/ }))
+    await user.click(await screen.findByRole('button', { name: 'dialogist.provider.sign_in_button' }))
 
-    await waitFor(() => expect(screen.getByTestId('model-settings')).toBeInTheDocument())
-    expect(addApiKeyMock).toHaveBeenCalledWith('sk-one', 'OAuth')
-    expect(addApiKeyMock).toHaveBeenCalledWith('sk-two', 'OAuth')
-    expect(updateProviderMock).toHaveBeenCalledWith({ isEnabled: true })
-    expect(syncProviderModelsMock).toHaveBeenCalledTimes(1)
-    expect(toastSuccessMock).toHaveBeenCalledWith('onboarding.toast.connected')
+    expect(await screen.findByTestId('dialogist-provisioning')).toBeInTheDocument()
+    expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('pending')
   })
 
-  it('returns to provider setup when CherryIN sync finds no enabled model', async () => {
-    syncProviderModelsMock.mockResolvedValue([])
-    oauthWithCherryInMock.mockImplementation(async (setKey: (keys: string) => Promise<void>) => {
-      await setKey('sk-one')
-      return 'sk-one'
-    })
+  it('falls back to provider setup when Dialogist provisioning fails', async () => {
+    const user = userEvent.setup()
+    brandMocks.dialogistAuth = true
+    dialogistMocks.loginResult = {
+      outcome: 'signed-in',
+      state: dialogistAuthState({ phase: 'signed-in', provisioningStatus: 'error', provisioningError: 'boom' })
+    }
 
-    render(<OnboardingPage />)
+    renderDialogist()
 
-    fireEvent.click(screen.getByRole('button', { name: /onboarding\.welcome\.login_cherryin/ }))
+    await user.click(await screen.findByRole('button', { name: 'dialogist.provider.sign_in_button' }))
 
     expect(await screen.findByTestId('provider-settings')).toBeInTheDocument()
-    expect(syncProviderModelsMock).toHaveBeenCalledTimes(1)
-    expect(screen.queryByTestId('model-settings')).not.toBeInTheDocument()
-    expect(toastErrorMock).toHaveBeenCalledWith('onboarding.provider_setup.missing_model')
-    expect(toastSuccessMock).not.toHaveBeenCalled()
+    expect(toastErrorMock).toHaveBeenCalledWith('onboarding.dialogist.provisioning_error')
+    expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('pending')
   })
 
-  it('offers API key setup after CherryIN authorization without advancing to model selection', async () => {
-    oauthWithCherryInMock.mockResolvedValueOnce('')
+  it('falls back to provider setup when Dialogist provisioning returns no default model', async () => {
     const user = userEvent.setup()
-    render(<OnboardingPage />)
+    brandMocks.dialogistAuth = true
+    dialogistMocks.loginResult = {
+      outcome: 'signed-in',
+      state: dialogistAuthState({
+        phase: 'signed-in',
+        provisioningStatus: 'ready',
+        provisioning: dialogistProvisioning({ default_model: null })
+      })
+    }
 
-    await user.click(screen.getByRole('button', { name: 'onboarding.welcome.login_cherryin' }))
-    expect(await screen.findByText('settings.provider.oauth.cherryIn.missing_keys')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'onboarding.welcome.login_cherryin' })).toBeEnabled()
-    expect(screen.queryByTestId('model-settings')).not.toBeInTheDocument()
-    expect(toastErrorMock).not.toHaveBeenCalled()
+    renderDialogist()
 
-    await user.click(screen.getByRole('button', { name: 'settings.provider.get_api_key' }))
-    expect(cloudMocks.ipcRequest).toHaveBeenCalledWith(
-      'system.shell.open_external_website',
-      'https://open.cherryin.ai/console/token'
-    )
+    await user.click(await screen.findByRole('button', { name: 'dialogist.provider.sign_in_button' }))
+
+    expect(await screen.findByTestId('provider-settings')).toBeInTheDocument()
+    expect(toastErrorMock).toHaveBeenCalledWith('onboarding.dialogist.provisioning_error')
+    expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('pending')
   })
 })

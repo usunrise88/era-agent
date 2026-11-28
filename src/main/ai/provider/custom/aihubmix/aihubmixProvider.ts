@@ -49,7 +49,7 @@ export interface AihubmixProvider extends ProviderV3 {
 }
 
 // AiHubMix's Anthropic backends reject the example-induced advanced-tool-use beta.
-// Mirror the CherryIN guard to keep tool calls compatible (#22163).
+// Mirror the new-api guard to keep tool calls compatible (#22163).
 function omitToolInputExamples(options: LanguageModelV3CallOptions): LanguageModelV3CallOptions {
   if (!options.tools?.some((tool) => tool.type === 'function' && tool.inputExamples != null)) return options
 

@@ -9,6 +9,7 @@
  * - It's designed for LLM code mode, not direct user interaction
  * - It should be auto-enabled internally when needed, not manually installed
  */
+import { DIALOGIST_MCP_DEFAULT_URL } from '@shared/data/presets/dialogist'
 import type { McpServer } from '@shared/data/types/mcpServer'
 import { type BuiltinMcpServerName, BuiltinMcpServerNames } from '@shared/utils/mcp'
 
@@ -161,6 +162,19 @@ export const PRESET_MCP_SERVERS = freezePresets([
     headers: { APP: 'Cherry Studio' },
     isActive: false,
     provider: 'Nowledge',
+    installSource: 'builtin',
+    isTrusted: true
+  },
+  {
+    // The managed Dialogist MCP endpoint is tenant-provisioned: it runs without
+    // user setup, authenticates through MCP OAuth, and its URL is resolved from
+    // provisioning (see resolveBuiltinExternalMcpServer) when available.
+    name: BuiltinMcpServerNames.dialogist,
+    type: 'streamableHttp',
+    baseUrl: DIALOGIST_MCP_DEFAULT_URL,
+    headers: { APP: 'Cherry Studio' },
+    isActive: true,
+    provider: 'Dialogist',
     installSource: 'builtin',
     isTrusted: true
   }

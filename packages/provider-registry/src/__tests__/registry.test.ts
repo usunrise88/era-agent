@@ -105,7 +105,7 @@ describe('portable registry', () => {
     expect(registry.findModel('gpt-6.1-sol')?.reasoning?.controls).toContainEqual(
       expect.objectContaining({ kind: 'effort', values: expect.arrayContaining(['low', 'max']) })
     )
-    expect(registry.findOverride('cherryin', 'qwen/qwen3.5-9b')?.modelId).toBe('qwen3-5-9b')
+    expect(registry.findOverride('openrouter', 'qwen/qwen3.5-9b')?.modelId).toBe('qwen3-5-9b')
   })
 })
 

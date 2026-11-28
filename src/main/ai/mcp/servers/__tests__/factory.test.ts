@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { McpServer } from '@shared/data/types/mcpServer'
 import { getActiveBrand } from '@shared/utils/brand'
@@ -10,6 +10,8 @@ vi.mock('@application', async () => {
   const { mockApplicationFactory } = await import('@test-mocks/main/application')
   return mockApplicationFactory({})
 })
+
+const { MockApplicationUtils } = await import('@test-mocks/main/application')
 
 const { createBuiltinMcpEndpoint, getBuiltinAutoInstallEnv, resolveBuiltinExternalMcpServer } =
   await import('../factory')
@@ -63,6 +65,35 @@ describe('resolveBuiltinExternalMcpServer', () => {
       installSource: 'builtin',
       env: { QVERIS_API_KEY: apiKey ?? '' }
     })
+
+  beforeEach(() => {
+    MockApplicationUtils.resetServices()
+  })
+
+  it('resolves the Dialogist endpoint from provisioning and falls back to the preset default', () => {
+    const dialogist = server({
+      name: BuiltinMcpServerNames.dialogist,
+      type: 'streamableHttp',
+      installSource: 'builtin',
+      baseUrl: 'https://mcp.dialogist.cc/mcp'
+    })
+
+    // No provisioning yet → the preset default URL, upgraded with the brand's APP header.
+    expect(resolveBuiltinExternalMcpServer(dialogist)).toMatchObject({
+      type: 'streamableHttp',
+      baseUrl: 'https://mcp.dialogist.cc/mcp',
+      headers: { APP: getActiveBrand().name }
+    })
+
+    // A tenant-provisioned URL wins over the preset default.
+    MockApplicationUtils.setService('DialogistAuthService', {
+      getState: () => ({ provisioning: { mcp: { url: 'https://mcp.acme.internal/mcp' } } })
+    })
+    expect(resolveBuiltinExternalMcpServer(dialogist)).toMatchObject({
+      type: 'streamableHttp',
+      baseUrl: 'https://mcp.acme.internal/mcp'
+    })
+  })
 
   it('attaches the configured QVeris API key as a fallback Bearer header', () => {
     expect(resolveBuiltinExternalMcpServer(qveris('secret')).headers).toEqual({ Authorization: 'Bearer secret' })

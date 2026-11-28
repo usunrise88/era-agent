@@ -9,7 +9,6 @@ import { asSchema, generateText, jsonSchema, streamText, tool, wrapLanguageModel
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { createCherryIn } from '@cherrystudio/ai-sdk-provider'
 import { createAihubmix } from '@main/ai/provider/custom/aihubmix/aihubmixProvider'
 import { createNewApi } from '@main/ai/provider/custom/newapiProvider'
 import { createMcpInputSchema } from '@main/ai/tools/adapters/aiSdk/mcpSchema'
@@ -99,18 +98,6 @@ function captureRequest() {
 }
 
 const ANTHROPIC_PROVIDER_CASES = [
-  {
-    provider: 'cherryin',
-    modelId: 'anthropic/claude-haiku-5.5',
-    createModel: (fetch: typeof globalThis.fetch) =>
-      createCherryIn({
-        apiKey: 'test-key',
-        endpointType: 'anthropic',
-        anthropicBaseURL: 'http://127.0.0.1:1',
-        fetch
-      })('anthropic/claude-haiku-5.5'),
-    omitExamples: true
-  },
   {
     provider: 'aihubmix',
     modelId: 'claude-haiku-5-5',
@@ -1132,7 +1119,7 @@ describe('toolSchemaCompatibilityFeature', () => {
     expect(untouched).toBe(params.tools?.[0])
   })
 
-  it('sends mixed MCP enums through CherryIN Gemini while preserving the original input contract', async () => {
+  it('sends mixed MCP enums through a New API Gemini relay while preserving the original input contract', async () => {
     const original: JSONSchema7 = {
       type: 'object',
       properties: {
@@ -1161,11 +1148,13 @@ describe('toolSchemaCompatibilityFeature', () => {
     }
     const modelId = 'google/gemini-4-argon'
     const model = wrapLanguageModel({
-      model: createCherryIn({ apiKey: 'test-key', endpointType: 'gemini', fetch })(modelId),
+      model: createNewApi({ apiKey: 'test-key', baseURL: 'https://relay.invalid/v1', endpointType: 'gemini', fetch })(
+        modelId
+      ),
       middleware: await getMiddleware({
         endpointType: ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
-        runtimeProviderId: 'cherryin',
-        model: { ...GEMINI_MODEL, id: `cherryin::${modelId}`, providerId: 'cherryin', apiModelId: modelId }
+        runtimeProviderId: 'newapi',
+        model: { ...GEMINI_MODEL, id: `newapi::${modelId}`, providerId: 'newapi', apiModelId: modelId }
       })
     })
 

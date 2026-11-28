@@ -13,14 +13,66 @@ import { LoopbackCallbackTransport } from '../LoopbackCallbackTransport'
 import { OAuthRuntimeService } from '../OAuthRuntimeService'
 import type * as ProviderDefinitions from '../providerDefinitions'
 
+const { API_KEY_OAUTH_ID } = vi.hoisted(() => ({ API_KEY_OAUTH_ID: 'api-key-oauth' }))
+
 vi.mock('../providerDefinitions', async (importOriginal) => {
   const actual = await importOriginal<typeof ProviderDefinitions>()
-  const cherryin = actual.oauthProviderDefinitions.cherryin
+  const { PkceOAuthClient } = await import('../PkceOAuthClient')
+  const API_KEY_OAUTH_TIMEOUT_MS = 30_000
+  type FixtureContext = { apiHost?: string }
+  const resolveApiHost = (context?: FixtureContext): string => {
+    const apiHost = context?.apiHost ?? 'https://oauth.example.ai'
+    if (!['https://oauth.example.ai', 'https://oauth.example.dev'].includes(apiHost)) {
+      throw new Error(`Unauthorized API host: ${apiHost}`)
+    }
+    return apiHost
+  }
+  // Fixture for the API-key-returning flavor of the runtime: it keeps an OAuth
+  // session and hands back provisioned keys after persisting tokens, so the
+  // loopback + token-store + post-persist paths stay covered.
+  const apiKeyOAuthFixture = {
+    providerId: API_KEY_OAUTH_ID,
+    clientId: 'api-key-oauth-client',
+    transport: {
+      hosts: ['127.0.0.1'],
+      port: 0,
+      path: '/oauth/callback',
+      redirectUri: 'http://127.0.0.1:0/oauth/callback'
+    },
+    matchesSignInContext: (current: FixtureContext, requested: FixtureContext) => current.apiHost === requested.apiHost,
+    createClient: () => {
+      const apiHost = resolveApiHost({ apiHost: 'https://oauth.example.ai' })
+      return new PkceOAuthClient({
+        clientId: 'api-key-oauth-client',
+        authorizeUrl: `${apiHost}/oauth2/auth`,
+        tokenUrl: `${apiHost}/oauth2/token`,
+        redirectUri: 'http://127.0.0.1:0/oauth/callback',
+        scope: 'openid profile email'
+      })
+    },
+    afterPersistTokens: async (tokenData: { access_token: string }, context?: FixtureContext) => {
+      const apiHost = resolveApiHost(context)
+      const response = await net.fetch(`${apiHost}/api/v1/oauth/tokens`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        signal: AbortSignal.timeout(API_KEY_OAUTH_TIMEOUT_MS)
+      })
+      if (!response.ok) throw new Error(`Failed to fetch API keys: ${response.status}`)
+      const keys = (await response.json()) as string[]
+      return {
+        apiKeys: keys
+          .map((key) => key.trim())
+          .filter(Boolean)
+          .join(',')
+      }
+    }
+  }
+
   return {
     ...actual,
     oauthProviderDefinitions: {
       ...actual.oauthProviderDefinitions,
-      cherryin: { ...cherryin, transport: { ...cherryin.transport, port: 0 } }
+      [API_KEY_OAUTH_ID]: apiKeyOAuthFixture
     }
   }
 })
@@ -40,7 +92,10 @@ describe('OAuth login with a real callback server and token store', () => {
   beforeEach(() => {
     BaseService.resetInstances()
     service = new TestOAuthRuntimeService()
-    dbh.db.insert(userProviderTable).values({ providerId: 'cherryin', name: 'CherryIN', orderKey: 'a0' }).run()
+    dbh.db
+      .insert(userProviderTable)
+      .values({ providerId: API_KEY_OAUTH_ID, name: 'API Key OAuth', orderKey: 'a0' })
+      .run()
     vi.mocked(shell.openExternal).mockReset().mockResolvedValue()
     vi.mocked(net.fetch)
       .mockReset()
@@ -73,12 +128,12 @@ describe('OAuth login with a real callback server and token store', () => {
   }
 
   it('delivers API keys only to the initiating window and account information to observers', async () => {
-    const login = service.signIn('window-a', 'cherryin', 'owner')
+    const login = service.signIn('window-a', API_KEY_OAUTH_ID, 'owner')
     void login.catch(() => {})
-    const repeated = service.signIn('window-a', 'cherryin', 'repeated')
-    const observer = service.joinActiveSignIn('window-b', 'cherryin', 'observer')
+    const repeated = service.signIn('window-a', API_KEY_OAUTH_ID, 'repeated')
+    const observer = service.joinActiveSignIn('window-b', API_KEY_OAUTH_ID, 'observer')
     void observer.catch(() => {})
-    await expect(service.signIn('window-b', 'cherryin', 'other')).rejects.toThrow(/another window/)
+    await expect(service.signIn('window-b', API_KEY_OAUTH_ID, 'other')).rejects.toThrow(/another window/)
 
     await authorize()
 
@@ -91,13 +146,13 @@ describe('OAuth login with a real callback server and token store', () => {
     })
   })
 
-  it('rejects a second CherryIN login to a different server without interrupting the first', async () => {
-    const login = service.signIn('window-a', 'cherryin', 'owner', { apiHost: 'https://open.cherryin.ai' })
+  it('rejects a second login to a different server without interrupting the first', async () => {
+    const login = service.signIn('window-a', API_KEY_OAUTH_ID, 'owner', { apiHost: 'https://oauth.example.ai' })
     void login.catch(() => {})
     await vi.waitFor(() => expect(shell.openExternal).toHaveBeenCalledOnce())
 
     await expect(
-      service.signIn('window-a', 'cherryin', 'other', { apiHost: 'https://open.cherryin.dev' })
+      service.signIn('window-a', API_KEY_OAUTH_ID, 'other', { apiHost: 'https://oauth.example.dev' })
     ).rejects.toThrow(/another server/)
 
     await authorize()
@@ -105,9 +160,9 @@ describe('OAuth login with a real callback server and token store', () => {
   })
 
   it('rejects callers without a managed window before starting or observing a login', async () => {
-    await expect(service.signIn(null, 'cherryin', 'unknown')).rejects.toThrow(/managed window/)
-    await expect(service.joinActiveSignIn(null, 'cherryin', 'unknown')).rejects.toThrow(/managed window/)
-    await expect(service.cancelSignIn(null, 'cherryin', 'unknown')).rejects.toThrow(/managed window/)
+    await expect(service.signIn(null, API_KEY_OAUTH_ID, 'unknown')).rejects.toThrow(/managed window/)
+    await expect(service.joinActiveSignIn(null, API_KEY_OAUTH_ID, 'unknown')).rejects.toThrow(/managed window/)
+    await expect(service.cancelSignIn(null, API_KEY_OAUTH_ID, 'unknown')).rejects.toThrow(/managed window/)
     expect(shell.openExternal).not.toHaveBeenCalled()
     expect(dbh.db.select().from(userProviderTable).get()?.authConfig).toBeNull()
   })
@@ -116,24 +171,26 @@ describe('OAuth login with a real callback server and token store', () => {
     'allows a registered %s to cancel without trusting another window’s request id',
     async (windowId) => {
       let outcome: unknown = 'pending'
-      const login = service.signIn('window-a', 'cherryin', 'owner').catch((error: unknown) => {
+      const login = service.signIn('window-a', API_KEY_OAUTH_ID, 'owner').catch((error: unknown) => {
         outcome = error
         return error
       })
       await vi.waitFor(() => expect(shell.openExternal).toHaveBeenCalledOnce())
-      await service.cancelSignIn('window-b', 'cherryin', 'owner')
+      await service.cancelSignIn('window-b', API_KEY_OAUTH_ID, 'owner')
       expect(outcome).toBe('pending')
 
-      const remounted = service.joinActiveSignIn('window-a', 'cherryin', 'remounted').catch((error: unknown) => error)
-      const observer = service.joinActiveSignIn('window-b', 'cherryin', 'owner').catch((error: unknown) => error)
-      await service.cancelSignIn(windowId, 'cherryin', windowId === 'window-a' ? 'remounted' : 'owner')
+      const remounted = service
+        .joinActiveSignIn('window-a', API_KEY_OAUTH_ID, 'remounted')
+        .catch((error: unknown) => error)
+      const observer = service.joinActiveSignIn('window-b', API_KEY_OAUTH_ID, 'owner').catch((error: unknown) => error)
+      await service.cancelSignIn(windowId, API_KEY_OAUTH_ID, windowId === 'window-a' ? 'remounted' : 'owner')
       for (const result of await Promise.all([login, remounted, observer])) {
         expect(result).toBeInstanceOf(OAuthSignInCancelledError)
       }
 
-      const retry = service.signIn('window-a', 'cherryin', 'retry')
+      const retry = service.signIn('window-a', API_KEY_OAUTH_ID, 'retry')
       void retry.catch(() => {})
-      await service.cancelSignIn('window-a', 'cherryin', 'owner')
+      await service.cancelSignIn('window-a', API_KEY_OAUTH_ID, 'owner')
       await authorize(1)
       await expect(retry).resolves.toEqual({ accountId: null, apiKeys: 'private-key' })
     }
@@ -144,9 +201,9 @@ describe('OAuth login with a real callback server and token store', () => {
     vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(staleTimeout.signal)
     const browserError = new Error('Browser launch failed')
     vi.mocked(shell.openExternal).mockRejectedValueOnce(browserError)
-    await expect(service.signIn('window-a', 'cherryin', 'failed')).rejects.toHaveProperty('cause', browserError)
+    await expect(service.signIn('window-a', API_KEY_OAUTH_ID, 'failed')).rejects.toHaveProperty('cause', browserError)
 
-    const retry = service.signIn('window-a', 'cherryin', 'retry')
+    const retry = service.signIn('window-a', API_KEY_OAUTH_ID, 'retry')
     void retry.catch(() => {})
     await vi.waitFor(() => expect(shell.openExternal).toHaveBeenCalledTimes(2))
     staleTimeout.abort()
@@ -172,7 +229,7 @@ describe('OAuth login with a real callback server and token store', () => {
             signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
           })
       )
-    const login = service.signIn('window-a', 'cherryin', 'timeout')
+    const login = service.signIn('window-a', API_KEY_OAUTH_ID, 'timeout')
     void login.catch(() => {})
     await authorize()
     await vi.waitFor(() => expect(keyTimeout).toBeDefined())
@@ -185,7 +242,7 @@ describe('OAuth login with a real callback server and token store', () => {
       refreshToken: 'private-refresh'
     })
 
-    const retry = service.signIn('window-a', 'cherryin', 'retry')
+    const retry = service.signIn('window-a', API_KEY_OAUTH_ID, 'retry')
     void retry.catch(() => {})
     await authorize(1)
     await expect(retry).resolves.toEqual({ accountId: null, apiKeys: 'private-key' })
