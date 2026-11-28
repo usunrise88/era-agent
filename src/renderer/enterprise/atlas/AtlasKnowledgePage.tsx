@@ -173,9 +173,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
   const filteredBases = useMemo(() => {
     const q = kbSearch.trim().toLowerCase()
     if (!q) return bases
-    return bases.filter(
-      (b) => b.name.toLowerCase().includes(q) || (b.description?.toLowerCase().includes(q) ?? false)
-    )
+    return bases.filter((b) => b.name.toLowerCase().includes(q) || (b.description?.toLowerCase().includes(q) ?? false))
   }, [bases, kbSearch])
 
   const handlePickAndUploadFiles = useCallback(async () => {
@@ -413,9 +411,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                     <div className="flex flex-wrap items-center gap-2">
                       <h1 className="truncate text-lg font-semibold text-foreground">{selectedBase.name}</h1>
                       {renderIndexingBadge(
-                        indexingStatus && indexingStatus.active_jobs > 0
-                          ? 'indexing'
-                          : selectedBase.indexing_state,
+                        indexingStatus && indexingStatus.active_jobs > 0 ? 'indexing' : selectedBase.indexing_state,
                         indexingStatus?.progress_pct ?? selectedBase.indexing_progress_pct,
                         t
                       )}
@@ -437,11 +433,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void openWebUi(selectedBase.id)}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void openWebUi(selectedBase.id)}>
                       <OpenNewWindow className="size-3.5" aria-hidden />
                       {t('atlas.actions.open_webui')}
                     </Button>
@@ -469,11 +461,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-5 py-2.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={mutating}
-                      onClick={() => void handlePickAndUploadFiles()}>
+                    <Button type="button" size="sm" disabled={mutating} onClick={() => void handlePickAndUploadFiles()}>
                       <Upload className="size-3.5" aria-hidden />
                       {t('atlas.actions.upload_files')}
                     </Button>

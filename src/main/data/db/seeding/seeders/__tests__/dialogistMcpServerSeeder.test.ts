@@ -1,10 +1,10 @@
+import { setupTestDatabase } from '@test-helpers/db'
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import { DialogistMcpServerSeeder } from '@data/db/seeding/seeders/dialogistMcpServerSeeder'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
-import { setupTestDatabase } from '@test-helpers/db'
 
 const brandMocks = vi.hoisted(() => ({ dialogistAuth: true }))
 
@@ -14,7 +14,10 @@ vi.mock('@shared/utils/brand', async (importOriginal) => {
     ...actual,
     getActiveBrand: () => ({
       ...actual.BRAND_PROFILES[actual.getActiveBrandId()],
-      features: { ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features, dialogistAuth: brandMocks.dialogistAuth }
+      features: {
+        ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features,
+        dialogistAuth: brandMocks.dialogistAuth
+      }
     })
   }
 })

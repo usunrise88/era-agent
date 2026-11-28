@@ -2,7 +2,6 @@ import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 
 import { loggerService } from '@logger'
-
 import type {
   AtlasChunkingStrategy,
   AtlasClientLimits,
@@ -282,10 +281,7 @@ export class AtlasApiClient {
     return this.requestJson<AtlasKnowledgeBasePage>(`/knowledge-bases${qs}`)
   }
 
-  public createKnowledgeBase(
-    domainId: string,
-    payload: AtlasCreateKnowledgeBasePayload
-  ): Promise<AtlasKnowledgeBase> {
+  public createKnowledgeBase(domainId: string, payload: AtlasCreateKnowledgeBasePayload): Promise<AtlasKnowledgeBase> {
     return this.requestJson<AtlasKnowledgeBase>(`/domains/${encodeURIComponent(domainId)}/knowledge-bases`, {
       method: 'POST',
       body: {
@@ -404,10 +400,9 @@ export class AtlasApiClient {
   }
 
   public deleteSource(kbId: string, sourceId: string): Promise<void> {
-    return this.requestVoid(
-      `/knowledge-bases/${encodeURIComponent(kbId)}/sources/${encodeURIComponent(sourceId)}`,
-      { method: 'DELETE' }
-    )
+    return this.requestVoid(`/knowledge-bases/${encodeURIComponent(kbId)}/sources/${encodeURIComponent(sourceId)}`, {
+      method: 'DELETE'
+    })
   }
 
   public reindexSource(kbId: string, sourceId: string): Promise<AtlasJob> {

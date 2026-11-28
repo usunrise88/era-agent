@@ -84,9 +84,7 @@ export const getWindowsBackgroundMaterial = () => {
  * `off` forces a fully opaque window so the renderer falls back to honest
  * solid surfaces — never a "translucency" with nothing real behind it.
  */
-export const resolveWindowBackgroundMaterial = (
-  transparency: WindowTransparency | undefined
-): 'mica' | undefined => {
+export const resolveWindowBackgroundMaterial = (transparency: WindowTransparency | undefined): 'mica' | undefined => {
   if (transparency === 'off') return undefined
   return getWindowsBackgroundMaterial()
 }

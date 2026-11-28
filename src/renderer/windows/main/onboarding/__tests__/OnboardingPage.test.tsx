@@ -6,8 +6,8 @@ import {
 } from '@test-mocks/renderer/usePreference'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SWRConfig } from 'swr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   CHERRY_CLOUD_PROVIDER_ID,
@@ -136,7 +136,7 @@ vi.mock('@renderer/hooks/useModel', () => ({
 }))
 
 vi.mock('@renderer/services/oauth', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+  ...(await importOriginal<object>())
 }))
 
 vi.mock('@renderer/services/toast', () => ({

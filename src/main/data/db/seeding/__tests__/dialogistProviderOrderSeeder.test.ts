@@ -12,7 +12,10 @@ vi.mock('@shared/utils/brand', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@shared/utils/brand')>()
   return {
     ...actual,
-    getActiveBrand: () => ({ ...actual.getActiveBrand(), features: { ...actual.getActiveBrand().features, ...brandFeatures } })
+    getActiveBrand: () => ({
+      ...actual.getActiveBrand(),
+      features: { ...actual.getActiveBrand().features, ...brandFeatures }
+    })
   }
 })
 
@@ -79,11 +82,7 @@ describe('DialogistProviderOrderSeeder', () => {
 
     new DialogistProviderOrderSeeder().run(dbh.db)
 
-    const [row] = dbh.db
-      .select()
-      .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, 'dialogist'))
-      .all()
+    const [row] = dbh.db.select().from(userProviderTable).where(eq(userProviderTable.providerId, 'dialogist')).all()
     expect(row?.name).toBe('dialogist')
   })
 })

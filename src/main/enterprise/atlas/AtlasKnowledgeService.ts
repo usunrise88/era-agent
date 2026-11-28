@@ -218,7 +218,10 @@ export class AtlasKnowledgeService extends BaseService {
     return this.client.createKnowledgeBase(me.domain_id, payload)
   }
 
-  public async updateKnowledgeBase(kbId: string, payload: AtlasUpdateKnowledgeBasePayload): Promise<AtlasKnowledgeBase> {
+  public async updateKnowledgeBase(
+    kbId: string,
+    payload: AtlasUpdateKnowledgeBasePayload
+  ): Promise<AtlasKnowledgeBase> {
     await this.ensureProvisioningLoaded()
     return this.client.updateKnowledgeBase(kbId, payload)
   }
