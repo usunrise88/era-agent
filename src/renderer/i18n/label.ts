@@ -30,7 +30,6 @@ const providerKeyMap = {
   'baidu-cloud': 'provider.baidu-cloud',
   burncloud: 'provider.burncloud',
   cherryai: 'provider.cherryai',
-  cherryin: 'provider.cherryin',
   'claude-code': 'provider.claude-code',
   copilot: 'provider.copilot',
   dashscope: 'provider.dashscope',

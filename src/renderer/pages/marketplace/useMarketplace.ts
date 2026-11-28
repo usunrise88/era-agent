@@ -24,7 +24,7 @@ export async function loadMarketplaceSkills(): Promise<MarketplaceSkill[]> {
   while (true) {
     const page = await ipcApi.request('skill.marketplace.list', { offset, limit })
     if (page.pagination.offset !== offset || (page.pagination.hasMore && !page.items.length)) {
-      throw new Error('Invalid CherryIN pagination')
+      throw new Error('Invalid marketplace pagination')
     }
     for (const item of page.items) items.set(item.id, item)
     if (!page.pagination.hasMore) break

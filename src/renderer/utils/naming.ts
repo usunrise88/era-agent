@@ -93,7 +93,7 @@ export const getLowerBaseModelName = (id: string, delimiter: string = '/'): stri
   if (baseModelName.endsWith(':free')) {
     baseModelName = baseModelName.replace(':free', '')
   }
-  // for cherryin
+  // Relay catalogues suffix free variants as `(free)`.
   if (baseModelName.endsWith('(free)')) {
     baseModelName = baseModelName.replace('(free)', '')
   }

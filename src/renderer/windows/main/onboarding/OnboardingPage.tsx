@@ -28,15 +28,13 @@ import { WindowControls } from '@renderer/components/WindowControls'
 import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { useCherryAccountSession } from '@renderer/hooks/useCherryAccountSession'
 import { useDefaultModel, useModels } from '@renderer/hooks/useModel'
-import { useProvider, useProviders } from '@renderer/hooks/useProvider'
+import { useProviders } from '@renderer/hooks/useProvider'
 import { appLanguageOptions, isAppLanguage } from '@renderer/i18n/languages'
 import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
 import ModelSettings from '@renderer/pages/settings/ModelSettings/ModelSettings'
-import { ProviderSettingsPage, useProviderModelSync } from '@renderer/pages/settings/ProviderSettings'
-import { CHERRYIN_API_KEY_URL, oauthWithCherryIn } from '@renderer/services/oauth'
+import { ProviderSettingsPage } from '@renderer/pages/settings/ProviderSettings'
 import { toast } from '@renderer/services/toast'
-import { openExternalWebsite } from '@renderer/services/website'
 import { getAppEdition } from '@renderer/utils/appEdition'
 import { isWin } from '@renderer/utils/platform'
 import { isProtectedBuiltinAgentRole } from '@shared/ai/builtinAgent'
@@ -59,8 +57,6 @@ interface OnboardingPageProps {
 }
 
 const ENABLE_CHERRY_ACCOUNT_LOGIN = false
-const CHERRYIN_OAUTH_SERVER = 'https://open.cherryin.ai'
-const CHERRYIN_LOGIN_LOADING_TIMEOUT_MS = 10_000
 const PESSIMISTIC_PREFERENCE_OPTIONS = { optimistic: false } as const
 const isOnboardingModel = (model: Model) => !isManagedCherryProviderId(model.providerId) && !isNonChatModel(model)
 const ONBOARDING_PREFERENCE_KEYS = {
@@ -89,21 +85,15 @@ export default function OnboardingPage({
     ONBOARDING_PREFERENCE_KEYS,
     PESSIMISTIC_PREFERENCE_OPTIONS
   )
-  const { addApiKey, updateProvider } = useProvider('cherryin')
-  const { syncProviderModels } = useProviderModelSync('cherryin')
   const { providers: enabledProviders, isLoading: isProvidersLoading } = useProviders({ enabled: true })
   const { models: enabledModels, isLoading: isModelsLoading } = useModels({ enabled: true })
   const { defaultModel, quickModel, translateModel } = useDefaultModel()
   const [step, setStep] = useState<OnboardingStep>('welcome')
-  const [isLoggingIn, setIsLoggingIn] = useState(false)
-  const [showCherryInKeySetup, setShowCherryInKeySetup] = useState(false)
   const [isCompleting, setIsCompleting] = useState(false)
   const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false)
   const [privacyAccepted, setPrivacyAccepted] = useState(true)
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false)
   const [showNoCloudModelsDialog, setShowNoCloudModelsDialog] = useState(false)
-  const loginAttemptRef = useRef(0)
-  const loginLoadingTimeoutRef = useRef<number | null>(null)
   const cloudStatusRef = useRef<CherryCloudStatus | null>(null)
   const hasRoutedCloudLoginRef = useRef(false)
   const dialogistLoginSettledRef = useRef(false)
@@ -334,74 +324,6 @@ export default function OnboardingPage({
     [persistPrivacyChoice]
   )
 
-  useEffect(
-    () => () => {
-      if (loginLoadingTimeoutRef.current !== null) {
-        window.clearTimeout(loginLoadingTimeoutRef.current)
-      }
-    },
-    []
-  )
-
-  const handleCherryInLogin = useCallback(async () => {
-    const attemptId = ++loginAttemptRef.current
-
-    if (loginLoadingTimeoutRef.current !== null) {
-      window.clearTimeout(loginLoadingTimeoutRef.current)
-    }
-
-    setIsLoggingIn(true)
-    loginLoadingTimeoutRef.current = window.setTimeout(() => {
-      if (loginAttemptRef.current === attemptId) {
-        loginLoadingTimeoutRef.current = null
-        setIsLoggingIn(false)
-      }
-    }, CHERRYIN_LOGIN_LOADING_TIMEOUT_MS)
-
-    try {
-      const apiKeys = await oauthWithCherryIn(
-        async (apiKeys) => {
-          if (loginAttemptRef.current !== attemptId) return
-
-          const keys = apiKeys
-            .split(',')
-            .map((key) => key.trim())
-            .filter(Boolean)
-
-          await Promise.all(keys.map((key) => addApiKey(key, 'OAuth')))
-          await updateProvider({ isEnabled: true })
-        },
-        { oauthServer: CHERRYIN_OAUTH_SERVER }
-      )
-      if (loginAttemptRef.current !== attemptId) return
-      setShowCherryInKeySetup(!apiKeys)
-      if (!apiKeys) return
-
-      const cherryInModels = await syncProviderModels()
-      if (loginAttemptRef.current !== attemptId) return
-
-      if (!cherryInModels.some((model) => model.isEnabled)) {
-        toast.error(t('onboarding.provider_setup.missing_model'))
-        setStep('provider')
-        return
-      }
-      toast.success(t('onboarding.toast.connected'))
-      setStep('select-model')
-    } catch {
-      if (loginAttemptRef.current === attemptId) {
-        toast.error(t('settings.provider.oauth.error'))
-      }
-    } finally {
-      if (loginAttemptRef.current === attemptId) {
-        if (loginLoadingTimeoutRef.current !== null) {
-          window.clearTimeout(loginLoadingTimeoutRef.current)
-          loginLoadingTimeoutRef.current = null
-        }
-        setIsLoggingIn(false)
-      }
-    }
-  }, [addApiKey, syncProviderModels, t, updateProvider])
-
   const handleDialogistLogin = useCallback(async () => {
     // The login call resolves only after the main process settles provisioning;
     // the effect below reacts to the resulting provisioningStatus.
@@ -430,22 +352,16 @@ export default function OnboardingPage({
     }
   }, [complete, dialogistState, isDialogistBrand, t])
 
-  const isPrimaryLoginPending = isDialogistBrand
-    ? isDialogistAuthorizing
-    : shouldUseCherryAccountLogin
-      ? isCloudAuthorizing
-      : isLoggingIn
+  const isPrimaryLoginPending = isDialogistBrand ? isDialogistAuthorizing : isCloudAuthorizing
   const primaryLoginLabel = isDialogistBrand
     ? isDialogistAuthorizing
       ? t('dialogist.auth.signing_in')
       : t('dialogist.provider.sign_in_button')
-    : shouldUseCherryAccountLogin
-      ? cloudStatus?.phase === 'signed-in'
-        ? t('settings.provider.cherry_cloud.logged_in')
-        : isCloudAuthorizing
-          ? t('settings.provider.cherry_cloud.signing_in')
-          : t('onboarding.welcome.login_cherry_cloud')
-      : t('onboarding.welcome.login_cherryin')
+    : cloudStatus?.phase === 'signed-in'
+      ? t('settings.provider.cherry_cloud.logged_in')
+      : isCloudAuthorizing
+        ? t('settings.provider.cherry_cloud.signing_in')
+        : t('onboarding.welcome.login_cherry_cloud')
 
   const isDialogistProvisioning =
     isDialogistBrand && dialogistState?.phase === 'signed-in' && dialogistState.provisioningStatus === 'loading'
@@ -520,59 +436,43 @@ export default function OnboardingPage({
                       {t('onboarding.dialogist.provisioning')}
                     </div>
                   ) : (
-                  <div className="mt-8 flex w-full flex-col gap-3">
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="h-11 w-full rounded-xl"
-                      loading={isPrimaryLoginPending}
-                      disabled={
-                        isUpdatingPrivacy || (shouldUseCherryAccountLogin && cloudStatus?.phase === 'signed-in')
-                      }
-                      onClick={() =>
-                        void runAfterPrivacyChoice(
-                          isDialogistBrand
-                            ? handleDialogistLogin
-                            : shouldUseCherryAccountLogin
-                              ? handleCherryCloudLogin
-                              : handleCherryInLogin
-                        )
-                      }>
-                      {!isPrimaryLoginPending && <LogIn size={16} />}
-                      {primaryLoginLabel}
-                    </Button>
-                    {!shouldUseCherryAccountLogin && showCherryInKeySetup ? (
-                      <div className="flex flex-col items-center gap-2 text-center">
-                        <p className="text-muted-foreground text-sm">
-                          {t('settings.provider.oauth.cherryIn.missing_keys')}
-                        </p>
-                        <Button variant="link" onClick={() => void openExternalWebsite(CHERRYIN_API_KEY_URL)}>
-                          {t('settings.provider.get_api_key')}
+                    <div className="mt-8 flex w-full flex-col gap-3">
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="h-11 w-full rounded-xl"
+                        loading={isPrimaryLoginPending}
+                        disabled={
+                          isUpdatingPrivacy || (shouldUseCherryAccountLogin && cloudStatus?.phase === 'signed-in')
+                        }
+                        onClick={() =>
+                          void runAfterPrivacyChoice(isDialogistBrand ? handleDialogistLogin : handleCherryCloudLogin)
+                        }>
+                        {!isPrimaryLoginPending && <LogIn size={16} />}
+                        {primaryLoginLabel}
+                      </Button>
+                      {shouldUseCherryAccountLogin && cloudStatus?.phase === 'authorizing' ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="lg"
+                          className="h-11 w-full rounded-xl"
+                          loading={isCancellingCloudLogin}
+                          onClick={() => void handleCherryCloudLoginCancel()}>
+                          {t('common.cancel')}
                         </Button>
-                      </div>
-                    ) : null}
-                    {shouldUseCherryAccountLogin && cloudStatus?.phase === 'authorizing' ? (
+                      ) : null}
                       <Button
                         type="button"
                         variant="outline"
                         size="lg"
                         className="h-11 w-full rounded-xl"
-                        loading={isCancellingCloudLogin}
-                        onClick={() => void handleCherryCloudLoginCancel()}>
-                        {t('common.cancel')}
+                        disabled={isUpdatingPrivacy}
+                        onClick={() => void runAfterPrivacyChoice(() => setStep('provider'))}>
+                        <KeyRound size={16} />
+                        {t('onboarding.welcome.other_provider')}
                       </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      className="h-11 w-full rounded-xl"
-                      disabled={isUpdatingPrivacy}
-                      onClick={() => void runAfterPrivacyChoice(() => setStep('provider'))}>
-                      <KeyRound size={16} />
-                      {t('onboarding.welcome.other_provider')}
-                    </Button>
-                  </div>
+                    </div>
                   )}
                   <p className="mt-4 mb-0 text-center text-muted-foreground text-xs">
                     {t('onboarding.welcome.setup_hint')}
