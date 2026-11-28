@@ -11,7 +11,7 @@ export default defineProvider({
       baseUrl: 'https://ai-gateway.vercel.sh/v1/ai'
     }
   },
-  // NO serverTools: unlike cherryin/new-api/aihubmix, this gateway has no reachable native tool.
+  // NO serverTools: unlike new-api/aihubmix, this gateway has no reachable native tool.
   // `@ai-sdk/gateway` hardcodes `provider: 'gateway'` on every language model, so
   // `resolveToolCapability`'s aggregator fallback has no vendor segment to walk, and
   // `GatewayExtension` owns no toolFactories — a declaration here would route to the server side,

@@ -43,7 +43,7 @@ try {
     assert.equal(registry.findProvider('openai').name, 'OpenAI')
     assert.equal(registry.findModel('gpt-6.1-sol').id, 'gpt-6-1-sol')
     assert.equal(registry.findModel('nvidia/gpt-oss-20b').id, 'gpt-oss-20b')
-    assert.equal(registry.findOverride('cherryin', 'qwen/qwen3.5-9b').modelId, 'qwen3-5-9b')
+    assert.equal(registry.findOverride('openrouter', 'qwen/qwen3.5-9b').modelId, 'qwen3-5-9b')
     for (const [name, read] of [
       ['models', node.readModelRegistry],
       ['providers', node.readProviderRegistry],

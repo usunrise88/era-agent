@@ -23,7 +23,7 @@ import { bundledCatalog } from '@cherrystudio/provider-registry/data'
 const registry = createRegistry(bundledCatalog)
 const provider = registry.findProvider('openai')
 const model = registry.findModel('gpt-6.1-sol')
-const override = registry.findOverride('cherryin', 'qwen/qwen3.5-9b')
+const override = registry.findOverride('openrouter', 'qwen/qwen3.5-9b')
 ```
 
 The bundle contains all three validated catalogs and is usable offline, including
