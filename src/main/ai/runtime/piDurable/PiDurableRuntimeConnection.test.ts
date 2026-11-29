@@ -1823,6 +1823,9 @@ describe('desktop Pi Durable connection', () => {
       const results = call.messages.filter((entry) => entry.role === 'toolResult')
       const completed = results.find((entry) => entry.toolName === 'update_goal')
       if (completed) return assistantReply('GOAL_VERIFIED')
+      // `update_goal` is deferred: the model has to load it before it may call it.
+      const loaded = results.find((entry) => entry.toolName === 'tool_search')
+      if (!loaded) return assistantReply([toolCallPart('load-goal-tools', 'tool_search', { query: 'goal' })], 'toolUse')
       const lookup = results.find((entry) => entry.toolName === 'get_goal')
       if (!lookup) return assistantReply([toolCallPart('get-goal', 'get_goal', {})], 'toolUse')
       const body = lookup.content.find((part) => part.type === 'text')!

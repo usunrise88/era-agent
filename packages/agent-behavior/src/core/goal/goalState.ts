@@ -219,6 +219,8 @@ export function renderRoundPrompt(
           'Take the next useful step toward the objective. Use the workspace, tool results and',
           'session history as the source of truth; do not repeat completed work or write',
           'status-only replies.',
+          'If update_goal is not in your tool list yet, load it with tool_search (query "goal")',
+          'before calling it. Read the current goal with get_goal before changing it.',
           'Before calling update_goal with action "complete", list each deliverable the',
           'objective names and the evidence you have for it; treat uncertainty as not achieved.',
           `If the same concrete condition has blocked you for ${blockedAfter} consecutive`,

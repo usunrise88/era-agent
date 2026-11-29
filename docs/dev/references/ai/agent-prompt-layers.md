@@ -62,7 +62,9 @@ actual exposure: `tools.mcp__cherry_tools__…()` inside `codemode` while codemo
 is enabled; otherwise, on Pi Durable only, a direct call after `tool_search`
 loads the tool, because Durable defers MCP tools while Pi exposes them to
 codemode only and leaves `tool_search` inactive. With no path left, the
-guidance that names those tools is omitted.
+guidance that names those tools is omitted. For the same reason, only Durable
+honors a behavior tool's `deferred` flag: `create_goal` and `update_goal` are
+declared after `tool_search` there and stay declared in Pi.
 
 Pi and Pi Durable send the current workspace path in a `<cwd>` section.
 The Agent editor shows the workspace path as read-only. A preview opened from

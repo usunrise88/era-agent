@@ -185,6 +185,8 @@ function nativeTool(adapter: Adapter, conv: Conversation, tool: ToolDefinition):
     description: tool.description,
     parameters: tool.schema as object,
     executionMode: tool.executionMode,
+    // This runtime registers `tool_search` inactive, so a `deferred` tool would have no way to load. Durable, where
+    // `tool_search` is always offered, honors the field instead.
     exposure: 'model-only',
     async execute(toolCallId, params, signal) {
       const owner = conv.active && { thread: conv.thread, run: conv.active.run }

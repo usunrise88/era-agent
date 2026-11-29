@@ -38,6 +38,12 @@ const UPDATE_SCHEMA = {
   required: ['goal_id', 'revision', 'action']
 }
 const GOAL_TOOL = { replay: 'safe', executionMode: 'sequential', availability: 'all', modelOnly: true } as const
+/**
+ * `create_goal` and `update_goal` run a handful of times per session at most, so they are declared only after
+ * `tool_search` loads them. `get_goal` stays upfront: the model reads it before deciding to write anything, and a
+ * goal round would otherwise have no declared goal tool at all.
+ */
+const DEFERRED_GOAL_TOOL = { ...GOAL_TOOL, deferred: true } as const
 
 /** D6: `complete` asks the host verifier once per call (memoized), then decides again with the verdict. */
 async function updateGoal(context: Context, call: ToolCall): Promise<ToolOutcome> {
@@ -68,12 +74,12 @@ export function goalTools(host: HostPorts): ToolDefinition[] {
       ...GOAL_TOOL,
       name: 'get_goal',
       description:
-        'Read the current goal, or { goal: null } when none is set. Call it before update_goal and copy its id and revision.',
+        'Read the current goal, or { goal: null } when none is set. If create_goal or update_goal is not in your tool list, load it with tool_search (query "goal") first; copy the id and revision this returns.',
       schema: { type: 'object', properties: {} },
       run: async (call, ports) => (await step({ ports, host }, call.thread, decideGetGoal)).result
     },
     {
-      ...GOAL_TOOL,
+      ...DEFERRED_GOAL_TOOL,
       name: 'create_goal',
       description:
         'Create a persisted goal that keeps this session working across automatic rounds. Only for a long-running objective the user asked for directly; not for single-turn work.',
@@ -85,7 +91,7 @@ export function goalTools(host: HostPorts): ToolDefinition[] {
       }
     },
     {
-      ...GOAL_TOOL,
+      ...DEFERRED_GOAL_TOOL,
       name: 'update_goal',
       description: 'Edit, pause, resume, complete or block the current goal. Copy goal_id and revision from get_goal.',
       schema: UPDATE_SCHEMA,

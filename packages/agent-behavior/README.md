@@ -302,9 +302,14 @@ serve any call.
 | ---------------------------------------- | -------- | --------------- | -------------- |
 | `subagent`, `message_subagent`           | safe     | parallel        | parent-only    |
 | `stop_subagent`                          | unsafe   | parallel        | parent-only    |
-| `get_goal`, `create_goal`, `update_goal` | safe     | sequential      | all            |
+| `get_goal`                               | safe     | sequential      | all            |
+| `create_goal`, `update_goal`             | safe     | sequential      | all            |
 | `AskUserQuestion`                        | safe     | sequential      | all            |
 | `todo_write`, `vcc_recall`               | safe     | parallel        | all            |
+
+`create_goal` and `update_goal` are deferred: the model loads them through `tool_search` when it needs to write a
+goal, so a session that never touches goals does not carry their schemas. `get_goal` stays declared and points at that
+load, and a goal-round prompt repeats it, because a round is the one turn whose objective is already set.
 
 `subagent` starts no child once its turn is stopping, that is once `call.signal` aborted or a stop is recorded after
 the turn began, because that stop already took the turn's children; it answers with an error instead. When the signal

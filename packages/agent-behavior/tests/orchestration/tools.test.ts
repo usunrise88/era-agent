@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { callTool, reply, toolResults } from '../../src/contract/fixtures'
 import { currentGoal } from '../../src/core/goal/goalHistory'
-import { COMPLETE_INSTRUCTION } from '../../src/core/goal/goalState'
+import { COMPLETE_INSTRUCTION, createGoal, renderRoundPrompt } from '../../src/core/goal/goalState'
 import { unverifiedText } from '../../src/core/goal/goalTools'
-import { world, wrapTool } from './world'
+import { createScriptedHost } from '../../src/fake/scriptedHost'
+import { goalTools } from '../../src/orchestration/tools/goal'
+import { SETTINGS, world, wrapTool } from './world'
 
 const QUESTION = {
   questions: [
@@ -22,6 +24,29 @@ const QUESTION = {
 const COMPLETE = { goal_id: 'goal:cmd:cmd-1', revision: 2, action: 'complete', evidence: 'the tests pass' }
 
 describe('goal tools', () => {
+  // Catches a deferral that spreads to every goal tool, hiding a goal round's own read, or one that misses
+  // create_goal/update_goal and keeps their schemas in every request.
+  it('declares get_goal up front and loads create_goal and update_goal through tool_search', () => {
+    const tools = goalTools(createScriptedHost({ settings: SETTINGS }))
+    const deferred = tools.filter((tool) => tool.deferred === true).map((tool) => tool.name)
+
+    expect(tools.map((tool) => tool.name)).toEqual(['get_goal', 'create_goal', 'update_goal'])
+    expect(deferred).toEqual(['create_goal', 'update_goal'])
+  })
+
+  // Catches a round prompt that tells the model to call a tool it was never offered.
+  it('names the tool_search load in a goal round prompt', () => {
+    const prompt = renderRoundPrompt(
+      { ...createGoal('goal-1', 'ship it', SETTINGS.goalDefaults, {}, 0), armed: true },
+      { id: 'round-1', goalId: 'goal-1', revision: 2, round: 1, kind: 'work' },
+      SETTINGS.goalDefaults.blockedAfter,
+      0
+    )
+
+    expect(prompt).toContain('If update_goal is not in your tool list yet, load it with tool_search')
+    expect(prompt).toContain('Read the current goal with get_goal')
+  })
+
   // Catches a completion the host verifier never judged, or a verifier asked again for the same call (D6, DP G6).
   it('update_goal completes a goal once the verifier says it is met', async () => {
     const w = world()
