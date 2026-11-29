@@ -12,6 +12,9 @@ const logger = loggerService.withContext('CreateAgent')
 
 export async function createAgent(request: CreateAgentCommand) {
   const { avatarImage, ...data } = request
+  // Reject a base this organization cannot read before the Agent row exists, so the user sees
+  // why their pick failed instead of a rollback naming a bare id.
+  await application.getOptional('AtlasKnowledgeService')?.assertKnowledgeBasesReadable(data.knowledgeBaseIds ?? [])
   const agentId = uuidv4()
   const agentsDataRoot = application.getPath('feature.agents.data')
   await createAgentDataDirectory(agentsDataRoot, agentId)

@@ -7,6 +7,7 @@ import { assistantTable } from '@data/db/schemas/assistant'
 import { preferenceTable } from '@data/db/schemas/preference'
 import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
+import { agentService } from '@data/services/AgentService'
 import { insertManyWithOrderKey, insertWithOrderKey } from '@data/services/utils/orderKey'
 import { loggerService } from '@logger'
 import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
@@ -410,6 +411,7 @@ export class DialogistProvisioningService extends BaseService {
     let defaultUniqueModelId: string | null = null
     let providerIsEnabled: boolean | null = null
     let modelIsEnabled: boolean | null = null
+    let updatedAgentIds: string[] = []
 
     dbService.withWriteTx((tx) => {
       const [existingProvider] = tx
@@ -529,10 +531,18 @@ export class DialogistProvisioningService extends BaseService {
 
         // Hide a Dialogist row the gateway no longer reports so the list offers one
         // default. `isHidden` keeps the row for message history's FK, unlike a delete.
-        tx.update(userModelTable)
-          .set({ isHidden: true })
-          .where(and(eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID), ne(userModelTable.id, uniqueModelId)))
-          .run()
+        const retired = and(eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID), ne(userModelTable.id, uniqueModelId))
+        const retiredIds = tx
+          .select({ id: userModelTable.id })
+          .from(userModelTable)
+          .where(retired)
+          .all()
+          .map((row) => row.id)
+        tx.update(userModelTable).set({ isHidden: true }).where(retired).run()
+
+        // Agents point at their model by row id, so the assistants migration below never
+        // reaches them: a seeded `dialogist::qwen-3.8-27b` kept chat asking for a model.
+        updatedAgentIds = agentService.repointAgentModelsTx(tx, retiredIds, uniqueModelId)
 
         const assistants = tx
           .select({ id: assistantTable.id, modelId: assistantTable.modelId })
@@ -618,6 +628,9 @@ export class DialogistProvisioningService extends BaseService {
     ]
     if (updatedAssistantIds.length > 0) {
       effects.push({ endpoint: '/assistants', kind: 'projection', entityIds: updatedAssistantIds })
+    }
+    if (updatedAgentIds.length > 0) {
+      effects.push({ endpoint: '/agents', kind: 'projection', entityIds: updatedAgentIds })
     }
     notifyDataApiDataChange(effects)
   }

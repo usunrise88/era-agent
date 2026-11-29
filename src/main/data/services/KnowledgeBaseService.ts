@@ -12,6 +12,7 @@ import { application } from '@application'
 import { knowledgeBaseTable, knowledgeItemTable } from '@data/db/schemas/knowledge'
 import type { DbOrTx, DbType } from '@data/db/types'
 import { agentService } from '@data/services/AgentService'
+import { assistantDataService } from '@data/services/AssistantService'
 import { loggerService } from '@logger'
 import { DataApiErrorFactory, toDataApiError } from '@shared/data/api/errors'
 import type {
@@ -624,17 +625,23 @@ export class KnowledgeBaseService {
     this.getById(id)
 
     let affectedAgentIds: string[] = []
+    let affectedAssistantIds: string[] = []
     application.get('DbService').withWriteTx((tx) => {
       affectedAgentIds = agentService.removeKnowledgeBaseFromAllAgentsTx(tx, id)
+      // The junction tables carry no foreign key to `knowledge_base` (an Atlas id has no row
+      // there), so the local cascade no longer runs: drop the bindings explicitly.
+      affectedAssistantIds = assistantDataService.removeKnowledgeBaseFromAllAssistantsTx(tx, id)
       tx.delete(knowledgeBaseTable).where(eq(knowledgeBaseTable.id, id)).run()
     })
 
     try {
       agentService.emitAgentUpdatedForIds(affectedAgentIds, 'knowledgeBaseIds')
+      assistantDataService.emitUpdatedForIds(affectedAssistantIds)
     } catch (error) {
       logger.error('Knowledge base deleted but agent refresh failed; affected agents may retain stale tool scope', {
         knowledgeBaseId: id,
         affectedAgentIds,
+        affectedAssistantIds,
         error
       })
     }

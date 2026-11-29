@@ -6,6 +6,7 @@
  * to the appropriate service method.
  */
 
+import { application } from '@application'
 import { agentService } from '@data/services/AgentService'
 import { agentTaskService as taskService } from '@data/services/AgentTaskService'
 import { DataApiErrorFactory, toDataApiError } from '@shared/data/api/errors'
@@ -85,6 +86,11 @@ export const agentHandlers: HandlersFor<AgentSchemas> = {
     PATCH: async ({ params, body }) => {
       const parsed = UpdateAgentSchema.safeParse(body)
       if (!parsed.success) throw toDataApiError(parsed.error)
+      // Same pre-check as create: name a base the organization cannot read instead of letting
+      // the local FK/validation report a bare id.
+      await application
+        .getOptional('AtlasKnowledgeService')
+        ?.assertKnowledgeBasesReadable(parsed.data.knowledgeBaseIds ?? [])
       const agent = agentService.updateAgent(params.agentId, parsed.data)
       if (!agent) throw DataApiErrorFactory.notFound('Agent', params.agentId)
       return agent

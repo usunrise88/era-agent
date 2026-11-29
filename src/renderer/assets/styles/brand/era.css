@@ -82,9 +82,11 @@
   /* Light text */
   --foreground: #0e212c;
   --muted: rgba(14, 33, 44, 0.05);
-  --muted-foreground: #5c6e7a;
-  --foreground-tertiary: #8f95b1;
-  --foreground-disabled: #9ba4b5;
+  /* WCAG AA on every light surface this theme paints (#f5f7fb…): 5.65:1 worst case. */
+  --muted-foreground: #57626e;
+  /* Quiet role: still >=4.67:1, so hint text stays readable instead of fading out. */
+  --foreground-tertiary: #626f7c;
+  --foreground-disabled: #626f7c;
 
   /* Light controls & hairline borders */
   --secondary: rgba(14, 33, 44, 0.05);
@@ -163,9 +165,11 @@
   /* Dark text */
   --foreground: #f2f4f8;
   --muted: rgba(255, 255, 255, 0.055);
-  --muted-foreground: #9ba3b4;
-  --foreground-tertiary: #6d7588;
-  --foreground-disabled: #545b6b;
+  /* WCAG AA on every near-black dark surface this theme paints: 6.8:1 worst case. */
+  --muted-foreground: #949dae;
+  /* Quiet role stays readable (>=5.41:1) instead of sinking into the near-black canvas. */
+  --foreground-tertiary: #828b9c;
+  --foreground-disabled: #828b9c;
 
   /* Dark controls & hairline glass borders */
   --secondary: rgba(255, 255, 255, 0.06);
@@ -279,11 +283,32 @@
   :root[data-brand='era'][data-window-transparency='auto'] [role='dialog'],
   :root[data-brand='era'][data-window-transparency='auto'] [data-slot='popover-content'],
   :root[data-brand='era'][data-window-transparency='auto'] [data-slot='dropdown-menu-content'],
-  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='context-menu-content'],
-  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='tooltip-content'] {
+  :root[data-brand='era'][data-window-transparency='auto'] [data-slot='context-menu-content'] {
     --card: var(--aero-background-solid);
     --popover: var(--aero-background-solid);
     background-color: var(--aero-background-solid);
     border-color: rgba(14, 33, 44, 0.12);
+  }
+
+  /* The shared tooltip paints `bg-neutral-900 text-neutral-50`, so a light theme loses the
+     text the moment Aero makes the surface opaque white: 1.04:1. Both themes take their
+     tooltip colours from one pair of foreground/background tokens instead, so the text
+     always sits on the surface it was chosen against (>=16:1). */
+  :root[data-brand='era'] [data-slot='tooltip-content'] {
+    --tooltip-surface: #11131a;
+    --tooltip-foreground: #f2f4f8;
+    background-color: var(--tooltip-surface);
+    color: var(--tooltip-foreground);
+  }
+
+  :root[data-brand='era'] [data-slot='tooltip-content'] svg {
+    fill: var(--tooltip-surface);
+    stroke: var(--tooltip-surface);
+  }
+
+  :root[data-brand='era'].dark [data-slot='tooltip-content'],
+  :root[data-brand='era'] .dark [data-slot='tooltip-content'] {
+    --tooltip-surface: #f2f4f8;
+    --tooltip-foreground: #11131a;
   }
 }

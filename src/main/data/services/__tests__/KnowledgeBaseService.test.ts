@@ -2,6 +2,9 @@ import { setupTestDatabase } from '@test-helpers/db'
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { agentTable } from '@data/db/schemas/agent'
+import { assistantTable } from '@data/db/schemas/assistant'
+import { agentKnowledgeBaseTable, assistantKnowledgeBaseTable } from '@data/db/schemas/assistantRelations'
 import { groupTable } from '@data/db/schemas/group'
 import { knowledgeBaseTable, knowledgeItemTable } from '@data/db/schemas/knowledge'
 import { userModelTable } from '@data/db/schemas/userModel'
@@ -9,6 +12,7 @@ import { userProviderTable } from '@data/db/schemas/userProvider'
 import { KnowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { generateOrderKeySequence } from '@data/services/utils/orderKey'
 import { ErrorCode } from '@shared/data/api/errors'
+import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 import { type CreateKnowledgeBaseDto, KNOWLEDGE_BASE_ERROR_MISSING_EMBEDDING_MODEL } from '@shared/data/types/knowledge'
 import { createUniqueModelId } from '@shared/data/types/model'
 import type { PosixRelativeFilePath } from '@shared/utils/file'
@@ -1234,6 +1238,38 @@ describe('KnowledgeBaseService', () => {
         code: ErrorCode.NOT_FOUND,
         status: 404
       })
+    })
+
+    // The junction tables keep no foreign key to `knowledge_base` (an Atlas base id has no row
+    // here), so deleting a local base must clear its bindings itself.
+    it('unbinds the deleted base from agents and assistants', async () => {
+      await seedKnowledgeBase()
+      await seedKnowledgeBase({ id: SECOND_KNOWLEDGE_BASE_ID, name: 'Other Base' })
+      const agentId = '0198f3f2-7d60-7abc-8def-000000000001'
+      const assistantId = '0198f3f2-7d60-7abc-8def-000000000002'
+      await dbh.db
+        .insert(agentTable)
+        .values({ id: agentId, type: 'pi', name: 'Bound', instructions: '', orderKey: 'a0' })
+      await dbh.db
+        .insert(assistantTable)
+        .values({ id: assistantId, name: 'Bound', emoji: '✨', orderKey: 'a0', settings: DEFAULT_ASSISTANT_SETTINGS })
+      await dbh.db.insert(agentKnowledgeBaseTable).values([
+        { agentId, knowledgeBaseId: KNOWLEDGE_BASE_ID },
+        { agentId, knowledgeBaseId: SECOND_KNOWLEDGE_BASE_ID }
+      ])
+      await dbh.db.insert(assistantKnowledgeBaseTable).values([{ assistantId, knowledgeBaseId: KNOWLEDGE_BASE_ID }])
+
+      service.delete(KNOWLEDGE_BASE_ID)
+
+      expect(
+        dbh.db
+          .select()
+          .from(agentKnowledgeBaseTable)
+          .where(eq(agentKnowledgeBaseTable.agentId, agentId))
+          .all()
+          .map((row) => row.knowledgeBaseId)
+      ).toEqual([SECOND_KNOWLEDGE_BASE_ID])
+      expect(dbh.db.select().from(assistantKnowledgeBaseTable).all()).toHaveLength(0)
     })
   })
 

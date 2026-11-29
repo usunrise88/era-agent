@@ -9,6 +9,7 @@ import { CherryAssistantSeeder } from './seeders/cherryAssistantSeeder'
 import { CherrySupportSeeder } from './seeders/cherrySupportSeeder'
 import { ConversationListSortSeeder } from './seeders/conversationListSortSeeder'
 import { DefaultAssistantSeeder } from './seeders/defaultAssistantSeeder'
+import { DialogistAgentModelSeeder } from './seeders/dialogistAgentModelSeeder'
 import { DialogistMcpServerSeeder } from './seeders/dialogistMcpServerSeeder'
 import { DialogistProviderOrderSeeder } from './seeders/dialogistProviderOrderSeeder'
 import { KnowledgeBaseOrderSeeder } from './seeders/knowledgeBaseOrderSeeder'
@@ -47,6 +48,7 @@ export const seeders: ISeeder[] = [
   new PoeChatEndpointUpgradeSeeder(),
   new CherryAiDefaultModelSeeder(),
   new DialogistProviderOrderSeeder(),
+  new DialogistAgentModelSeeder(),
   new CherryAssistantSeeder(),
   new CherryAssistantInstructionsUpgradeSeeder(),
   new CherrySupportSeeder(),

@@ -943,6 +943,25 @@ export class AssistantDataService {
       throw DataApiErrorFactory.validation({ name: ['Name is required'] })
     }
   }
+
+  /** Drop one knowledge base binding from every assistant and return the affected assistant IDs. */
+  removeKnowledgeBaseFromAllAssistantsTx(tx: DbOrTx, knowledgeBaseId: string): string[] {
+    const referenced = tx
+      .select({ assistantId: assistantKnowledgeBaseTable.assistantId })
+      .from(assistantKnowledgeBaseTable)
+      .where(eq(assistantKnowledgeBaseTable.knowledgeBaseId, knowledgeBaseId))
+      .all()
+    const affectedIds = [...new Set(referenced.map((row) => row.assistantId))]
+    if (affectedIds.length === 0) return []
+
+    tx.delete(assistantKnowledgeBaseTable).where(eq(assistantKnowledgeBaseTable.knowledgeBaseId, knowledgeBaseId)).run()
+    return affectedIds
+  }
+
+  /** Publish the removed binding after the delete commits, so subscribers refetch. */
+  emitUpdatedForIds(assistantIds: readonly string[]): void {
+    this.notifyReadModelChange(assistantIds, 'projection')
+  }
 }
 
 export const assistantDataService = new AssistantDataService()

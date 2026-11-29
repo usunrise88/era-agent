@@ -63,7 +63,7 @@ const SendMessageButton: FC<Props> = ({ disabled, onDisabledClick, sendMessage, 
           className={cn(
             'flex size-7.5 shrink-0 items-center justify-center rounded-full transition-colors',
             disabled
-              ? 'cursor-not-allowed bg-muted text-muted-foreground/60'
+              ? 'cursor-not-allowed bg-muted text-muted-foreground'
               : 'cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90'
           )}>
           <ArrowUp width={16} height={16} strokeWidth={2} aria-hidden="true" />

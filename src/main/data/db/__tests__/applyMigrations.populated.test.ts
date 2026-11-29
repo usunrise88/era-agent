@@ -1507,4 +1507,44 @@ describe('applyMigrations over a populated database', () => {
     ).toThrow(/UNIQUE/)
     expect(sqlite.pragma('foreign_key_check')).toEqual([])
   })
+
+  it('migrates populated knowledge-base bindings to unconstrained ids', () => {
+    applyMigrations(db, baselineMigrationsFolder(join(tempDir, 'baseline'), '0044_brainy_silver_fox'))
+    sqlite.exec(`
+      INSERT INTO agent (id, type, name, instructions, order_key, created_at, updated_at) VALUES ('agent', 'pi', 'Agent', '', 'a0', 1, 1);
+      INSERT INTO assistant (id, name, emoji, order_key, settings, created_at, updated_at) VALUES ('assistant', 'Assistant', '✨', 'a0', '{}', 1, 1);
+      INSERT INTO knowledge_base (id, name, order_key, status, chunk_size, chunk_overlap, chunk_strategy, chunk_separator, created_at, updated_at) VALUES ('kb-local', 'Local', 'a0', 'completed', 1024, 200, 'structured', '\\n\\n', 1, 1);
+      INSERT INTO agent_knowledge_base (agent_id, knowledge_base_id, created_at, updated_at) VALUES ('agent', 'kb-local', 1, 1);
+      INSERT INTO assistant_knowledge_base (assistant_id, knowledge_base_id, created_at, updated_at) VALUES ('assistant', 'kb-local', 1, 1);`)
+
+    applyMigrations(db, resolveMigrationsPath())
+
+    // Existing local bindings survive the table rebuild untouched.
+    expect(sqlite.prepare('SELECT knowledge_base_id FROM agent_knowledge_base').all()).toEqual([
+      { knowledge_base_id: 'kb-local' }
+    ])
+    expect(sqlite.prepare('SELECT knowledge_base_id FROM assistant_knowledge_base').all()).toEqual([
+      { knowledge_base_id: 'kb-local' }
+    ])
+
+    // And the organization id that used to be rejected now binds.
+    sqlite.exec(`
+      INSERT INTO agent_knowledge_base (agent_id, knowledge_base_id, created_at, updated_at) VALUES ('agent', 'atlas-kb', 1, 1);
+      INSERT INTO assistant_knowledge_base (assistant_id, knowledge_base_id, created_at, updated_at) VALUES ('assistant', 'atlas-kb', 1, 1);`)
+    expect(
+      sqlite.prepare('SELECT knowledge_base_id FROM agent_knowledge_base ORDER BY knowledge_base_id').all()
+    ).toEqual([{ knowledge_base_id: 'atlas-kb' }, { knowledge_base_id: 'kb-local' }])
+
+    // The agent side still cascades; the knowledge-base side no longer has a foreign key.
+    sqlite.exec("DELETE FROM agent WHERE id='agent'")
+    expect(sqlite.prepare('SELECT count(*) AS n FROM agent_knowledge_base').get()).toEqual({ n: 0 })
+    sqlite.exec("DELETE FROM knowledge_base WHERE id='kb-local'")
+    expect(sqlite.prepare('SELECT knowledge_base_id FROM assistant_knowledge_base').all()).toEqual([
+      { knowledge_base_id: 'atlas-kb' },
+      { knowledge_base_id: 'kb-local' }
+    ])
+    const fks = sqlite.pragma('foreign_key_list(agent_knowledge_base)') as Array<{ table: string }>
+    expect(fks.map((fk) => fk.table)).toEqual(['agent'])
+    expect(sqlite.pragma('foreign_key_check')).toEqual([])
+  })
 })
