@@ -29,6 +29,12 @@ import { ToolResultLinkList } from '../shared/ToolResultLinkList'
 import { getToolResultLinks, type ToolResultLinkData } from '../shared/toolResultLinks'
 import { truncateOutput } from '../shared/truncateOutput'
 import { useToolOutputReference } from '../useToolResponsePreview'
+import {
+  type DialogistCardData,
+  DialogistResultCard,
+  isDialogistToolName,
+  parseDialogistCard
+} from './dialogist/DialogistResultCard'
 
 interface Props {
   toolResponse: McpToolResponse
@@ -59,6 +65,21 @@ const MessageMcpTool: FC<Props> = ({ toolResponse }) => {
 
   // Use the unified approval hook
   const { id, tool, status, response, partialArguments } = toolResponse
+
+  // Dialogist tools return product-shaped JSON; show it as a card and keep the raw payload
+  // available in the response section for anyone who wants to see the exact body.
+  const dialogistCard = useMemo(() => {
+    if (!isDialogistToolName(tool?.name) || !response) return null
+    const candidate = response as { content?: Array<{ type?: string; text?: string }> } | unknown[]
+    const contents = Array.isArray(candidate) ? candidate : candidate.content
+    const textPart = contents?.find((item) => item?.type === 'text' && typeof item.text === 'string')
+    if (!textPart?.text) return null
+    try {
+      return parseDialogistCard(JSON.parse(textPart.text))
+    } catch {
+      return null
+    }
+  }, [response, tool?.name])
   const approval = useToolApproval(toolResponse, tool)
   const autoApproved = isToolAutoApproved?.(tool) ?? false
   const isDone = status === 'done'
@@ -171,6 +192,7 @@ const MessageMcpTool: FC<Props> = ({ toolResponse }) => {
             args={isStreaming ? partialArguments : toolResponse.arguments}
             isStreaming={!!isStreaming}
             response={isDone || isError ? toolResponse.response : undefined}
+            dialogistCard={dialogistCard}
           />
         </ToolResponseContainer>
       )
@@ -311,7 +333,8 @@ const ToolResponseContent: FC<{
   args: string | Record<string, unknown> | Record<string, unknown>[] | undefined
   isStreaming: boolean
   response?: unknown
-}> = ({ isExpanded, args, isStreaming, response, deferredOutput }) => {
+  dialogistCard?: DialogistCardData | null
+}> = ({ isExpanded, args, isStreaming, response, deferredOutput, dialogistCard }) => {
   const [shouldRender, setShouldRender] = useState(false)
 
   useEffect(() => {
@@ -332,6 +355,7 @@ const ToolResponseContent: FC<{
         args={args}
         isStreaming={isStreaming}
         response={deferredOutput ? undefined : response}
+        dialogistCard={dialogistCard}
       />
       {deferredOutput && (
         <>
@@ -367,7 +391,8 @@ const ExpandedToolResponseContent: FC<{
   args: string | Record<string, unknown> | Record<string, unknown>[] | undefined
   isStreaming: boolean
   response?: unknown
-}> = ({ args, isStreaming, response }) => {
+  dialogistCard?: DialogistCardData | null
+}> = ({ args, isStreaming, response, dialogistCard }) => {
   const { highlightCode } = useCodeStyle()
   const [showArgs, setShowArgs] = useState(false)
   const [showResponse, setShowResponse] = useState(false)
@@ -498,6 +523,9 @@ const ExpandedToolResponseContent: FC<{
     <div>
       {/* Arguments Table */}
       {renderArgsTable()}
+
+      {/* Dialogist cards: product-shaped payloads get a readable card, raw JSON stays below */}
+      {dialogistCard ? <DialogistResultCard data={dialogistCard} /> : null}
 
       {/* Response */}
       {response !== undefined &&
