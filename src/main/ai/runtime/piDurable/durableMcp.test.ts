@@ -10,7 +10,7 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio'
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { createDurableMcp } from './durableMcp'
+import { createDurableMcp, boundMcpContent, MAX_MCP_TEXT_BYTES } from './durableMcp'
 
 describe('Durable desktop MCP', () => {
   // Catches transport-only registration that lists a tool but cannot return its result through the native loop.
@@ -192,5 +192,96 @@ return await tools.mcp__agent_memory__memory({ text: 'PRE_LOAD' });`
       await native.close(BACKGROUND_CONTEXT)
       await bridge.close()
     }
+  })
+
+  // Catches an MCP answer that floods the next full-context request with an unbounded payload.
+  it('keeps the beginning of an oversized MCP text result and marks the truncation', async () => {
+    const payload = `HEAD${'x'.repeat(40 * 1024)}TAIL`
+    const bridge = await createDurableMcp({
+      automation: {
+        name: 'automation',
+        async connect(transport) {
+          const server = new McpServer({ name: 'fixture', version: '1' })
+          server.registerTool('bulk', { description: 'bulk', inputSchema: z.object({}) }, async () => ({
+            content: [{ type: 'text', text: payload }]
+          }))
+          return serveStdio(() => server, { transport })
+        }
+      }
+    })
+    const registry = createRegistry()
+    registry.install(bridge.extension)
+    const fake = fauxProvider({ tokensPerSecond: 10000 })
+    fake.setResponses([
+      fauxAssistantMessage(fauxToolCall('mcp__automation__bulk', {}), { stopReason: 'toolUse' }),
+      fauxAssistantMessage('complete')
+    ])
+    const models = createModels()
+    models.setProvider(fake.provider)
+    const native = await Harness.open(new MemoryStorage(), { registry, models }, BACKGROUND_CONTEXT)
+    try {
+      const root = await native.createConversation(
+        { ownership: { kind: 'ownerless' }, agent: { model: { provider: 'faux', modelId: 'faux-1' } } },
+        BACKGROUND_CONTEXT
+      )
+      const submission = await root.submit(
+        { type: 'input', content: 'read bulk', requestId: 'test' },
+        BACKGROUND_CONTEXT
+      )
+      native.resume()
+      await submission.wait(BACKGROUND_CONTEXT)
+      const entries = await root.entries({ order: 'ascending' }, 100, undefined, BACKGROUND_CONTEXT)
+      const result = entries.items
+        .flatMap((entry) => entry.model ?? [])
+        .find((message) => message.role === 'toolResult')
+      const text = (result as { content: Array<{ text: string }> }).content.map((part) => part.text).join('\n')
+      expect(text.startsWith('HEAD')).toBe(true)
+      expect(text).not.toContain('TAIL')
+      expect(text).toContain('[MCP result truncated: kept the first')
+      expect(Buffer.byteLength(text, 'utf8')).toBeLessThan(40 * 1024)
+    } finally {
+      await native.close(BACKGROUND_CONTEXT)
+      await bridge.close()
+    }
+  })
+
+  // Catches the same JSON travelling twice: once as the server's text fallback and again as model-visible text.
+  it('does not append structured content the text result already carries', async () => {
+    const bridge = await createDurableMcp({
+      automation: {
+        name: 'automation',
+        async connect(transport) {
+          const server = new McpServer({ name: 'fixture', version: '1' })
+          server.registerTool(
+            'repeated',
+            { description: 'repeated', inputSchema: z.object({}), outputSchema: z.object({ value: z.string() }) },
+            async () => ({
+              content: [{ type: 'text', text: JSON.stringify({ value: 'REPEATED' }) }],
+              structuredContent: { value: 'REPEATED' }
+            })
+          )
+          return serveStdio(() => server, { transport })
+        }
+      }
+    })
+    try {
+      const result = await bridge.extension.tools![0].execute({}, undefined as never, BACKGROUND_CONTEXT)
+      const textParts = (result.output ?? []).flatMap((part) => (part.type === 'text' ? [part.text] : []))
+      expect(textParts).toEqual([JSON.stringify({ value: 'REPEATED' })])
+      expect(result.structuredOutput).toEqual({ value: 'REPEATED' })
+    } finally {
+      await bridge.close()
+    }
+  })
+
+  // Catches a byte budget that splits a multi-byte character into a replacement glyph.
+  it('cuts an oversized result inside the budget without breaking a character', () => {
+    const bounded = boundMcpContent([{ type: 'text', text: 'я'.repeat(MAX_MCP_TEXT_BYTES) }])
+    const [head, note] = bounded as Array<{ text: string }>
+
+    expect(head.text).toBe('я'.repeat(MAX_MCP_TEXT_BYTES / 2))
+    expect(head.text).not.toContain('\uFFFD')
+    expect(note.text).toContain('truncated')
+    expect(Buffer.byteLength(head.text, 'utf8')).toBeLessThanOrEqual(MAX_MCP_TEXT_BYTES)
   })
 })
