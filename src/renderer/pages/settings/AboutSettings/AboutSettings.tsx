@@ -256,31 +256,51 @@ const AboutSettings: FC = () => {
             </SettingRow>
 
             <Divider className="my-3" />
-            <SettingRow className="flex-nowrap gap-6">
-              <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
-                <SettingRowTitle>{t('settings.general.test_plan.title')}</SettingRowTitle>
-                {testPlan && (
-                  <SegmentedControl<UpgradeChannel>
-                    value={getTestChannel()}
-                    onValueChange={handleTestChannelChange}
-                    options={testChannels.map((option) => ({
-                      value: option.value,
-                      label: (
-                        <Tooltip content={option.tooltip}>
-                          <span>{option.label}</span>
-                        </Tooltip>
-                      )
-                    }))}
-                    size="sm"
-                  />
-                )}
-              </div>
-              <Tooltip
-                content={t('settings.general.test_plan.tooltip')}
-                classNames={{ placeholder: 'inline-flex items-center' }}>
-                <Switch className="shrink-0" checked={testPlan} onCheckedChange={(v) => handleSetTestPlan(v)} />
-              </Tooltip>
-            </SettingRow>
+            {activeBrand.id === 'era' ? (
+              <SettingRow className="flex-nowrap gap-6">
+                <SettingRowTitle>{t('settings.about.channel.title')}</SettingRowTitle>
+                <SegmentedControl<UpgradeChannel>
+                  value={testChannel ?? UpgradeChannel.LATEST}
+                  onValueChange={(value) => {
+                    // The updater derives the channel from the test-plan pair, so Era drives
+                    // it here: "stable" disables the plan, "pre-release" turns it on with RC.
+                    void setTestChannel(value)
+                    void setTestPlan(value !== UpgradeChannel.LATEST)
+                  }}
+                  options={[
+                    { value: UpgradeChannel.LATEST, label: t('settings.about.channel.stable') },
+                    { value: UpgradeChannel.RC, label: t('settings.about.channel.prerelease') }
+                  ]}
+                  size="sm"
+                />
+              </SettingRow>
+            ) : (
+              <SettingRow className="flex-nowrap gap-6">
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+                  <SettingRowTitle>{t('settings.general.test_plan.title')}</SettingRowTitle>
+                  {testPlan && (
+                    <SegmentedControl<UpgradeChannel>
+                      value={getTestChannel()}
+                      onValueChange={handleTestChannelChange}
+                      options={testChannels.map((option) => ({
+                        value: option.value,
+                        label: (
+                          <Tooltip content={option.tooltip}>
+                            <span>{option.label}</span>
+                          </Tooltip>
+                        )
+                      }))}
+                      size="sm"
+                    />
+                  )}
+                </div>
+                <Tooltip
+                  content={t('settings.general.test_plan.tooltip')}
+                  classNames={{ placeholder: 'inline-flex items-center' }}>
+                  <Switch className="shrink-0" checked={testPlan} onCheckedChange={(v) => handleSetTestPlan(v)} />
+                </Tooltip>
+              </SettingRow>
+            )}
           </>
         )}
       </SettingGroup>

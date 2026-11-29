@@ -6947,5 +6947,8 @@
   "webview.tabs.empty": "Open a web page in this conversation",
   "webview.tabs.label": "Browser tabs",
   "webview.tabs.new": "New tab",
-  "webview.tabs.view": "View"
+  "webview.tabs.view": "View",
+  "settings.about.channel.title": "Update channel",
+  "settings.about.channel.stable": "Stable",
+  "settings.about.channel.prerelease": "Including pre-release"
 }

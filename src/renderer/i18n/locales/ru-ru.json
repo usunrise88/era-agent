@@ -6818,7 +6818,7 @@
   "title.home": "Главная",
   "title.knowledge": "База знаний",
   "title.launchpad": "Запуск",
-  "title.marketplace": "Рынок",
+  "title.marketplace": "Маркетплейс",
   "title.mcp-servers": "MCP серверы",
   "title.notes": "заметки",
   "title.openclaw": "OpenClaw",
@@ -7033,5 +7033,8 @@
   "webview.tabs.empty": "Откройте веб-страницу в этом разговоре",
   "webview.tabs.label": "Вкладки браузера",
   "webview.tabs.new": "Новая вкладка",
-  "webview.tabs.view": "Показать"
+  "webview.tabs.view": "Показать",
+  "settings.about.channel.title": "Канал обновлений",
+  "settings.about.channel.stable": "Стабильные",
+  "settings.about.channel.prerelease": "Включая pre-release"
 }
