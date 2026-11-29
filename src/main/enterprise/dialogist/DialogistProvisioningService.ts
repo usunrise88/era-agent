@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, ne } from 'drizzle-orm'
 import { net } from 'electron'
 
 import { application } from '@application'
@@ -22,7 +22,9 @@ import {
   DIALOGIST_DEFAULT_MODEL_NAME,
   DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
   DIALOGIST_PROVIDER_ID,
-  DIALOGIST_PROVIDER_NAME
+  DIALOGIST_PROVIDER_NAME,
+  resolveDialogistModelDisplayName,
+  resolveDialogistModelGroup
 } from '@shared/data/presets/dialogist'
 import { createUniqueModelId, ENDPOINT_TYPE, type ModelCapability } from '@shared/data/types/model'
 import {
@@ -42,13 +44,19 @@ export interface DialogistProvisioningServiceDeps {
   fetchFn?: FetchLike
 }
 
-function isReplaceableDefaultModelId(modelId: string | null | undefined): boolean {
+/**
+ * Whether a stored default may be replaced by the id provisioning just reported.
+ *
+ * Dialogist ids count as replaceable unless they are the reported one: the gateway
+ * can rename or retire a model between responses, and a preference left pointing at
+ * a model the gateway no longer serves is exactly what makes chat report that no
+ * model is selected. Any other provider's model stays the user's choice.
+ */
+function isReplaceableDefaultModelId(modelId: string | null | undefined, provisionedModelId: string | null): boolean {
   if (!modelId) return true
-  return (
-    modelId === DIALOGIST_DEFAULT_UNIQUE_MODEL_ID ||
-    modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) ||
-    modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
-  )
+  if (modelId === provisionedModelId) return false
+  if (modelId.startsWith(`${DIALOGIST_PROVIDER_ID}::`)) return true
+  return modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) || modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
 }
 
 @Injectable('DialogistProvisioningService')
@@ -302,11 +310,7 @@ export class DialogistProvisioningService extends BaseService {
           .all()
 
         for (const assistant of assistants) {
-          if (
-            !assistant.modelId ||
-            assistant.modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) ||
-            assistant.modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
-          ) {
+          if (isReplaceableDefaultModelId(assistant.modelId, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)) {
             tx.update(assistantTable)
               .set({ modelId: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID })
               .where(eq(assistantTable.id, assistant.id))
@@ -329,11 +333,7 @@ export class DialogistProvisioningService extends BaseService {
               : typeof preferenceService.get(key) === 'string'
                 ? (preferenceService.get(key) as string)
                 : ''
-          if (
-            !currentValue ||
-            currentValue.startsWith(`${CHERRYAI_PROVIDER_ID}::`) ||
-            currentValue.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
-          ) {
+          if (isReplaceableDefaultModelId(currentValue, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)) {
             preferenceKeysToSwitch.push(key)
           }
         }
@@ -484,9 +484,12 @@ export class DialogistProvisioningService extends BaseService {
                 providerId: DIALOGIST_PROVIDER_ID,
                 modelId: defaultModelName,
                 presetModelId: null,
-                name: defaultModelName,
+                name: resolveDialogistModelDisplayName(defaultModelName),
                 description: null,
-                group: deriveModelGroupName(defaultModelName) ?? DIALOGIST_PROVIDER_NAME,
+                group: resolveDialogistModelGroup(
+                  defaultModelName,
+                  deriveModelGroupName(defaultModelName) ?? DIALOGIST_PROVIDER_NAME
+                ),
                 capabilities: [] as ModelCapability[],
                 inputModalities: null,
                 outputModalities: null,
@@ -509,6 +512,13 @@ export class DialogistProvisioningService extends BaseService {
         } else {
           tx.update(userModelTable)
             .set({
+              // Repair a row written before the alias had a display name, so installed
+              // users stop seeing the raw gateway id.
+              name: resolveDialogistModelDisplayName(defaultModelName),
+              group: resolveDialogistModelGroup(
+                defaultModelName,
+                existingModel.group ?? deriveModelGroupName(defaultModelName) ?? DIALOGIST_PROVIDER_NAME
+              ),
               contextWindow,
               maxOutputTokens,
               isEnabled: true
@@ -517,6 +527,13 @@ export class DialogistProvisioningService extends BaseService {
             .run()
         }
 
+        // Hide a Dialogist row the gateway no longer reports so the list offers one
+        // default. `isHidden` keeps the row for message history's FK, unlike a delete.
+        tx.update(userModelTable)
+          .set({ isHidden: true })
+          .where(and(eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID), ne(userModelTable.id, uniqueModelId)))
+          .run()
+
         const assistants = tx
           .select({ id: assistantTable.id, modelId: assistantTable.modelId })
           .from(assistantTable)
@@ -524,7 +541,7 @@ export class DialogistProvisioningService extends BaseService {
           .all()
 
         for (const assistant of assistants) {
-          if (isReplaceableDefaultModelId(assistant.modelId)) {
+          if (isReplaceableDefaultModelId(assistant.modelId, uniqueModelId)) {
             tx.update(assistantTable).set({ modelId: uniqueModelId }).where(eq(assistantTable.id, assistant.id)).run()
             updatedAssistantIds.push(assistant.id)
           }
@@ -544,7 +561,7 @@ export class DialogistProvisioningService extends BaseService {
               : typeof preferenceService.get(key) === 'string'
                 ? (preferenceService.get(key) as string)
                 : ''
-          if (isReplaceableDefaultModelId(currentValue)) {
+          if (isReplaceableDefaultModelId(currentValue, uniqueModelId)) {
             preferenceKeysToSwitch.push(key)
           }
         }
