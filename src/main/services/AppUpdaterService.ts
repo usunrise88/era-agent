@@ -1,7 +1,11 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
 import type { ProgressInfo, UpdateInfo } from 'builder-util-runtime'
 import { CancellationError, CancellationToken, HttpError } from 'builder-util-runtime'
 import { eq } from 'drizzle-orm'
-import { app, net } from 'electron'
+import { app, net, shell } from 'electron'
 import type { Logger, NsisUpdater, UpdateCheckResult } from 'electron-updater'
 import { AppUpdater, autoUpdater } from 'electron-updater'
 import semver from 'semver'
@@ -17,6 +21,7 @@ import { isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { getAppLanguage, t } from '@main/i18n'
 import { regionService } from '@main/services/RegionService'
+import { allowPrereleaseForChannel } from '@main/services/updaterChannel'
 import { getAppEdition } from '@main/utils/appEdition'
 import { generateUserAgent, getClientId } from '@main/utils/systemInfo'
 import type { RetryPolicy } from '@shared/data/api/schemas/jobs'
@@ -26,6 +31,7 @@ import type { AppUpdaterNotAvailablePayload } from '@shared/ipc/schemas/app'
 import type { OutputFor } from '@shared/ipc/types'
 import type { AppEdition } from '@shared/types/appEdition'
 import type { FailureFacts } from '@shared/types/errorReporting'
+import { getActiveBrand } from '@shared/utils/brand'
 import { APP_NAME } from '@shared/utils/constants'
 import { isCancellation } from '@shared/utils/errorReporting'
 import {
@@ -82,6 +88,20 @@ export function classifyUpdateFailure(error: unknown): FailureFacts {
 type ReleaseRegion = 'cn' | 'global'
 
 export const RELEASE_HISTORY_URL = 'https://releases.cherry-ai.com/release-history.json'
+/** Era publishes to its own GitHub repository; the picker reads the public API (no token). */
+const ERA_RELEASES_API = 'https://api.github.com/repos/usunrise88/era-agent/releases?per_page=30'
+const ERA_RELEASE_TAG_PREFIX = 'era-v'
+const ERA_INSTALLER_SUFFIX = '-win-x64-setup.exe'
+
+export interface EraReleaseEntry {
+  version: string
+  tag: string
+  publishedAt: string
+  prerelease: boolean
+  assetName: string
+  downloadUrl: string
+  sizeBytes: number
+}
 const RELEASE_HISTORY_TIMEOUT_MS = 10_000
 const RELEASE_HISTORY_MAX_BYTES = 1024 * 1024
 
@@ -317,6 +337,17 @@ export class AppUpdaterService extends BaseService {
     )
     autoUpdater.channel = updateChannel
 
+    // Era reads its feed from GitHub releases, where electron-updater decides what is
+    // offerable with `allowPrerelease` instead of Cherry's channel suffixes. The RC/BETA
+    // channels mean "include pre-releases"; LATEST keeps rc builds out of a stable install.
+    if (getActiveBrand().id === 'era') {
+      autoUpdater.allowPrerelease = allowPrereleaseForChannel(updateChannel)
+      logger.info('Era update channel resolved', {
+        channel: updateChannel,
+        allowPrerelease: autoUpdater.allowPrerelease
+      })
+    }
+
     // disable downgrade after change the channel
     autoUpdater.allowDowngrade = false
     // The updater falls back to a full download when blockmaps or the cached base are unavailable.
@@ -402,6 +433,96 @@ export class AppUpdaterService extends BaseService {
       logger.warn('Failed to fetch latest release notes', error as Error)
       return null
     }
+  }
+
+  /**
+   * Releases offered by the version picker. Era cannot ask electron-updater for anything but
+   * the newest matching release, so the picker reads GitHub directly and installs the exact
+   * asset the user chose.
+   */
+  public async listEraReleases(): Promise<EraReleaseEntry[]> {
+    if (getActiveBrand().id !== 'era') {
+      throw new IpcError(IpcErrorCode.INTERNAL, 'Release picker is only available for the Era build')
+    }
+
+    const response = await net.fetch(ERA_RELEASES_API, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': generateUserAgent(),
+        'Cache-Control': 'no-cache'
+      }
+    })
+    if (!response.ok) {
+      throw new IpcError(IpcErrorCode.INTERNAL, `GitHub releases answered ${response.status}`)
+    }
+
+    const releases = (await response.json()) as Array<{
+      tag_name?: string
+      published_at?: string
+      draft?: boolean
+      prerelease?: boolean
+      assets?: Array<{ name?: string; browser_download_url?: string; size?: number }>
+    }>
+
+    return releases
+      .filter((release) => !release.draft && release.tag_name?.startsWith(ERA_RELEASE_TAG_PREFIX))
+      .flatMap((release) => {
+        const tag = release.tag_name ?? ''
+        const asset = release.assets?.find((entry) => entry.name?.endsWith(ERA_INSTALLER_SUFFIX))
+        if (!asset?.browser_download_url) return []
+
+        return [
+          {
+            version: tag.slice(ERA_RELEASE_TAG_PREFIX.length),
+            tag,
+            publishedAt: release.published_at ?? '',
+            prerelease: Boolean(release.prerelease),
+            assetName: asset.name ?? '',
+            downloadUrl: asset.browser_download_url,
+            sizeBytes: asset.size ?? 0
+          }
+        ]
+      })
+  }
+
+  /**
+   * Download the installer of one chosen release and hand it to the OS. Installing an older
+   * build is a deliberate, user-initiated action: nothing is silent and nothing is automatic.
+   */
+  public async installEraRelease(version: string): Promise<string> {
+    const release = (await this.listEraReleases()).find((entry) => entry.version === version)
+    if (!release) {
+      throw new IpcError(IpcErrorCode.INTERNAL, `Release ${version} is not available`)
+    }
+    if (!isWin) {
+      throw new IpcError(IpcErrorCode.INTERNAL, 'The installer picker is only supported on Windows')
+    }
+
+    const response = await net.fetch(release.downloadUrl, { headers: { 'User-Agent': generateUserAgent() } })
+    if (!response.ok) {
+      throw new IpcError(IpcErrorCode.INTERNAL, `Download answered ${response.status}`)
+    }
+
+    const bytes = Buffer.from(await response.arrayBuffer())
+    if (release.sizeBytes > 0 && bytes.byteLength !== release.sizeBytes) {
+      throw new IpcError(IpcErrorCode.INTERNAL, 'Downloaded installer is incomplete')
+    }
+
+    const targetDir = path.join(os.tmpdir(), 'era-agent-releases')
+    await fs.mkdir(targetDir, { recursive: true })
+    const targetPath = path.join(targetDir, release.assetName)
+    await fs.writeFile(targetPath, bytes)
+
+    logger.info('Era release installer downloaded', {
+      version: release.version,
+      sizeBytes: bytes.byteLength,
+      targetPath
+    })
+    const error = await shell.openPath(targetPath)
+    if (error) {
+      throw new IpcError(IpcErrorCode.INTERNAL, error)
+    }
+    return targetPath
   }
 
   public async getReleaseHistory(): Promise<ReleaseNotesEntry[] | null> {

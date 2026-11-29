@@ -23,6 +23,16 @@ module.exports = async function createEraEditionConfig() {
       cherryEdition: 'global',
       appBrand: 'era'
     },
+
+    // Era ships its updates from GitHub releases, not Cherry's managed feed. The Cherry
+    // build keeps the generic provider from electron-builder.yml.
+    publish: [
+      {
+        provider: 'github',
+        owner: 'usunrise88',
+        repo: 'era-agent'
+      }
+    ],
     extraResources: [
       ...baseExtraResources,
       {

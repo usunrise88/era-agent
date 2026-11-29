@@ -40,6 +40,7 @@ import type { DialogistAuthService, FetchLike } from './DialogistAuthService'
 
 const logger = loggerService.withContext('DialogistProvisioningService')
 const PROVISIONING_TIMEOUT_MS = 30_000
+const PRODUCT_SSO_PROBE_TIMEOUT_MS = 5_000
 
 export interface DialogistProvisioningServiceDeps {
   fetchFn?: FetchLike
@@ -114,6 +115,25 @@ export class DialogistProvisioningService extends BaseService {
       throw new Error('Dialogist auth is not available in this build')
     }
     return service
+  }
+
+  /**
+   * Products sign a person in through Dialogist ID when they expose `/dialogist.json`
+   * with an issuer (Atlas and Forge both do). Opening such a product from the app reuses the
+   * browser session created by the OIDC login, so no token ever travels in a URL. A product
+   * that answers `{}` has SSO switched off server-side, and the user would land on its own
+   * password form — that is what this probe reports before we open anything.
+   */
+  public async isProductSsoAvailable(productUrl: string): Promise<boolean> {
+    try {
+      const url = new URL('/dialogist.json', productUrl)
+      const response = await this.fetchFn(url, { signal: AbortSignal.timeout(PRODUCT_SSO_PROBE_TIMEOUT_MS) })
+      if (!response.ok) return false
+      const body = (await response.json()) as { issuer?: unknown }
+      return typeof body.issuer === 'string' && body.issuer.length > 0
+    } catch {
+      return false
+    }
   }
 
   public refresh(): Promise<DialogistAuthState> {

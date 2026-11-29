@@ -107,7 +107,22 @@ export const appRequestSchemas = {
       releases: z.array(z.object({ version: z.string(), releaseNotes: z.string() }))
     })
   }),
-  'app.updater.quit_and_install': defineRoute({ input: z.void(), output: z.void() })
+  'app.updater.quit_and_install': defineRoute({ input: z.void(), output: z.void() }),
+  'app.updater.releases.list': defineRoute({
+    input: z.void(),
+    output: z.array(
+      z.object({
+        version: z.string().min(1),
+        tag: z.string().min(1),
+        publishedAt: z.string(),
+        prerelease: z.boolean(),
+        assetName: z.string().min(1),
+        downloadUrl: z.string().url(),
+        sizeBytes: z.number().int().nonnegative()
+      })
+    )
+  }),
+  'app.updater.release.install': defineRoute({ input: z.object({ version: z.string().min(1) }), output: z.string() })
 }
 
 /**
