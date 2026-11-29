@@ -80,22 +80,24 @@ describe('BuiltinAgentProvisioner', () => {
     vi.restoreAllMocks()
   })
 
-  it('uses the system locale when app.language is unset', () => {
-    vi.mocked(app.getLocale).mockReturnValue('zh-CN')
-
-    expect(loadBuiltinAgentDefinition('assistant')).toMatchObject({
-      name: 'Cherry Assistant CN',
-      instructions: 'Chinese instructions'
-    })
-  })
-
-  it('prefers app.language over the system locale', () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'en-US')
+  it('uses the brand startup language, not the system locale, when app.language is unset', () => {
+    // Era pins ru-RU and does not follow the OS locale, so a zh-CN system must not select
+    // the Chinese template strings; ru is absent from the template, so en-US applies.
     vi.mocked(app.getLocale).mockReturnValue('zh-CN')
 
     expect(loadBuiltinAgentDefinition('assistant')).toMatchObject({
       name: 'Cherry Assistant',
       instructions: 'English instructions'
+    })
+  })
+
+  it('prefers app.language over the brand startup language', () => {
+    MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'zh-CN')
+    vi.mocked(app.getLocale).mockReturnValue('en-US')
+
+    expect(loadBuiltinAgentDefinition('assistant')).toMatchObject({
+      name: 'Cherry Assistant CN',
+      instructions: 'Chinese instructions'
     })
   })
 

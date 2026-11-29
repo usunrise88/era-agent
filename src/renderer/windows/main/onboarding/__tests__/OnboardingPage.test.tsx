@@ -6,8 +6,8 @@ import {
 } from '@test-mocks/renderer/usePreference'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SWRConfig } from 'swr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   CHERRY_CLOUD_PROVIDER_ID,
@@ -15,6 +15,7 @@ import {
   CHERRYAI_PROVIDER_ID
 } from '@shared/data/presets/cherryai'
 import type { DialogistAuthState } from '@shared/ipc/schemas/dialogist'
+import type { BrandProfile } from '@shared/utils/brand'
 import { LATEST_PRIVACY_POLICY_VERSION } from '@shared/utils/constants'
 
 const toastSuccessMock = vi.fn()
@@ -63,8 +64,15 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key })
 }))
 
+// Only the surface the onboarding reads; importing the module as a value just for
+// its type would trip the type-only-import rule.
+type BrandModuleShape = {
+  BRAND_PROFILES: Record<string, BrandProfile>
+  getActiveBrandId: () => string
+}
+
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  const actual = await importOriginal<BrandModuleShape>()
   return {
     ...actual,
     getActiveBrand: () => ({
@@ -136,7 +144,7 @@ vi.mock('@renderer/hooks/useModel', () => ({
 }))
 
 vi.mock('@renderer/services/oauth', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+  ...(await importOriginal<object>())
 }))
 
 vi.mock('@renderer/services/toast', () => ({
@@ -212,7 +220,7 @@ function renderDialogist() {
 }
 
 function dialogistProvisioning(overrides: { default_model?: string | null } = {}) {
-  const defaultModel = 'default_model' in overrides ? overrides.default_model : 'qwen-max'
+  const defaultModel: string | null = 'default_model' in overrides ? (overrides.default_model ?? null) : 'qwen-max'
   return {
     ai_gateway: {
       enabled: true,

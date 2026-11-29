@@ -1,9 +1,6 @@
-import { fileURLToPath } from 'node:url'
-
-import { assert, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import type { ProtoProviderModelOverride } from '@cherrystudio/provider-registry'
-import { RegistryLoader } from '@cherrystudio/provider-registry/node'
 import { applyUserOverlay, type UserModelOverlay } from '@data/services/ModelService'
 import {
   applyCapabilityOverride,
@@ -11,7 +8,6 @@ import {
   mergePresetModel,
   resolveReasoningProfileFromRegistry
 } from '@data/services/ProviderRegistryService'
-import { encodeReasoningInvocation, resolveReasoningInvocation } from '@main/ai/utils/reasoningSerializers'
 
 // Use string literals matching the actual enum values to avoid
 // importing @cherrystudio/provider-registry just for the constants.
@@ -21,13 +17,6 @@ const CAPABILITY = {
   REASONING: 'reasoning',
   EMBEDDING: 'embedding'
 } as const
-
-const registryDataUrl = new URL('../../../../../packages/provider-registry/data/', import.meta.url)
-const registryLoader = new RegistryLoader({
-  models: fileURLToPath(new URL('models.json', registryDataUrl)),
-  providers: fileURLToPath(new URL('providers.json', registryDataUrl)),
-  providerModels: fileURLToPath(new URL('provider-models.json', registryDataUrl))
-})
 
 // ---------- applyCapabilityOverride ----------
 

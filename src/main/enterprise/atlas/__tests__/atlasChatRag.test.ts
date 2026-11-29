@@ -68,7 +68,9 @@ describe('atlasChatRag & atlasRagContext', () => {
 
     expect(result.includedChunks).toBe(1)
     expect(result.totalChars).toBeLessThanOrEqual(19_000)
-    expect(result.promptSection).toContain('[1] Business Trips — Deadlines (KB: HR Policies, URL: https://wiki.acme.ru/hr/trips)')
+    expect(result.promptSection).toContain(
+      '[1] Business Trips — Deadlines (KB: HR Policies, URL: https://wiki.acme.ru/hr/trips)'
+    )
     expect(result.citations[0]).toMatchObject({
       index: 1,
       title: 'Business Trips',

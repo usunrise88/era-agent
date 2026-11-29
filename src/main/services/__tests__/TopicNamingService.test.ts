@@ -163,7 +163,9 @@ describe('TopicNamingService', () => {
     )
   })
 
-  it('follows the system locale when app.language is null', async () => {
+  it('uses the brand startup language when app.language is null', async () => {
+    // Era pins ru-RU and does not follow the OS locale, so a zh-CN system must not
+    // switch the naming prompt to Chinese.
     MockMainPreferenceServiceUtils.setPreferenceValue('app.language', null)
     vi.mocked(app.getLocale).mockReturnValueOnce('zh-CN')
 
@@ -174,7 +176,7 @@ describe('TopicNamingService', () => {
 
     expect(mocks.generateText).toHaveBeenCalledWith(
       expect.objectContaining({
-        system: expect.stringContaining('Chinese (Simplified)')
+        system: expect.stringContaining('Russian')
       })
     )
   })

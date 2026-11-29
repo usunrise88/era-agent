@@ -422,10 +422,7 @@ const AppearanceSettings: FC = () => {
                 <SettingRowTitle>{t('settings.window.transparency.title')}</SettingRowTitle>
                 <InfoTooltip content={t('settings.window.transparency.tip')} />
               </Flex>
-              <Switch
-                checked={windowTransparency === 'auto'}
-                onCheckedChange={handleWindowTransparencyChange}
-              />
+              <Switch checked={windowTransparency === 'auto'} onCheckedChange={handleWindowTransparencyChange} />
             </SettingRow>
           </>
         )}

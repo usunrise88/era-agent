@@ -5,14 +5,25 @@ import { describe, expect, it, vi } from 'vitest'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { DialogistProviderOrderSeeder } from '@data/db/seeding/seeders/dialogistProviderOrderSeeder'
 import { generateOrderKeyBetween } from '@data/services/utils/orderKey'
+import type { BrandProfile } from '@shared/utils/brand'
 
 const brandFeatures = vi.hoisted(() => ({ dialogistAuth: true }))
 
+// Only the surface the seeder touches; a value import would drag the module in just for a type.
+type BrandModuleShape = {
+  BRAND_PROFILES: Record<string, BrandProfile>
+  getActiveBrandId: () => string
+  getActiveBrand: () => BrandProfile
+}
+
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  const actual = await importOriginal<BrandModuleShape>()
   return {
     ...actual,
-    getActiveBrand: () => ({ ...actual.getActiveBrand(), features: { ...actual.getActiveBrand().features, ...brandFeatures } })
+    getActiveBrand: () => ({
+      ...actual.getActiveBrand(),
+      features: { ...actual.getActiveBrand().features, ...brandFeatures }
+    })
   }
 })
 
@@ -79,11 +90,7 @@ describe('DialogistProviderOrderSeeder', () => {
 
     new DialogistProviderOrderSeeder().run(dbh.db)
 
-    const [row] = dbh.db
-      .select()
-      .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, 'dialogist'))
-      .all()
+    const [row] = dbh.db.select().from(userProviderTable).where(eq(userProviderTable.providerId, 'dialogist')).all()
     expect(row?.name).toBe('dialogist')
   })
 })

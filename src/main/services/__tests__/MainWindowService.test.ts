@@ -5,9 +5,10 @@ import path from 'node:path'
 import { setImmediate as nextImmediate } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
-import { t } from '@main/i18n'
 import { createMockApplication } from '@test-mocks/main/application'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { t } from '@main/i18n'
 
 // Hoisted state lets individual tests mutate platform flags / preferences without
 // re-mocking modules. The mock factories below read these via getters, preserving
@@ -2137,9 +2138,7 @@ describe('MainWindowService', () => {
       }
       ;(svc as any).setupMainWindow(win)
 
-      const apply = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated')?.[1] as
-        | (() => void)
-        | undefined
+      const apply = vi.mocked(nativeTheme.on).mock.calls.find(([event]) => event === 'updated')?.[1]
       expect(apply).toBeDefined()
 
       Object.assign(nativeTheme, { shouldUseDarkColors: true })

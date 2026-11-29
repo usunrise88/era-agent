@@ -333,6 +333,7 @@ export const getFileFieldLabelKey = (key: string): string => {
 }
 
 const builtInMcpDescriptionKeyMap: Record<BuiltinMcpServerName, string> = {
+  [BuiltinMcpServerNames.dialogist]: 'settings.mcp.builtinServersDescriptions.dialogist',
   [BuiltinMcpServerNames.flomo]: 'settings.mcp.builtinServersDescriptions.flomo',
   [BuiltinMcpServerNames.qveris]: 'settings.mcp.builtinServersDescriptions.qveris',
   [BuiltinMcpServerNames.mcpAutoInstall]: 'settings.mcp.builtinServersDescriptions.mcp_auto_install',

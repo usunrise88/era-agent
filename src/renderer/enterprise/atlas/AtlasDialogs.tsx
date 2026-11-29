@@ -92,7 +92,9 @@ export function AtlasKbDialog({
       <DialogContent className="sm:max-w-[460px]">
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{editingBase ? t('atlas.dialog.edit_kb_title') : t('atlas.dialog.create_kb_title')}</DialogTitle>
+            <DialogTitle>
+              {editingBase ? t('atlas.dialog.edit_kb_title') : t('atlas.dialog.create_kb_title')}
+            </DialogTitle>
             <DialogDescription>{t('atlas.dialog.kb_subtitle')}</DialogDescription>
           </DialogHeader>
 

@@ -1,20 +1,31 @@
+import { setupTestDatabase } from '@test-helpers/db'
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import { DialogistMcpServerSeeder } from '@data/db/seeding/seeders/dialogistMcpServerSeeder'
+import type { BrandProfile } from '@shared/utils/brand'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
-import { setupTestDatabase } from '@test-helpers/db'
 
 const brandMocks = vi.hoisted(() => ({ dialogistAuth: true }))
 
+// Only the surface the seeder touches; a value import would drag the module in just for a type.
+type BrandModuleShape = {
+  BRAND_PROFILES: Record<string, BrandProfile>
+  getActiveBrandId: () => string
+  getActiveBrand: () => BrandProfile
+}
+
 vi.mock('@shared/utils/brand', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/brand')>()
+  const actual = await importOriginal<BrandModuleShape>()
   return {
     ...actual,
     getActiveBrand: () => ({
       ...actual.BRAND_PROFILES[actual.getActiveBrandId()],
-      features: { ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features, dialogistAuth: brandMocks.dialogistAuth }
+      features: {
+        ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features,
+        dialogistAuth: brandMocks.dialogistAuth
+      }
     })
   }
 })

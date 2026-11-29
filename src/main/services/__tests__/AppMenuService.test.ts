@@ -94,6 +94,7 @@ vi.mock('@main/services/mainWindowNavigation', () => ({
 }))
 
 import { WindowType } from '@main/core/window/types'
+import { t } from '@main/i18n'
 
 import { AppMenuService } from '../AppMenuService'
 
@@ -123,7 +124,9 @@ describe('AppMenuService', () => {
     const appSubmenu = latestTemplate().flatMap(
       (item) => (item.submenu as MenuItemConstructorOptions[] | undefined) ?? []
     )
-    const settingsItem = appSubmenu.find((item) => item.label === 'Settings')
+    // Read labels through the translator: the app language is brand-dependent
+    // (Era starts in Russian), so hardcoded English would pin this to one brand.
+    const settingsItem = appSubmenu.find((item) => item.label === t('settings.title'))
 
     settingsItem?.click?.(undefined as never, undefined, undefined as never)
 
@@ -136,7 +139,7 @@ describe('AppMenuService', () => {
     const appSubmenu = latestTemplate().flatMap(
       (item) => (item.submenu as MenuItemConstructorOptions[] | undefined) ?? []
     )
-    const aboutItem = appSubmenu.find((item) => String(item.label).startsWith('About '))
+    const aboutItem = appSubmenu.find((item) => String(item.label).startsWith(`${t('appMenu.about')} `))
 
     aboutItem?.click?.(undefined as never, undefined, undefined as never)
 
@@ -184,9 +187,9 @@ describe('AppMenuService', () => {
     const viewSubmenu = latestTemplate().flatMap(
       (item) => (item.submenu as MenuItemConstructorOptions[] | undefined) ?? []
     )
-    const zoomInItem = viewSubmenu.find((item) => item.label === 'Zoom In')
-    const zoomOutItem = viewSubmenu.find((item) => item.label === 'Zoom Out')
-    const zoomResetItem = viewSubmenu.find((item) => item.label === 'Actual Size')
+    const zoomInItem = viewSubmenu.find((item) => item.label === t('appMenu.zoomIn'))
+    const zoomOutItem = viewSubmenu.find((item) => item.label === t('appMenu.zoomOut'))
+    const zoomResetItem = viewSubmenu.find((item) => item.label === t('appMenu.resetZoom'))
 
     zoomInItem?.click?.(undefined as never, window, undefined as never)
     zoomOutItem?.click?.(undefined as never, window, undefined as never)

@@ -3,7 +3,7 @@ import { app } from 'electron'
 import { application } from '@application'
 import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
 import { getActiveBrand, getBrandI18nVariables } from '@shared/utils/brand'
-import { defaultLanguage, resolveStartupLanguage } from '@shared/utils/languages'
+import { defaultLanguage, matchSupportedLanguage, resolveStartupLanguage } from '@shared/utils/languages'
 
 import csCZ from './locales/cs-cz.json'
 import deDE from './locales/de-de.json'
@@ -50,20 +50,12 @@ const locales = Object.fromEntries(
 /** Every language main carries a catalog for — the source of truth other modules should key off of. */
 export const SUPPORTED_LANGUAGES = Object.keys(locales) as LanguageVarious[]
 
-export const resolveSystemLanguage = (locale: string): LanguageVarious => {
-  const normalizedLocale = locale.toLowerCase()
-  const exactMatch = SUPPORTED_LANGUAGES.find((supported) => supported.toLowerCase() === normalizedLocale)
-  if (exactMatch) return exactMatch
+// The preboot gates (backup restore, legacy upgrade) run before preferences exist and
+// resolve their dialog language through this module, so the resolver is re-exported here.
+export { resolveStartupLanguage }
 
-  const language = normalizedLocale.split('-')[0]
-  if (language === 'zh') {
-    try {
-      return new Intl.Locale(locale).maximize().script === 'Hant' ? 'zh-TW' : 'zh-CN'
-    } catch {
-      return 'zh-CN'
-    }
-  }
-  return SUPPORTED_LANGUAGES.find((supported) => supported.toLowerCase().split('-')[0] === language) ?? defaultLanguage
+export const resolveSystemLanguage = (locale: string): LanguageVarious => {
+  return matchSupportedLanguage(locale) ?? defaultLanguage
 }
 
 export const getAppLanguage = (): LanguageVarious => {

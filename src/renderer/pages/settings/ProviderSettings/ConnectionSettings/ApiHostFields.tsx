@@ -69,7 +69,6 @@ interface ApiHostFieldProps {
 }
 
 export function ApiHostField({
-  providerIdForSettings,
   apiHost,
   isVertexAI,
   isApiHostResettable,

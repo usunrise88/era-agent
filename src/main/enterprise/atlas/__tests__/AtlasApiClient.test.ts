@@ -17,35 +17,36 @@ describe('AtlasApiClient', () => {
   it('uses dynamic baseUrl and aud=atlas Bearer token without X-API-Key or Cookie', async () => {
     let currentBase = 'https://atlas-eu.acme.internal/'
     const getToken = vi.fn(async () => 'jwt-atlas-1')
-    const fetchFn = vi.fn<AtlasFetchLike>(async () =>
-      new Response(
-        JSON.stringify({
-          items: [
-            {
-              id: 'kb-1',
-              domain_id: 'dom-1',
-              name: 'HR Policies',
-              description: null,
-              status: 'active',
-              active: true,
-              chunking_strategy: 'flat',
-              ocr_mode: 'digital',
-              chunk_count: 42,
-              created_at: '2026-11-28T10:00:00Z',
-              updated_at: '2026-11-28T10:00:00Z',
-              source_count: 3,
-              sources_by_status: { ready: 3 },
-              active_jobs: 0,
-              indexing_progress_pct: 100,
-              indexing_state: 'idle'
-            }
-          ],
-          total: 1,
-          limit: 100,
-          offset: 0
-        }),
-        { status: 200 }
-      )
+    const fetchFn = vi.fn<AtlasFetchLike>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'kb-1',
+                domain_id: 'dom-1',
+                name: 'HR Policies',
+                description: null,
+                status: 'active',
+                active: true,
+                chunking_strategy: 'flat',
+                ocr_mode: 'digital',
+                chunk_count: 42,
+                created_at: '2026-11-28T10:00:00Z',
+                updated_at: '2026-11-28T10:00:00Z',
+                source_count: 3,
+                sources_by_status: { ready: 3 },
+                active_jobs: 0,
+                indexing_progress_pct: 100,
+                indexing_state: 'idle'
+              }
+            ],
+            total: 1,
+            limit: 100,
+            offset: 0
+          }),
+          { status: 200 }
+        )
     )
 
     const client = new AtlasApiClient({
@@ -102,10 +103,11 @@ describe('AtlasApiClient', () => {
       'Bearer fresh-atlas-jwt'
     )
 
-    const forbiddenFetch = vi.fn(async () =>
-      new Response(JSON.stringify({ error: 'http_error', detail: 'Organization is not connected to Atlas' }), {
-        status: 403
-      })
+    const forbiddenFetch = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: 'http_error', detail: 'Organization is not connected to Atlas' }), {
+          status: 403
+        })
     )
     const getToken2 = vi.fn(async () => 'jwt-2')
     const client2 = new AtlasApiClient({
@@ -129,14 +131,15 @@ describe('AtlasApiClient', () => {
     })
     await expect(disabledClient.getMe()).rejects.toBeInstanceOf(AtlasNotConfiguredError)
 
-    const fetchFn = vi.fn<AtlasFetchLike>(async () =>
-      new Response(
-        JSON.stringify({
-          error: 'source_exists',
-          detail: 'This URL is already registered in this knowledge base'
-        }),
-        { status: 409 }
-      )
+    const fetchFn = vi.fn<AtlasFetchLike>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: 'source_exists',
+            detail: 'This URL is already registered in this knowledge base'
+          }),
+          { status: 409 }
+        )
     )
     const client = new AtlasApiClient({
       getBaseUrl: () => 'https://atlas.acme.internal',

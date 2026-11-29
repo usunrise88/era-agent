@@ -272,9 +272,7 @@ export class MainWindowService extends BaseService {
     const preferenceService = application.get('PreferenceService')
     const windowManager = application.get('WindowManager')
 
-    const windowsBackgroundMaterial = resolveWindowBackgroundMaterial(
-      preferenceService.get('app.window.transparency')
-    )
+    const windowsBackgroundMaterial = resolveWindowBackgroundMaterial(preferenceService.get('app.window.transparency'))
     let mainWindowBackgroundColor: string | undefined
     if (!isMac && !windowsBackgroundMaterial) {
       mainWindowBackgroundColor = this.resolveMainWindowBackgroundColor()

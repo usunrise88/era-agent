@@ -776,7 +776,7 @@ function buildVertexConfig(
  * Multiplexing aggregators (New API) route every protocol over one host, so the
  * per-request endpoint kind travels in provider settings rather than the id.
  */
-function mapAggregatorEndpointType(epType: string | undefined): NewApiEndpointType {
+function mapAggregatorEndpointType(epType: string | undefined): NewApiEndpointType | undefined {
   if (!epType) return undefined
 
   switch (epType) {

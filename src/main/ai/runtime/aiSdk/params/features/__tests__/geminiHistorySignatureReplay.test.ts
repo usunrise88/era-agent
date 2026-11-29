@@ -87,7 +87,9 @@ async function captureGeminiReplay(
 
   const prompt = await convertToModelMessages(history)
   return captureWithFetch((fetch) => {
-    const model = createNewApi({ apiKey: 'test', baseURL: 'https://relay.invalid/v1', endpointType: 'gemini', fetch })(modelId)
+    const model = createNewApi({ apiKey: 'test', baseURL: 'https://relay.invalid/v1', endpointType: 'gemini', fetch })(
+      modelId
+    )
     return generateText({
       model: wrapLanguageModel({ model, middleware: middlewares }),
       messages: prompt,

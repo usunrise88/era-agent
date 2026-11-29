@@ -269,9 +269,7 @@ describe('wire-body regression through real construction paths', () => {
     await languageModel.doGenerate({ prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }] })
 
     const request = fetchSpy.mock.calls[0][0]
-    expect(request instanceof Request ? request.url : String(request)).toBe(
-      'https://relay.example.com/v1/responses'
-    )
+    expect(request instanceof Request ? request.url : String(request)).toBe('https://relay.example.com/v1/responses')
   })
 
   it('NewAPI createNewApi path rewrites max_tokens on the wire', async () => {
@@ -293,7 +291,6 @@ describe('wire-body regression through real construction paths', () => {
     expect(body.max_completion_tokens).toBe(2000)
     expect(body.max_tokens).toBeUndefined()
   })
-
 
   it('CherryAI path (own providerSettings builder) rewrites max_tokens on the wire', async () => {
     const provider = makeProvider({

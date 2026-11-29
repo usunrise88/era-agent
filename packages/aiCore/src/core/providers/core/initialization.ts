@@ -15,7 +15,6 @@ import type { XaiProvider, XaiProviderSettings } from '@ai-sdk/xai'
 import type { OpenRouterProvider, OpenRouterProviderSettings } from '@openrouter/ai-sdk-provider'
 import { customProvider, type LanguageModel } from 'ai'
 
-
 import type {
   ExtensionConfigToIdResolutionMap,
   ExtractExtensionIds,
