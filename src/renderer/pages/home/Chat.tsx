@@ -26,6 +26,7 @@ import { useIsActiveTab } from '@renderer/hooks/tab'
 import { useAssistant } from '@renderer/hooks/useAssistant'
 import { useProviders } from '@renderer/hooks/useProvider'
 import { useTopicMutations } from '@renderer/hooks/useTopic'
+import { useUnavailableModelReason } from '@renderer/hooks/useUnavailableModelReason'
 import { topicBrowserRuntimeService } from '@renderer/services/AgentBrowserRuntimeService'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { popup } from '@renderer/services/popup'
@@ -34,6 +35,7 @@ import type { ConversationCenterSlot, PaneManualToggleSignal } from '@renderer/t
 import type { Citation } from '@renderer/types/message'
 import type { Topic } from '@renderer/types/topic'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
+import { unavailableModelMessageKey } from '@renderer/utils/model'
 
 import ChatContent from './ChatContent'
 import ChatNavbar from './components/ChatNavbar'
@@ -138,6 +140,18 @@ const Chat: FC<Props> = (props) => {
           activeConversationControlsSnapshot.lockedMentionedModels.length > 0)))
   )
   const { providers } = useProviders(undefined, { enabled: shouldLoadProviders })
+  // The top-bar selector is the only model surface when the composer is elsewhere: name the cause here too.
+  const unavailableModel = useUnavailableModelReason({
+    model: assistantContext.model,
+    modelPending: assistantContext.isLoading || assistantContext.isModelPending,
+    providers,
+    modelId: assistantContext.assistant?.modelId
+  })
+  const selectModelLabel = assistantContext.isModelPending
+    ? t('common.loading')
+    : unavailableModel
+      ? t(unavailableModelMessageKey(unavailableModel.reason, unavailableModel.providerId))
+      : t('button.select_model')
   const locateToEnd = props.locateToEnd
   const locateMessageIdProp = props.locateMessageId
   const onLocateMessageHandledProp = props.onLocateMessageHandled
@@ -304,7 +318,7 @@ const Chat: FC<Props> = (props) => {
                   mentionedModelMultiSelectMode={
                     activeConversationControlsSnapshot?.mentionedModelMultiSelectMode ?? false
                   }
-                  selectModelLabel={assistantContext.isModelPending ? t('common.loading') : t('button.select_model')}
+                  selectModelLabel={selectModelLabel}
                   useMentionedModelSelector
                   shouldAutoSelectCreatedAssistant={false}
                   assistantTriggerAction={topicDisplayMode === 'assistant' ? 'edit' : 'select'}

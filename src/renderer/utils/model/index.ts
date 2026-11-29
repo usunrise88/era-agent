@@ -10,5 +10,11 @@ export {
   resolveReasoningEffortForModel
 } from './reconcile'
 export { readDefaultModel, readQuickModel, readTranslateModel } from './resolve'
+export {
+  providerIdOfModelId,
+  resolveUnavailableModelReason,
+  unavailableModelMessageKey,
+  type UnavailableModelReason
+} from './unavailable'
 export { getSearchMatchScore } from './search'
 export { isOpenAIWebSearchModel } from './websearch'

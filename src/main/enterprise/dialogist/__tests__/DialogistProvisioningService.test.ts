@@ -7,6 +7,7 @@ vi.mock('electron', () => ({
 
 import { setupTestDatabase } from '@test-helpers/db'
 import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceService'
+import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
 
 const authMock = vi.hoisted(() => ({
   phase: 'signed-in' as 'signed-in' | 'signed-out',
@@ -328,5 +329,220 @@ describe('DialogistProvisioningService', () => {
       contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
       maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS
     })
+  })
+
+  it('moves a stale dialogist default onto the model the gateway now reports', async () => {
+    // An installed 0.3.1 left the preference and the model row on the retired id.
+    dbh.db
+      .insert(userProviderTable)
+      .values({
+        providerId: DIALOGIST_PROVIDER_ID,
+        presetProviderId: DIALOGIST_PROVIDER_ID,
+        name: 'Dialogist',
+        endpointConfigs: {
+          [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://gw.dialogist.cc/v1' }
+        },
+        defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+        apiKeys: [],
+        isEnabled: true,
+        orderKey: 'a0'
+      })
+      .run()
+    dbh.db
+      .insert(userModelTable)
+      .values({
+        id: 'dialogist::qwen-3.8-27b',
+        providerId: DIALOGIST_PROVIDER_ID,
+        modelId: 'qwen-3.8-27b',
+        name: 'Qwen 3.8 27B',
+        capabilities: [],
+        supportsStreaming: true,
+        isEnabled: true,
+        isHidden: false,
+        orderKey: 'a0'
+      })
+      .run()
+    dbh.db
+      .insert(assistantTable)
+      .values({
+        id: 'ast-stale',
+        name: 'Default',
+        emoji: '✨',
+        prompt: '',
+        settings: DEFAULT_ASSISTANT_SETTINGS,
+        modelId: 'dialogist::qwen-3.8-27b',
+        orderKey: 'a0'
+      })
+      .run()
+    dbh.db
+      .insert(preferenceTable)
+      .values({ scope: 'default', key: 'chat.default_model_id', value: 'dialogist::qwen-3.8-27b' })
+      .run()
+
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ai_gateway: {
+              enabled: true,
+              base_url: 'https://gw.dialogist.cc/v1',
+              default_model: 'qwen3.6'
+            },
+            atlas: { enabled: false, base_url: null, audience: 'atlas', token_endpoint: null, state: null, roles: [] },
+            mcp: { enabled: false, url: null, oauth_metadata_url: null },
+            installation: { id: 'inst-cloud', name: { en: 'Dialogist Cloud' }, portal_url: 'https://id.dialogist.cc' },
+            profile: { sub: 'usr-4', email: 'dave@example.com', name: 'Dave', active_org: null, orgs: [] },
+            products: []
+          }),
+          { status: 200 }
+        )
+    )
+
+    const service = new DialogistProvisioningService({ fetchFn })
+    await service.refresh()
+
+    const prefService = application.get('PreferenceService')
+    expect(prefService.setMultiple).toHaveBeenCalledWith(
+      expect.objectContaining({ 'chat.default_model_id': 'dialogist::qwen3.6' })
+    )
+
+    const [newModel] = dbh.db.select().from(userModelTable).where(eq(userModelTable.id, 'dialogist::qwen3.6')).all()
+    expect(newModel).toMatchObject({
+      providerId: DIALOGIST_PROVIDER_ID,
+      modelId: 'qwen3.6',
+      // The gateway id is an alias; the user must see the model it actually serves.
+      name: 'Qwen 3.8 27B',
+      isEnabled: true
+    })
+
+    const [staleModel] = dbh.db
+      .select()
+      .from(userModelTable)
+      .where(eq(userModelTable.id, 'dialogist::qwen-3.8-27b'))
+      .all()
+    // Kept for message history's foreign key, but no longer offered as a default.
+    expect(staleModel.isHidden).toBe(true)
+
+    const [assistant] = dbh.db.select().from(assistantTable).where(eq(assistantTable.id, 'ast-stale')).all()
+    expect(assistant.modelId).toBe('dialogist::qwen3.6')
+  })
+
+  it('keeps a third-party default model the user chose', async () => {
+    dbh.db
+      .insert(userProviderTable)
+      .values([
+        {
+          providerId: 'openai',
+          presetProviderId: 'openai',
+          name: 'OpenAI',
+          defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+          apiKeys: [],
+          isEnabled: true,
+          orderKey: 'a0'
+        },
+        {
+          providerId: DIALOGIST_PROVIDER_ID,
+          presetProviderId: DIALOGIST_PROVIDER_ID,
+          name: 'Dialogist',
+          defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+          apiKeys: [],
+          isEnabled: true,
+          orderKey: 'a1'
+        }
+      ])
+      .run()
+    dbh.db
+      .insert(userModelTable)
+      .values({
+        id: 'openai::gpt-4o',
+        providerId: 'openai',
+        modelId: 'gpt-4o',
+        name: 'GPT-4o',
+        capabilities: [],
+        supportsStreaming: true,
+        isEnabled: true,
+        isHidden: false,
+        orderKey: 'a0'
+      })
+      .run()
+    dbh.db
+      .insert(preferenceTable)
+      .values({ scope: 'default', key: 'chat.default_model_id', value: 'openai::gpt-4o' })
+      .run()
+
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ai_gateway: { enabled: true, base_url: 'https://gw.dialogist.cc/v1', default_model: 'qwen3.6' },
+            atlas: { enabled: false, base_url: null, audience: 'atlas', token_endpoint: null, state: null, roles: [] },
+            mcp: { enabled: false, url: null, oauth_metadata_url: null },
+            installation: { id: 'inst-cloud', name: { en: 'Dialogist Cloud' }, portal_url: 'https://id.dialogist.cc' },
+            profile: { sub: 'usr-5', email: 'erin@example.com', name: 'Erin', active_org: null, orgs: [] },
+            products: []
+          }),
+          { status: 200 }
+        )
+    )
+
+    const service = new DialogistProvisioningService({ fetchFn })
+    await service.refresh()
+
+    const prefService = application.get('PreferenceService')
+    const updates = vi.mocked(prefService.setMultiple).mock.calls.at(-1)?.[0] ?? {}
+    expect(updates).not.toHaveProperty('chat.default_model_id')
+  })
+
+  it('disables the provider and warns when the gateway returns no base URL', async () => {
+    // The seeder scaffold enables nothing; a prior successful sync is what a broken
+    // response must be able to undo, so start from an enabled Dialogist provider.
+    dbh.db
+      .insert(userProviderTable)
+      .values({
+        providerId: DIALOGIST_PROVIDER_ID,
+        presetProviderId: DIALOGIST_PROVIDER_ID,
+        name: 'Dialogist',
+        endpointConfigs: {
+          [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://gw.dialogist.cc/v1' }
+        },
+        defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+        apiKeys: [],
+        isEnabled: true,
+        orderKey: 'a0'
+      })
+      .run()
+
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ai_gateway: { enabled: true, base_url: '   ', default_model: 'qwen-max' },
+            atlas: { enabled: false, base_url: null, audience: 'atlas', token_endpoint: null, state: null, roles: [] },
+            mcp: { enabled: false, url: null, oauth_metadata_url: null },
+            installation: { id: 'inst-cloud', name: { en: 'Dialogist Cloud' }, portal_url: 'https://id.dialogist.cc' },
+            profile: { sub: 'usr-3', email: 'carol@example.com', name: 'Carol', active_org: null, orgs: [] },
+            products: []
+          }),
+          { status: 200 }
+        )
+    )
+
+    const service = new DialogistProvisioningService({ fetchFn })
+    await service.refresh()
+
+    const [providerRow] = dbh.db
+      .select()
+      .from(userProviderTable)
+      .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+      .all()
+    expect(providerRow.isEnabled).toBe(false)
+    // The last known gateway URL survives a blip; only the enable flag flips.
+    expect(providerRow.endpointConfigs).toEqual({
+      [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://gw.dialogist.cc/v1' }
+    })
+    expect(mockMainLoggerService.warn).toHaveBeenCalledWith(
+      'Dialogist provisioning returned no AI gateway base URL',
+      expect.objectContaining({ aiGatewayEnabled: true })
+    )
   })
 })
