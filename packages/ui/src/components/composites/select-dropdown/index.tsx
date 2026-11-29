@@ -197,7 +197,7 @@ export function SelectDropdown<T extends { id: string }>({
             {selected ? (
               renderSelected(selected)
             ) : (
-              <span className="truncate text-muted-foreground/50">{placeholder || '...'}</span>
+              <span className="truncate text-muted-foreground">{placeholder || '...'}</span>
             )}
           </div>
           <ChevronDown
@@ -212,7 +212,7 @@ export function SelectDropdown<T extends { id: string }>({
         style={{ width: 'var(--radix-popover-trigger-width)' }}
         className="rounded-md border border-border-subtle bg-popover p-1 shadow-lg">
         {items.length === 0 && emptyText ? (
-          <div className="px-2.5 py-3 text-sm text-muted-foreground/45">{emptyText}</div>
+          <div className="px-2.5 py-3 text-sm text-muted-foreground">{emptyText}</div>
         ) : virtualize ? (
           <VirtualRows
             items={items}
