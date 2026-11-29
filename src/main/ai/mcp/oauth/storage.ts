@@ -52,6 +52,18 @@ export async function deleteOAuthStorage(serverUrlHash: string, configDir: strin
   await fs.rm(filePath, { force: true })
 }
 
+/**
+ * Whether OAuth tokens are already persisted for a server URL hash.
+ *
+ * A fresh storage file (no tokens yet) is the "not yet authorized" case; a stored
+ * token pair means the server can refresh without opening the browser again. Used to
+ * avoid re-triggering interactive authorization for an already-connected server.
+ */
+export async function hasStoredOAuthTokens(serverUrlHash: string, configDir: string): Promise<boolean> {
+  const storage = new JsonFileStorage(serverUrlHash, configDir)
+  return Boolean(await storage.getTokens())
+}
+
 export class JsonFileStorage implements IOAuthStorage {
   private readonly filePath: string
   private readonly cipher: OAuthSecretCipher

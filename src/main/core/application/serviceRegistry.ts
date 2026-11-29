@@ -38,6 +38,7 @@ import { UtilityProcessManager } from '@main/core/utilityProcess/UtilityProcessM
 import { WindowManager } from '@main/core/window/WindowManager'
 import { AtlasKnowledgeService } from '@main/enterprise/atlas/AtlasKnowledgeService'
 import { DialogistAuthService } from '@main/enterprise/dialogist/DialogistAuthService'
+import { DialogistMcpAuthorizationService } from '@main/enterprise/dialogist/DialogistMcpAuthorizationService'
 import { DialogistProvisioningService } from '@main/enterprise/dialogist/DialogistProvisioningService'
 import { ApiGatewayService } from '@main/features/apiGateway/ApiGatewayService'
 import { BrowserSessionService } from '@main/features/browser'
@@ -155,6 +156,7 @@ export const services = {
   DeepSeekHarnessService,
   DialogistAuthService,
   DialogistProvisioningService,
+  DialogistMcpAuthorizationService,
   AtlasKnowledgeService,
   HermesDashboardService,
   FileManager,
