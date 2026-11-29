@@ -17,6 +17,7 @@ import { isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { getAppLanguage, t } from '@main/i18n'
 import { regionService } from '@main/services/RegionService'
+import { allowPrereleaseForChannel } from '@main/services/updaterChannel'
 import { getAppEdition } from '@main/utils/appEdition'
 import { generateUserAgent, getClientId } from '@main/utils/systemInfo'
 import type { RetryPolicy } from '@shared/data/api/schemas/jobs'
@@ -26,6 +27,7 @@ import type { AppUpdaterNotAvailablePayload } from '@shared/ipc/schemas/app'
 import type { OutputFor } from '@shared/ipc/types'
 import type { AppEdition } from '@shared/types/appEdition'
 import type { FailureFacts } from '@shared/types/errorReporting'
+import { getActiveBrand } from '@shared/utils/brand'
 import { APP_NAME } from '@shared/utils/constants'
 import { isCancellation } from '@shared/utils/errorReporting'
 import {
@@ -316,6 +318,17 @@ export class AppUpdaterService extends BaseService {
       `Using managed update feed for version ${currentVersion}, edition: ${edition}, testPlan: ${testPlan}, channel: ${updateChannel}, region: ${region} (IP country: ${ipCountry})`
     )
     autoUpdater.channel = updateChannel
+
+    // Era reads its feed from GitHub releases, where electron-updater decides what is
+    // offerable with `allowPrerelease` instead of Cherry's channel suffixes. The RC/BETA
+    // channels mean "include pre-releases"; LATEST keeps rc builds out of a stable install.
+    if (getActiveBrand().id === 'era') {
+      autoUpdater.allowPrerelease = allowPrereleaseForChannel(updateChannel)
+      logger.info('Era update channel resolved', {
+        channel: updateChannel,
+        allowPrerelease: autoUpdater.allowPrerelease
+      })
+    }
 
     // disable downgrade after change the channel
     autoUpdater.allowDowngrade = false
