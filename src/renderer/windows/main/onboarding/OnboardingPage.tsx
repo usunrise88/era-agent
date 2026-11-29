@@ -58,6 +58,8 @@ interface OnboardingPageProps {
 
 const ENABLE_CHERRY_ACCOUNT_LOGIN = false
 const PESSIMISTIC_PREFERENCE_OPTIONS = { optimistic: false } as const
+// If provisioning stays in `loading` this long, offer a manual fallback instead of an endless spinner.
+const DIALOGIST_PROVISIONING_TIMEOUT_MS = 20_000
 const isOnboardingModel = (model: Model) => !isManagedCherryProviderId(model.providerId) && !isNonChatModel(model)
 const ONBOARDING_PREFERENCE_KEYS = {
   providerSetupStatus: 'app.onboarding.provider_setup.status',
@@ -97,6 +99,7 @@ export default function OnboardingPage({
   const cloudStatusRef = useRef<CherryCloudStatus | null>(null)
   const hasRoutedCloudLoginRef = useRef(false)
   const dialogistLoginSettledRef = useRef(false)
+  const [dialogistProvisioningTimedOut, setDialogistProvisioningTimedOut] = useState(false)
   const isCnEdition = appEdition === 'cn'
   const shouldUseCherryAccountLogin = isCnEdition && enableCherryAccountLogin
   const isDialogistBrand = getActiveBrand().features.dialogistAuth
@@ -330,9 +333,8 @@ export default function OnboardingPage({
     await dialogistLogin()
   }, [dialogistLogin])
 
-  // A Dialogist sign-in is self-service: once provisioning reports a default model,
-  // onboarding is done and the user lands in chat without the provider/model steps.
-  // A provisioning failure is never fatal — fall back to the manual provider step.
+  // A Dialogist sign-in is self-service: once provisioning reports a default model the user lands
+  // in chat; a provisioning failure is never fatal and falls back to the manual provider step.
   useEffect(() => {
     if (!isDialogistBrand) return
     const state = dialogistState
@@ -365,6 +367,16 @@ export default function OnboardingPage({
 
   const isDialogistProvisioning =
     isDialogistBrand && dialogistState?.phase === 'signed-in' && dialogistState.provisioningStatus === 'loading'
+
+  // If provisioning is still loading after the grace period, offer a manual fallback.
+  useEffect(() => {
+    if (!isDialogistProvisioning) {
+      setDialogistProvisioningTimedOut(false)
+      return
+    }
+    const timer = setTimeout(() => setDialogistProvisioningTimedOut(true), DIALOGIST_PROVISIONING_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [isDialogistProvisioning])
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-sidebar text-foreground">
@@ -435,7 +447,25 @@ export default function OnboardingPage({
                       <LoaderCircle className="size-4 animate-spin" aria-hidden />
                       {t('onboarding.dialogist.provisioning')}
                     </div>
-                  ) : (
+                  ) : null}
+                  {isDialogistProvisioning && dialogistProvisioningTimedOut ? (
+                    <div
+                      className="mt-4 flex w-full flex-col items-center gap-3"
+                      data-testid="dialogist-provisioning-timeout">
+                      <p className="m-0 text-center text-muted-foreground text-sm">
+                        {t('onboarding.dialogist.provisioning_timeout')}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-11 w-full rounded-xl"
+                        onClick={() => void runAfterPrivacyChoice(() => setStep('provider'))}>
+                        {t('onboarding.dialogist.continue_manually')}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {!isDialogistProvisioning && (
                     <div className="mt-8 flex w-full flex-col gap-3">
                       <Button
                         type="button"

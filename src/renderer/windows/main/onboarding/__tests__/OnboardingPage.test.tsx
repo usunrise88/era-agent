@@ -954,6 +954,66 @@ describe('OnboardingPage', () => {
     expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('pending')
   })
 
+  it('offers a manual fallback after Dialogist provisioning stalls in loading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    brandMocks.dialogistAuth = true
+    dialogistMocks.loginResult = {
+      outcome: 'signed-in',
+      state: dialogistAuthState({ phase: 'signed-in', provisioningStatus: 'loading' })
+    }
+
+    renderDialogist()
+
+    await user.click(await screen.findByRole('button', { name: 'dialogist.provider.sign_in_button' }))
+    expect(await screen.findByTestId('dialogist-provisioning')).toBeInTheDocument()
+    // Before the grace period elapses there is no fallback yet.
+    expect(screen.queryByTestId('dialogist-provisioning-timeout')).not.toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(20_000)
+    })
+
+    expect(await screen.findByTestId('dialogist-provisioning-timeout')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'onboarding.dialogist.continue_manually' }))
+
+    expect(await screen.findByTestId('provider-settings')).toBeInTheDocument()
+    expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('pending')
+  })
+
+  it('clears the stall fallback once Dialogist provisioning resolves', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    brandMocks.dialogistAuth = true
+    dialogistMocks.loginResult = {
+      outcome: 'signed-in',
+      state: dialogistAuthState({ phase: 'signed-in', provisioningStatus: 'loading' })
+    }
+
+    renderDialogist()
+
+    await user.click(await screen.findByRole('button', { name: 'dialogist.provider.sign_in_button' }))
+    expect(await screen.findByTestId('dialogist-provisioning')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(20_000)
+    })
+    expect(await screen.findByTestId('dialogist-provisioning-timeout')).toBeInTheDocument()
+
+    // Provisioning finally lands with a default model: onboarding completes on its own.
+    act(() => {
+      dialogistMocks.stateListener?.(
+        dialogistAuthState({ phase: 'signed-in', provisioningStatus: 'ready', provisioning: dialogistProvisioning() })
+      )
+    })
+
+    await waitFor(() =>
+      expect(MockUsePreferenceUtils.getPreferenceValue('app.onboarding.provider_setup.status')).toBe('skipped')
+    )
+    expect(screen.queryByTestId('dialogist-provisioning-timeout')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('provider-settings')).not.toBeInTheDocument()
+  })
+
   it('falls back to provider setup when Dialogist provisioning fails', async () => {
     const user = userEvent.setup()
     brandMocks.dialogistAuth = true
