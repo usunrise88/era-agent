@@ -4270,6 +4270,9 @@
   "selector.common.unpin": "Unpin",
   "selector.create_dialog.refresh_failed": "Created, but failed to refresh the list",
   "selector.edit_dialog.refresh_failed": "Saved, but failed to refresh the list",
+  "settings.about.channel.prerelease": "Including pre-release",
+  "settings.about.channel.stable": "Stable",
+  "settings.about.channel.title": "Update channel",
   "settings.about.checkUpdate.available": "Update",
   "settings.about.checkUpdate.label": "Check Update",
   "settings.about.contact.title": "Contact",
@@ -6947,8 +6950,5 @@
   "webview.tabs.empty": "Open a web page in this conversation",
   "webview.tabs.label": "Browser tabs",
   "webview.tabs.new": "New tab",
-  "webview.tabs.view": "View",
-  "settings.about.channel.title": "Update channel",
-  "settings.about.channel.stable": "Stable",
-  "settings.about.channel.prerelease": "Including pre-release"
+  "webview.tabs.view": "View"
 }

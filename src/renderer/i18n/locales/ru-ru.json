@@ -4314,6 +4314,9 @@
   "selector.common.unpin": "Открепить",
   "selector.create_dialog.refresh_failed": "Создано, но не удалось обновить список",
   "selector.edit_dialog.refresh_failed": "Сохранено, но не удалось обновить список",
+  "settings.about.channel.prerelease": "Включая pre-release",
+  "settings.about.channel.stable": "Стабильные",
+  "settings.about.channel.title": "Канал обновлений",
   "settings.about.checkUpdate.available": "Обновить",
   "settings.about.checkUpdate.label": "Проверить обновления",
   "settings.about.contact.title": "Контакты",
@@ -7033,8 +7036,5 @@
   "webview.tabs.empty": "Откройте веб-страницу в этом разговоре",
   "webview.tabs.label": "Вкладки браузера",
   "webview.tabs.new": "Новая вкладка",
-  "webview.tabs.view": "Показать",
-  "settings.about.channel.title": "Канал обновлений",
-  "settings.about.channel.stable": "Стабильные",
-  "settings.about.channel.prerelease": "Включая pre-release"
+  "webview.tabs.view": "Показать"
 }
