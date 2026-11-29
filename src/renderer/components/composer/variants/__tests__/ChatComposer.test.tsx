@@ -16,6 +16,7 @@ import type { CherryCloudQuotaExhaustion } from '@renderer/hooks/useCherryCloudQ
 import type * as UseProviderModule from '@renderer/hooks/useProvider'
 import { toast } from '@renderer/services/toast'
 import { voiceTargetManager } from '@renderer/services/voice'
+import type * as RendererModelUtils from '@renderer/utils/model'
 import type { KnowledgeBase } from '@shared/data/types/knowledge'
 import { createUniqueModelId, type Model, MODEL_CAPABILITY } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
@@ -65,6 +66,7 @@ const mocks = vi.hoisted(() => ({
   modelPending: false,
   modelMissing: undefined as boolean | undefined,
   selectedModel: undefined as Model | undefined,
+  providerIsEnabled: true,
   modelSelectorProps: [] as any[],
   topicPending: false,
   topicFulfilled: false,
@@ -478,17 +480,22 @@ vi.mock('@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHos
   openResourceEditDialog: vi.fn()
 }))
 
-vi.mock('@renderer/utils/model', () => ({
-  // Mirrors the real reconcile logic with no provider built-in search, which reduces to the function-call check.
-  canModelUseAssistantWebSearch: (currentModel?: Model) =>
-    currentModel?.capabilities.includes(MODEL_CAPABILITY.FUNCTION_CALL) ?? false,
-  isOpenAIWebSearchModel: (currentModel?: Model) => currentModel?.providerId === 'openai',
-  resolveReasoningEffortForModel: (currentModel: Model, currentEffort?: string) => {
-    const supported = ['default', ...(currentModel.reasoning?.selectableEfforts ?? [])]
-    if (supported.length === 1) return undefined
-    return currentEffort && supported.includes(currentEffort) ? currentEffort : supported[0]
+vi.mock('@renderer/utils/model', async (importOriginal) => {
+  const actual = await importOriginal<typeof RendererModelUtils>()
+  return {
+    // Mirrors the real reconcile logic with no provider built-in search, which reduces to the function-call check.
+    canModelUseAssistantWebSearch: (currentModel?: Model) =>
+      currentModel?.capabilities.includes(MODEL_CAPABILITY.FUNCTION_CALL) ?? false,
+    isOpenAIWebSearchModel: (currentModel?: Model) => currentModel?.providerId === 'openai',
+    resolveReasoningEffortForModel: (currentModel: Model, currentEffort?: string) => {
+      const supported = ['default', ...(currentModel.reasoning?.selectableEfforts ?? [])]
+      if (supported.length === 1) return undefined
+      return currentEffort && supported.includes(currentEffort) ? currentEffort : supported[0]
+    },
+    // The model-unavailable explainer is pure; keep the real one so the composer is exercised end to end.
+    unavailableModelMessageKey: actual.unavailableModelMessageKey
   }
-}))
+})
 
 vi.mock('@renderer/data/hooks/useCache', async () => {
   const { MockUseCache } = await import('@test-mocks/renderer/useCache')
@@ -563,7 +570,14 @@ vi.mock('@renderer/hooks/useProvider', async (importOriginal) => {
         providers:
           options?.enabled === false
             ? []
-            : [{ id: 'provider', name: 'Provider', models: [mocks.model ?? model, modelB] }]
+            : [
+                {
+                  id: 'provider',
+                  name: 'Provider',
+                  isEnabled: mocks.providerIsEnabled,
+                  models: [mocks.model ?? model, modelB]
+                }
+              ]
       }
     }
   }
@@ -835,6 +849,7 @@ describe('ChatComposer', () => {
     mocks.modelPending = false
     mocks.modelMissing = undefined
     mocks.selectedModel = undefined
+    mocks.providerIsEnabled = true
     mocks.modelSelectorProps = []
     mocks.topicPending = false
     mocks.topicFulfilled = false
@@ -1703,6 +1718,56 @@ describe('ChatComposer', () => {
     expect(screen.getByText('button.select_model')).toBeInTheDocument()
     expect(mocks.surfaceProps?.sendDisabled).toBe(true)
     expect(mocks.surfaceProps?.sendBlockedReason).toBe('code.model_required')
+  })
+
+  it('names the disabled gateway instead of asking for a model that is already configured', () => {
+    mocks.providerIsEnabled = false
+    mocks.model = { ...model, providerId: 'dialogist' }
+
+    render(<ChatComposer topic={topic} onSend={vi.fn()} />)
+
+    expect(mocks.surfaceProps?.sendDisabled).toBe(true)
+    expect(mocks.surfaceProps?.sendBlockedReason).toBe('chat.model_unavailable.provider_disabled')
+  })
+
+  it('does not blame the gateway when a third-party provider is the one switched off', () => {
+    mocks.providerIsEnabled = false
+    // The mocked provider list owns the id `provider`, not the managed Dialogist id.
+    render(<ChatComposer topic={topic} onSend={vi.fn()} />)
+
+    expect(mocks.surfaceProps?.sendBlockedReason).toBe('chat.model_unavailable.provider_off')
+  })
+
+  it('names the disabled model when only the model is turned off', () => {
+    mocks.model = { ...model, isEnabled: false }
+
+    render(<ChatComposer topic={topic} onSend={vi.fn()} />)
+
+    expect(mocks.surfaceProps?.sendBlockedReason).toBe('chat.model_unavailable.model_disabled')
+  })
+
+  it('replaces the select-a-model prompt with the cause when the configured model no longer exists', () => {
+    mocks.model = undefined
+    mocks.modelMissing = true
+
+    render(<ChatComposer topic={topic} onSend={vi.fn()} />)
+
+    // Without this, the reported provisioning failure reads as "please select a model".
+    expect(screen.getByText('chat.model_unavailable.model_missing')).toBeInTheDocument()
+    expect(screen.queryByText('code.model_required')).not.toBeInTheDocument()
+    expect(mocks.surfaceProps?.sendBlockedReason).toBe('chat.model_unavailable.model_missing')
+  })
+
+  it('keeps the plain model prompt while the configured model is still loading', () => {
+    mocks.model = undefined
+    mocks.modelPending = true
+    mocks.modelMissing = false
+
+    render(<ChatComposer topic={topic} onSend={vi.fn()} />)
+
+    // A pending lookup is not a cause: no unavailable-model message may appear yet.
+    expect(screen.queryByText('chat.model_unavailable.provider_disabled')).not.toBeInTheDocument()
+    expect(screen.queryByText('chat.model_unavailable.model_missing')).not.toBeInTheDocument()
   })
 
   it('opens a classic-layout empty topic with the selected assistant from the toolbar, slash action, and shortcut', () => {

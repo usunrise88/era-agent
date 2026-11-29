@@ -49,6 +49,7 @@ import { useModelById, useModels } from '@renderer/hooks/useModel'
 import { useProviders } from '@renderer/hooks/useProvider'
 import { useTopicMutations } from '@renderer/hooks/useTopic'
 import { useTopicAwaitingApproval, useTopicStreamStatus } from '@renderer/hooks/useTopicStreamStatus'
+import { useUnavailableModelReason } from '@renderer/hooks/useUnavailableModelReason'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { toast } from '@renderer/services/toast'
 import { type Topic, TopicType } from '@renderer/types/topic'
@@ -59,7 +60,11 @@ import { resolveSendShortcut } from '@renderer/utils/input'
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
 import { createComposerFileTokenSourceId } from '@renderer/utils/message/composerFileTokenSource'
 import { canEditAssistantMessageParts } from '@renderer/utils/message/partsHelpers'
-import { isOpenAIWebSearchModel, resolveReasoningEffortForModel } from '@renderer/utils/model'
+import {
+  isOpenAIWebSearchModel,
+  resolveReasoningEffortForModel,
+  unavailableModelMessageKey
+} from '@renderer/utils/model'
 import type { ComposerChatTarget, ComposerQueuedMessagePayload } from '@shared/ai/transport'
 import { isManagedCherryCloudModel } from '@shared/data/presets/cherryai'
 import type { KnowledgeBase } from '@shared/data/types/knowledge'
@@ -901,9 +906,22 @@ const ChatComposerInner = ({
   }, [onConversationControlsChange])
   const isMentionedModelSelectorLocked = lockedMentionedModels.length > 1
   const missingAssistantMessage = hasMissingPersistedAssistant ? selectAssistantMessage : undefined
+  // A configured-but-unusable default is not "pick a model": name the cause instead.
+  const unavailableModel = useUnavailableModelReason({
+    model: runtimeModel,
+    modelPending: runtimeModelPending,
+    providers,
+    modelId: assistant ? assistant.modelId : undefined
+  })
+  const unavailableModelMessage = unavailableModel
+    ? t(unavailableModelMessageKey(unavailableModel.reason, unavailableModel.providerId))
+    : undefined
+  const isModelUnusable = Boolean(unavailableModel)
   const missingModelMessage =
-    assistant && isModelMissing && !selectedModelForMissingAssistantDefault && !isMentionedModelSelectorLocked
-      ? t('code.model_required')
+    (Boolean(assistant && isModelMissing) || isModelUnusable) &&
+    !selectedModelForMissingAssistantDefault &&
+    !isMentionedModelSelectorLocked
+      ? (unavailableModelMessage ?? t('code.model_required'))
       : undefined
   const missingSelectedModelMessage =
     useMentionedModelSelector && !isMentionedModelSelectorLocked && mentionedModelSelectorValue.length === 0
@@ -914,7 +932,7 @@ const ChatComposerInner = ({
   const isModelUnavailable =
     !missingAssistantMessage &&
     !runtimeModelPending &&
-    !runtimeModel &&
+    (!runtimeModel || isModelUnusable) &&
     !selectedModelForMissingAssistantDefault &&
     !selectedModelForUnlinkedHome
 
@@ -1737,7 +1755,7 @@ const ChatComposerInner = ({
       }
 
       if (!runtimeModel && !selectedModelForMissingAssistantDefault && !selectedModelForUnlinkedHome) {
-        toast.error(t('code.model_required'))
+        toast.error(unavailableModelMessage ?? t('code.model_required'))
         return
       }
 
@@ -1796,6 +1814,7 @@ const ChatComposerInner = ({
       selectAssistantMessage,
       sendQueuedPayload,
       staleEditingMessage,
+      unavailableModelMessage,
       stopEditing,
       restoreSavedDraft,
       t
@@ -1852,7 +1871,7 @@ const ChatComposerInner = ({
     mentionedModelMultiSelectMode,
     useMentionedModelSelector,
     shouldAutoSelectCreatedAssistant: Boolean(onDraftAssistantChange),
-    selectModelLabel: runtimeModelPending ? t('common.loading') : t('button.select_model'),
+    selectModelLabel: runtimeModelPending ? t('common.loading') : (unavailableModelMessage ?? t('button.select_model')),
     topBarPortalAvailable,
     topBarPortalIconOnly,
     renderPersistentToolShortcuts,

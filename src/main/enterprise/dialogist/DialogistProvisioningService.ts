@@ -135,9 +135,20 @@ export class DialogistProvisioningService extends BaseService {
 
     try {
       const provisioning = await this.fetchProvisioning()
+      const gatewayBaseUrl = provisioning.ai_gateway.base_url?.trim() ?? ''
+      logger.info('Dialogist provisioning response received', {
+        profileKeys: Object.keys(provisioning.profile),
+        hasActiveOrg: Boolean(provisioning.profile.active_org),
+        hasGateway: provisioning.ai_gateway.enabled && Boolean(gatewayBaseUrl),
+        defaultModel: provisioning.ai_gateway.default_model ?? null,
+        atlasEnabled: provisioning.atlas.enabled,
+        hasMcp: provisioning.mcp.enabled
+      })
       // Without a gateway base URL the provider stays disabled and chat fails with "Invalid URL".
-      if (!provisioning.ai_gateway.base_url?.trim()) {
-        logger.warn('Dialogist provisioning returned no AI gateway base URL')
+      if (!gatewayBaseUrl) {
+        logger.warn('Dialogist provisioning returned no AI gateway base URL', {
+          aiGatewayEnabled: provisioning.ai_gateway.enabled
+        })
       }
       this.syncLocalProviderAndDefaults(provisioning)
 
@@ -397,6 +408,8 @@ export class DialogistProvisioningService extends BaseService {
     const updatedAssistantIds: string[] = []
     const preferenceKeysToSwitch: Array<(typeof DEFAULT_MODEL_PREFERENCE_KEYS)[number]> = []
     let defaultUniqueModelId: string | null = null
+    let providerIsEnabled: boolean | null = null
+    let modelIsEnabled: boolean | null = null
 
     dbService.withWriteTx((tx) => {
       const [existingProvider] = tx
@@ -536,6 +549,40 @@ export class DialogistProvisioningService extends BaseService {
           }
         }
       }
+
+      const [persistedProvider] = tx
+        .select({ isEnabled: userProviderTable.isEnabled })
+        .from(userProviderTable)
+        .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+        .limit(1)
+        .all()
+      providerIsEnabled = persistedProvider?.isEnabled ?? null
+
+      if (defaultModelName) {
+        const [persistedModel] = tx
+          .select({ isEnabled: userModelTable.isEnabled })
+          .from(userModelTable)
+          .where(
+            and(eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID), eq(userModelTable.modelId, defaultModelName))
+          )
+          .limit(1)
+          .all()
+        modelIsEnabled = persistedModel?.isEnabled ?? null
+      }
+    })
+
+    // The pending switch has not resolved yet, so report the value chat will read next.
+    const effectivePreferenceId = (key: (typeof DEFAULT_MODEL_PREFERENCE_KEYS)[number]) =>
+      preferenceKeysToSwitch.includes(key) ? defaultUniqueModelId : (preferenceService.get(key) as string)
+
+    logger.info('Dialogist provider and defaults synced', {
+      providerId: DIALOGIST_PROVIDER_ID,
+      providerIsEnabled,
+      uniqueModelId: defaultUniqueModelId,
+      modelIsEnabled,
+      defaultModelId: effectivePreferenceId('chat.default_model_id'),
+      quickModelId: effectivePreferenceId('feature.quick_assistant.model_id'),
+      translateModelId: effectivePreferenceId('feature.translate.model_id')
     })
 
     if (defaultUniqueModelId && preferenceKeysToSwitch.length > 0) {

@@ -7,6 +7,7 @@ vi.mock('electron', () => ({
 
 import { setupTestDatabase } from '@test-helpers/db'
 import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceService'
+import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
 
 const authMock = vi.hoisted(() => ({
   phase: 'signed-in' as 'signed-in' | 'signed-out',
@@ -328,5 +329,58 @@ describe('DialogistProvisioningService', () => {
       contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
       maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS
     })
+  })
+
+  it('disables the provider and warns when the gateway returns no base URL', async () => {
+    // The seeder scaffold enables nothing; a prior successful sync is what a broken
+    // response must be able to undo, so start from an enabled Dialogist provider.
+    dbh.db
+      .insert(userProviderTable)
+      .values({
+        providerId: DIALOGIST_PROVIDER_ID,
+        presetProviderId: DIALOGIST_PROVIDER_ID,
+        name: 'Dialogist',
+        endpointConfigs: {
+          [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://gw.dialogist.cc/v1' }
+        },
+        defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+        apiKeys: [],
+        isEnabled: true,
+        orderKey: 'a0'
+      })
+      .run()
+
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ai_gateway: { enabled: true, base_url: '   ', default_model: 'qwen-max' },
+            atlas: { enabled: false, base_url: null, audience: 'atlas', token_endpoint: null, state: null, roles: [] },
+            mcp: { enabled: false, url: null, oauth_metadata_url: null },
+            installation: { id: 'inst-cloud', name: { en: 'Dialogist Cloud' }, portal_url: 'https://id.dialogist.cc' },
+            profile: { sub: 'usr-3', email: 'carol@example.com', name: 'Carol', active_org: null, orgs: [] },
+            products: []
+          }),
+          { status: 200 }
+        )
+    )
+
+    const service = new DialogistProvisioningService({ fetchFn })
+    await service.refresh()
+
+    const [providerRow] = dbh.db
+      .select()
+      .from(userProviderTable)
+      .where(eq(userProviderTable.providerId, DIALOGIST_PROVIDER_ID))
+      .all()
+    expect(providerRow.isEnabled).toBe(false)
+    // The last known gateway URL survives a blip; only the enable flag flips.
+    expect(providerRow.endpointConfigs).toEqual({
+      [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: { baseUrl: 'https://gw.dialogist.cc/v1' }
+    })
+    expect(mockMainLoggerService.warn).toHaveBeenCalledWith(
+      'Dialogist provisioning returned no AI gateway base URL',
+      expect.objectContaining({ aiGatewayEnabled: true })
+    )
   })
 })
