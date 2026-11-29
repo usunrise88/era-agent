@@ -376,6 +376,14 @@ The assistant or agent's configured Knowledge bindings form the scope ceiling;
 a per-turn composer selection may narrow that scope but cannot widen it. The
 tool layer enforces scope before delegating to `KnowledgeService`.
 
+A binding stores whatever id the active brand's picker offers. On an Atlas
+install that id names an organization knowledge base, which has no row in the
+local `knowledge_base` table, so `agent_knowledge_base` and
+`assistant_knowledge_base` keep no foreign key on `knowledge_base_id`: the
+owning service validates against the active store instead, and deleting a local
+base clears its bindings explicitly. Atlas scopes retrieval by the product
+token, so another organization's base is refused by Atlas rather than served.
+
 ### Current Retrieval Cost Assumption
 
 The implementation does not create a vector index and does not use an indexed approximate-nearest-neighbor lookup.

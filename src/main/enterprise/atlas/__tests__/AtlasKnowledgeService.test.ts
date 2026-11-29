@@ -180,4 +180,52 @@ describe('AtlasKnowledgeService', () => {
     expect(await service.getStatus()).toMatchObject({ enabled: false, signedIn: true, orgName: 'Acme' })
     expect(fetchFn).not.toHaveBeenCalled()
   })
+
+  describe('assertKnowledgeBasesReadable', () => {
+    function kb(id: string) {
+      return {
+        id,
+        domain_id: 'dom-acme',
+        name: 'Atlas',
+        status: 'ready',
+        active: true,
+        chunking_strategy: 'flat',
+        ocr_mode: 'digital',
+        chunk_count: 0,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z'
+      }
+    }
+
+    it('accepts a base the organization owns even though it has no local row', async () => {
+      const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url === 'https://atlas.acme.test/api/v1/knowledge-bases/kb-owned') {
+          return new Response(JSON.stringify(kb('kb-owned')), { status: 200 })
+        }
+        return new Response('Not found', { status: 404 })
+      })
+
+      await expect(
+        new AtlasKnowledgeService({ fetchFn }).assertKnowledgeBasesReadable(['kb-owned'])
+      ).resolves.toBeUndefined()
+    })
+
+    it('names the organization when Atlas hides a base owned by another domain', async () => {
+      const fetchFn = vi.fn(async () => new Response('Not found', { status: 404 }))
+      const service = new AtlasKnowledgeService({ fetchFn })
+
+      // Atlas answers 404 for both "no such base" and "another domain's base".
+      await expect(service.assertKnowledgeBasesReadable(['kb-foreign'])).rejects.toThrow(
+        /'kb-foreign' is not available in the organization Acme/
+      )
+    })
+
+    it('does not block a save when Atlas is unreachable', async () => {
+      const fetchFn = vi.fn(async () => new Response('Bad gateway', { status: 502 }))
+      const service = new AtlasKnowledgeService({ fetchFn })
+
+      await expect(service.assertKnowledgeBasesReadable(['kb-owned'])).resolves.toBeUndefined()
+    })
+  })
 })

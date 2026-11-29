@@ -21,8 +21,10 @@ import { getActiveBrand } from '@shared/utils/brand'
 import {
   type AtlasAddUrlPayload,
   AtlasApiClient,
+  AtlasApiError,
   type AtlasCreateKnowledgeBasePayload,
   type AtlasFetchLike,
+  AtlasKnowledgeBaseUnavailableError,
   type AtlasListKnowledgeBasesParams,
   type AtlasListSourcesParams,
   AtlasNotConfiguredError,
@@ -243,6 +245,36 @@ export class AtlasKnowledgeService extends BaseService {
   public async deleteKnowledgeBase(kbId: string): Promise<void> {
     await this.ensureProvisioningLoaded()
     return this.client.deleteKnowledgeBase(kbId)
+  }
+
+  /**
+   * Confirm every id names a base this organization can read, or fail with a message that says
+   * whose base it is not. Atlas hides another domain's base behind the same 404 as a typo, so
+   * this is also what makes "the base is real but belongs elsewhere" actionable.
+   */
+  public async assertKnowledgeBasesReadable(ids: readonly string[]): Promise<void> {
+    const uniqueIds = [...new Set(ids)]
+    if (uniqueIds.length === 0) return
+
+    await this.ensureProvisioningLoaded()
+    const orgName = this.authService().getState().provisioning?.profile.active_org?.name ?? null
+
+    for (const id of uniqueIds) {
+      try {
+        await this.client.getKnowledgeBase(id)
+      } catch (error) {
+        if (error instanceof AtlasApiError && error.status === 404) {
+          throw new AtlasKnowledgeBaseUnavailableError(id, orgName)
+        }
+        // An unreachable Atlas must not block saving a binding the user just picked: only a
+        // definitive 404 rejects one.
+        logger.warn('Skipped the Atlas knowledge-base visibility check', {
+          knowledgeBaseId: id,
+          error: error instanceof Error ? error.message : String(error)
+        })
+        return
+      }
+    }
   }
 
   public async getIndexingStatus(kbId: string): Promise<AtlasIndexingStatus> {

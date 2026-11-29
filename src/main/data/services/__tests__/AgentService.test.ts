@@ -1065,7 +1065,13 @@ describe('AgentService', () => {
     })
   })
 
+  // A local install has its own `knowledge_base` rows, and a binding to an id that is not
+  // there is a bug worth naming. An Atlas install stores the organization's ids instead, which
+  // the local table never holds — see the Atlas case at the end of this block.
   describe('knowledgeBaseIds round-trip', () => {
+    beforeEach(() => {
+      vi.stubGlobal('__APP_BRAND__', 'cherry')
+    })
     it('reports a missing create binding as KnowledgeBase and leaves no agent row', async () => {
       const error = captureError(() =>
         createAgentForTest({
@@ -1219,27 +1225,44 @@ describe('AgentService', () => {
       expect(reloaded?.knowledgeBaseIds).toEqual([])
     })
 
-    // FK ON DELETE CASCADE: deleting a knowledge base must drop the agent's binding so a
-    // stale id can never scope kb_search to a base that no longer exists.
+    // Deleting a knowledge base through the service must drop the agent's binding so a stale
+    // id can never scope kb_search to a base that no longer exists.
     it('drops the binding when the bound knowledge base is deleted', async () => {
-      await insertKnowledgeBase('kb_a')
-      await insertKnowledgeBase('kb_b')
+      const baseA = '3f7a1c2e-8b4d-4a15-9c6e-1d2b3a4c5d6e'
+      const baseB = '4a8b2d3f-9c5e-4b26-8d7f-2e3c4b5d6e7f'
+      await insertKnowledgeBase(baseA)
+      await insertKnowledgeBase(baseB)
       const created = createAgentForTest({
         type: 'claude-code',
         name: 'KB Cascade',
         model: TEST_MODEL_ID,
-        knowledgeBaseIds: ['kb_a', 'kb_b']
+        knowledgeBaseIds: [baseA, baseB]
       })
 
-      await dbh.db.delete(knowledgeBaseTable).where(eq(knowledgeBaseTable.id, 'kb_a'))
+      knowledgeBaseService.delete(baseA)
 
       const reloaded = agentService.getAgent(created.id)
-      expect(reloaded?.knowledgeBaseIds).toEqual(['kb_b'])
+      expect(reloaded?.knowledgeBaseIds).toEqual([baseB])
       const junctionRows = await dbh.db
         .select()
         .from(agentKnowledgeBaseTable)
         .where(eq(agentKnowledgeBaseTable.agentId, created.id))
-      expect(junctionRows.map((r) => r.knowledgeBaseId)).toEqual(['kb_b'])
+      expect(junctionRows.map((r) => r.knowledgeBaseId)).toEqual([baseB])
+    })
+
+    it('binds an organization knowledge base that has no local row', () => {
+      // The bug: an Atlas install stores the organization's base id, and the local
+      // `knowledge_base` table never holds it, so validation rejected every pick.
+      vi.stubGlobal('__APP_BRAND__', 'era')
+
+      const created = createAgentForTest({
+        type: 'pi-durable',
+        name: 'Atlas Bound',
+        model: TEST_MODEL_ID,
+        knowledgeBaseIds: ['ca2d135a-a876-44c0-9cad-c7fb058a7bd9']
+      })
+
+      expect(agentService.getAgent(created.id)?.knowledgeBaseIds).toEqual(['ca2d135a-a876-44c0-9cad-c7fb058a7bd9'])
     })
   })
 

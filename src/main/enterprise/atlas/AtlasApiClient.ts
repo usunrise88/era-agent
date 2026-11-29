@@ -45,6 +45,27 @@ export class AtlasNotConfiguredError extends Error {
   }
 }
 
+/**
+ * A knowledge base id Atlas does not serve to the signed-in organization.
+ *
+ * Atlas answers 404 both for an unknown id and for a base owned by another domain, so the
+ * two causes are indistinguishable on the wire; the message says so instead of reporting a
+ * bare HTTP 404 the user cannot act on.
+ */
+export class AtlasKnowledgeBaseUnavailableError extends Error {
+  constructor(
+    public readonly knowledgeBaseId: string,
+    public readonly organizationName: string | null
+  ) {
+    super(
+      organizationName
+        ? `Knowledge base '${knowledgeBaseId}' is not available in the organization ${organizationName}. Ask an administrator to grant access, or pick another base.`
+        : `Knowledge base '${knowledgeBaseId}' is not available to the signed-in account. Ask an administrator to grant access, or pick another base.`
+    )
+    this.name = 'AtlasKnowledgeBaseUnavailableError'
+  }
+}
+
 export interface AtlasApiClientDeps {
   getBaseUrl: () => string | null
   getToken: (options?: { forceRefresh?: boolean }) => Promise<string>
@@ -291,6 +312,10 @@ export class AtlasApiClient {
         ...(payload.chunking_strategy ? { chunking_strategy: payload.chunking_strategy } : {})
       }
     })
+  }
+
+  public getKnowledgeBase(kbId: string): Promise<AtlasKnowledgeBase> {
+    return this.requestJson<AtlasKnowledgeBase>(`/knowledge-bases/${encodeURIComponent(kbId)}`)
   }
 
   public updateKnowledgeBase(kbId: string, payload: AtlasUpdateKnowledgeBasePayload): Promise<AtlasKnowledgeBase> {
