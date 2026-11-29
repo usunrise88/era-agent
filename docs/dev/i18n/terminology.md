@@ -10,7 +10,7 @@ This table is bilingual by construction and therefore has no `.zh.md` counterpar
 
 ## Keep unchanged
 
-- Cherry Studio
+- {{brandName}}
 - MCP
 - OpenAI
 - Ollama
