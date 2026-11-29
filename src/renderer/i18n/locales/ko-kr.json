@@ -3271,6 +3271,7 @@
   "miniApp.popup.open_link_external_on": "현재: 브라우저에서 링크 열기",
   "miniApp.popup.refresh": "새로고침",
   "miniApp.popup.restart": "미니 앱 다시 시작",
+  "miniApp.products.sso_unavailable": "{{name}} is not connected to Dialogist ID sign-in yet — you would land on its own login form.",
   "miniApp.products.title": "Organization apps",
   "miniApp.products.unavailable": "Not available in this organization",
   "miniApp.remove_from_launchpad": "런치패드에서 제거",

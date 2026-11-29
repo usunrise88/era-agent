@@ -3271,6 +3271,7 @@
   "miniApp.popup.open_link_external_on": "Aktuell: Links im Browser öffnen",
   "miniApp.popup.refresh": "Aktualisieren",
   "miniApp.popup.restart": "Mini-App neu starten",
+  "miniApp.products.sso_unavailable": "{{name}} is not connected to Dialogist ID sign-in yet — you would land on its own login form.",
   "miniApp.products.title": "Organization apps",
   "miniApp.products.unavailable": "Not available in this organization",
   "miniApp.remove_from_launchpad": "Aus Launchpad entfernen",

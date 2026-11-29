@@ -3271,6 +3271,7 @@
   "miniApp.popup.open_link_external_on": "目前：在瀏覽器中開啟連結",
   "miniApp.popup.refresh": "重新整理",
   "miniApp.popup.restart": "重新啟動小程式",
+  "miniApp.products.sso_unavailable": "{{name}} is not connected to Dialogist ID sign-in yet — you would land on its own login form.",
   "miniApp.products.title": "Organization apps",
   "miniApp.products.unavailable": "Not available in this organization",
   "miniApp.remove_from_launchpad": "從啟動台移除",

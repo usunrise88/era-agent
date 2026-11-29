@@ -116,6 +116,10 @@ export const dialogistRequestSchemas = {
     }),
     output: dialogistAuthStateSchema
   }),
+  'dialogist.product.sso_available': defineRoute({
+    input: z.object({ url: z.string().url() }),
+    output: z.boolean()
+  }),
   'dialogist.provisioning.refresh': defineRoute({
     input: z.void(),
     output: dialogistAuthStateSchema

@@ -3315,6 +3315,7 @@
   "miniApp.popup.open_link_external_on": "Текущий: Открыть ссылки в браузере",
   "miniApp.popup.refresh": "Обновить",
   "miniApp.popup.restart": "Перезапустить мини-приложение",
+  "miniApp.products.sso_unavailable": "{{name}} пока не подключён ко входу через Dialogist ID — откроется его собственная форма входа.",
   "miniApp.products.title": "Приложения организации",
   "miniApp.products.unavailable": "Недоступно в этой организации",
   "miniApp.remove_from_launchpad": "Удалить из стартового экрана",
