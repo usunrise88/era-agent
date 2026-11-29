@@ -738,6 +738,7 @@ export function createPiDurableBehavior(options: PiDurableBehaviorOptions) {
         replay: tool.replay,
         executionMode: tool.executionMode,
         callers: ['model'],
+        ...(tool.deferred && { deferred: true as const }),
         async execute(args, api, callContext) {
           const result = await invoke(
             {

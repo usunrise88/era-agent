@@ -102,7 +102,8 @@ catalog. Draft keywords and the input placeholder do not suggest modes.
 
 Agent session input can show one muted next-prompt suggestion after an observed
 turn completes successfully. `agent.input.suggestions.enabled` defaults to
-`true` and can be disabled in the input settings. Ordinary chat, message
+`false` and can be enabled in the input settings: each prediction is one extra
+full-context model request per reply. Ordinary chat, message
 editing and reopening history do not generate suggestions.
 
 Tab or the forward arrow (Right in LTR, Left in RTL) fills literal editable text without sending; Escape

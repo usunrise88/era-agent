@@ -226,6 +226,11 @@ export interface ToolDefinition {
    */
   readonly availability: 'all' | 'parent-only'
   readonly modelOnly: true
+  /**
+   * Rare tools the model loads on demand through `tool_search` instead of carrying them in every request. Nested
+   * callers and the gate reach them either way; only the model's declaration waits for a load.
+   */
+  readonly deferred?: true
   run(call: ToolCall, ports: BoundPorts): Promise<ToolOutcome>
 }
 /**

@@ -51,6 +51,14 @@ describe('DefaultPreferences', () => {
     expect(DefaultPreferences.default['app.window.transparency']).toBe(transparency)
   })
 
+  // A prediction is one extra full-context model request per reply, so it must stay opt-in.
+  it('leaves Agent prompt suggestions opt-in', () => {
+    const enabled: PreferenceSchemas['default']['agent.input.suggestions.enabled'] =
+      DefaultPreferences.default['agent.input.suggestions.enabled']
+
+    expect(enabled).toBe(false)
+  })
+
   it('preserves the legacy favorites shape independently of resource shortcut defaults', () => {
     const legacyFavorites: PreferenceSchemas['default']['ui.sidebar.favorites'] = [
       { type: 'app', id: 'agents' },
