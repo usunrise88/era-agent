@@ -3,6 +3,7 @@ import { net, shell } from 'electron'
 import { application } from '@application'
 import { loggerService } from '@logger'
 import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
+import type { DialogistAuthService } from '@main/enterprise/dialogist/DialogistAuthService'
 import type {
   AtlasIndexingStatus,
   AtlasJob,
@@ -59,7 +60,8 @@ export class AtlasKnowledgeService extends BaseService {
   }
 
   protected onInit(): void {
-    const authService = application.get('DialogistAuthService')
+    const authService = application.getOptional('DialogistAuthService')
+    if (!authService) return
     this.registerDisposable(
       authService.onSessionChanged(() => {
         this.clearCache()
@@ -84,12 +86,24 @@ export class AtlasKnowledgeService extends BaseService {
     this.meInflight = null
   }
 
+  /**
+   * DialogistAuthService is @Conditional, so `get()` rejects it by contract (that is what
+   * broke this service at runtime in 0.3.0). Resolve it optionally and fail loudly here.
+   */
+  private authService(): DialogistAuthService {
+    const service = application.getOptional('DialogistAuthService')
+    if (!service) {
+      throw new Error('Dialogist auth is not available in this build')
+    }
+    return service
+  }
+
   private orgCacheKey(activeOrgId: string | null, baseUrl: string | null): string {
     return `${activeOrgId ?? ''}::${baseUrl ?? ''}`
   }
 
   private resolveBaseUrl(): string | null {
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     const state = authService.getState()
     const atlas = state.provisioning?.atlas
     if (!atlas?.enabled || !atlas.base_url) {
@@ -99,23 +113,23 @@ export class AtlasKnowledgeService extends BaseService {
   }
 
   private async resolveProductToken(options?: { forceRefresh?: boolean }): Promise<string> {
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     return authService.getProductToken('atlas', undefined, options)
   }
 
   private async ensureProvisioningLoaded(): Promise<void> {
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     const state = authService.getState()
     if (state.phase !== 'signed-in') {
       return
     }
     if (!state.provisioning && state.provisioningStatus !== 'error') {
-      await application.get('DialogistProvisioningService').refresh()
+      await application.getOptional('DialogistProvisioningService')?.refresh()
     }
   }
 
   public async getStatus(): Promise<AtlasStatus> {
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     let state = authService.getState()
 
     if (state.phase !== 'signed-in') {
@@ -177,7 +191,7 @@ export class AtlasKnowledgeService extends BaseService {
 
   public async getMe(options?: { forceRefresh?: boolean }): Promise<AtlasMe> {
     await this.ensureProvisioningLoaded()
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     const state = authService.getState()
     const baseUrl = this.resolveBaseUrl()
     if (!baseUrl) {
