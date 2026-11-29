@@ -2,11 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
-import {
-  providerIdOfModelId,
-  resolveUnavailableModelReason,
-  type UnavailableModelReason
-} from '@renderer/utils/model'
+import { providerIdOfModelId, resolveUnavailableModelReason, type UnavailableModelReason } from '@renderer/utils/model'
 import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 
