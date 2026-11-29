@@ -8,9 +8,9 @@
     {
       "targetKey": "agent.input.suggestions.enabled",
       "type": "boolean",
-      "defaultValue": true,
+      "defaultValue": false,
       "status": "classified",
-      "description": "Predict a next prompt after Agent replies and let Tab fill it into the draft"
+      "description": "Predict a next prompt after Agent replies and let Tab fill it into the draft. Off by default: each prediction is one extra full-context model request per reply"
     },
     {
       "targetKey": "assistant.archive.related_topics",
