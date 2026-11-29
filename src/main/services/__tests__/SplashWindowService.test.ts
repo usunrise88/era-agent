@@ -108,7 +108,10 @@ describe('SplashWindowService', () => {
     expect(win.show).toHaveBeenCalledOnce()
     expect(service.isOpen()).toBe(true)
 
+    // The splash is held for a perceptible minimum; the close is deferred, not dropped.
     service.close()
+    expect(win.destroy).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1_200)
     expect(win.hide).toHaveBeenCalledOnce()
     expect(win.destroy).toHaveBeenCalledOnce()
     expect(service.isOpen()).toBe(false)

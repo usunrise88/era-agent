@@ -13,6 +13,13 @@ const logger = loggerService.withContext('SplashWindowService')
 const SPLASH_WIDTH = 280
 const SPLASH_HEIGHT = 280
 const SPLASH_SAFETY_TIMEOUT_MS = 60_000
+/**
+ * The splash is the only feedback while the app boots. On a fast machine bootstrap can
+ * finish in under a second, so a splash that appears and vanishes in <1s reads as "no
+ * splash at all" (a real complaint on the portable build). Keep it on screen long enough
+ * to be perceived; the safety timeout still wins for very slow starts.
+ */
+const SPLASH_MIN_VISIBLE_MS = 1_200
 
 /**
  * Inline stand-in used when the bundled HTML/video asset is missing (a bad package, or a
@@ -41,6 +48,7 @@ export interface SplashWindowOptions {
  */
 export class SplashWindowService {
   private window: BrowserWindow | null = null
+  private shownAt: number | null = null
   private closed = false
   private safetyTimer: ReturnType<typeof setTimeout> | null = null
   private readonly safetyTimeoutMs: number
@@ -117,6 +125,7 @@ export class SplashWindowService {
     const reveal = (reason: 'ready-to-show' | 'loaded') => {
       if (revealed || this.closed || win.isDestroyed()) return
       revealed = true
+      this.shownAt = Date.now()
       win.show()
       logger.info('Splash window shown', { reason, source: splashHtmlPath ?? 'inline-fallback' })
     }
@@ -143,6 +152,18 @@ export class SplashWindowService {
 
   public close(): void {
     if (this.closed) return
+
+    // Hold the splash for a perceptible minimum before honouring the first close request.
+    if (this.window && this.shownAt !== null) {
+      const remaining = SPLASH_MIN_VISIBLE_MS - (Date.now() - this.shownAt)
+      if (remaining > 0) {
+        const timer = setTimeout(() => this.close(), remaining)
+        timer.unref?.()
+        logger.info('Splash window kept for the minimum visible time', { remainingMs: remaining })
+        return
+      }
+    }
+
     this.closed = true
     this.cleanupTimerAndListeners()
 
