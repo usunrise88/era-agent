@@ -26,6 +26,7 @@ vi.mock('@application', async () => {
 import { MockApplicationUtils } from '@test-mocks/main/application'
 
 import { application } from '@application'
+import { agentTable } from '@data/db/schemas/agent'
 import { assistantTable } from '@data/db/schemas/assistant'
 import { preferenceTable } from '@data/db/schemas/preference'
 import { userModelTable } from '@data/db/schemas/userModel'
@@ -375,6 +376,63 @@ describe('DialogistProvisioningService', () => {
       })
       .run()
     dbh.db
+      .insert(userProviderTable)
+      .values({
+        providerId: 'openai',
+        presetProviderId: 'openai',
+        name: 'OpenAI',
+        defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+        apiKeys: [],
+        isEnabled: true,
+        orderKey: 'a1'
+      })
+      .run()
+    dbh.db
+      .insert(userModelTable)
+      .values({
+        id: 'openai::gpt-4o',
+        providerId: 'openai',
+        modelId: 'gpt-4o',
+        name: 'GPT-4o',
+        capabilities: [],
+        supportsStreaming: true,
+        isEnabled: true,
+        isHidden: false,
+        orderKey: 'a0'
+      })
+      .run()
+    // The seeded builtin Agents carry the same stale row id; only the assistant was migrated.
+    dbh.db
+      .insert(agentTable)
+      .values([
+        {
+          id: 'agent-assistant',
+          type: 'pi-durable',
+          name: 'Era Assistant',
+          instructions: '',
+          model: 'dialogist::qwen-3.8-27b',
+          orderKey: 'a0'
+        },
+        {
+          id: 'agent-support',
+          type: 'pi-durable',
+          name: 'Era Support',
+          instructions: '',
+          model: 'dialogist::qwen-3.8-27b',
+          planModel: 'dialogist::qwen-3.8-27b',
+          orderKey: 'a1'
+        },
+        {
+          id: 'agent-own',
+          type: 'pi-durable',
+          name: 'My Agent',
+          instructions: '',
+          model: 'openai::gpt-4o',
+          orderKey: 'a2'
+        }
+      ])
+      .run()
+    dbh.db
       .insert(preferenceTable)
       .values({ scope: 'default', key: 'chat.default_model_id', value: 'dialogist::qwen-3.8-27b' })
       .run()
@@ -425,6 +483,21 @@ describe('DialogistProvisioningService', () => {
 
     const [assistant] = dbh.db.select().from(assistantTable).where(eq(assistantTable.id, 'ast-stale')).all()
     expect(assistant.modelId).toBe('dialogist::qwen3.6')
+
+    // Agent rows point at their model by row id too: leaving them on the retired row is what
+    // made the composer ask for a model on agents that already had one.
+    const agents = Object.fromEntries(
+      dbh.db
+        .select()
+        .from(agentTable)
+        .all()
+        .map((row) => [row.id, row])
+    )
+    expect(agents['agent-assistant'].model).toBe('dialogist::qwen3.6')
+    expect(agents['agent-support'].model).toBe('dialogist::qwen3.6')
+    expect(agents['agent-support'].planModel).toBe('dialogist::qwen3.6')
+    // A user's own model choice is untouched.
+    expect(agents['agent-own'].model).toBe('openai::gpt-4o')
   })
 
   it('keeps a third-party default model the user chose', async () => {

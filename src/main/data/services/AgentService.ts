@@ -48,6 +48,7 @@ import type { DataApiDataChangeEffect, ListOptions } from '@shared/data/api/type
 import type { AgentType } from '@shared/data/types/agent'
 import type { FileEntryId } from '@shared/data/types/file'
 import type { UniqueModelId } from '@shared/data/types/model'
+import { getActiveBrand } from '@shared/utils/brand'
 import { isGatewayRoutableModel } from '@shared/utils/model'
 
 const logger = loggerService.withContext('AgentService')
@@ -1324,6 +1325,12 @@ export class AgentService {
     const uniqueIds = [...new Set(knowledgeBaseIds)]
     if (uniqueIds.length === 0) return
 
+    // On an Atlas install the picker only ever lists the active organization's bases, and their
+    // ids live in Atlas rather than `knowledge_base`, so a local-only check rejected every one of
+    // them. Bind them as given: Atlas scopes retrieval by the product token, so a base owned by
+    // another organization is answered as not found by the call, not silently served.
+    if (getActiveBrand().features.atlasKnowledge) return
+
     const existing = tx
       .select({ id: knowledgeBaseTable.id })
       .from(knowledgeBaseTable)
@@ -1369,6 +1376,41 @@ export class AgentService {
     tx.delete(agentKnowledgeBaseTable).where(eq(agentKnowledgeBaseTable.knowledgeBaseId, knowledgeBaseId)).run()
 
     return affectedIds
+  }
+
+  /**
+   * Repoint every agent model slot (primary, plan, small) that still references one of
+   * `staleModelIds` at `replacementModelId`, and return the changed agent IDs.
+   *
+   * A stale id is kept in `user_model` for message history but no longer served, so an agent
+   * left pointing at it reaches chat with nothing to send and the composer asks for a model.
+   * Runs inside the caller's transaction so the model row and its agents move together.
+   */
+  repointAgentModelsTx(tx: DbOrTx, staleModelIds: readonly string[], replacementModelId: string): string[] {
+    const stale = new Set(staleModelIds.filter((id) => id !== replacementModelId))
+    if (stale.size === 0) return []
+
+    const rows = tx
+      .select({
+        id: agentsTable.id,
+        model: agentsTable.model,
+        planModel: agentsTable.planModel,
+        smallModel: agentsTable.smallModel
+      })
+      .from(agentsTable)
+      .all()
+
+    const changedIds: string[] = []
+    for (const row of rows) {
+      const next: Partial<AgentRow> = {}
+      if (row.model && stale.has(row.model)) next.model = replacementModelId
+      if (row.planModel && stale.has(row.planModel)) next.planModel = replacementModelId
+      if (row.smallModel && stale.has(row.smallModel)) next.smallModel = replacementModelId
+      if (Object.keys(next).length === 0) continue
+      tx.update(agentsTable).set(next).where(eq(agentsTable.id, row.id)).run()
+      changedIds.push(row.id)
+    }
+    return changedIds
   }
 }
 
