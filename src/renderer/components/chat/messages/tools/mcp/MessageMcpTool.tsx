@@ -70,9 +70,10 @@ const MessageMcpTool: FC<Props> = ({ toolResponse }) => {
   // available in the response section for anyone who wants to see the exact body.
   const dialogistCard = useMemo(() => {
     if (!isDialogistToolName(tool?.name) || !response) return null
-    const candidate = response as { content?: Array<{ type?: string; text?: string }> } | unknown[]
-    const contents = Array.isArray(candidate) ? candidate : candidate.content
-    const textPart = contents?.find((item) => item?.type === 'text' && typeof item.text === 'string')
+    type ContentPart = { type?: string; text?: string }
+    const candidate = response as { content?: ContentPart[] } | ContentPart[]
+    const contents: ContentPart[] = Array.isArray(candidate) ? candidate : (candidate.content ?? [])
+    const textPart = contents.find((item) => item.type === 'text' && typeof item.text === 'string')
     if (!textPart?.text) return null
     try {
       return parseDialogistCard(JSON.parse(textPart.text))

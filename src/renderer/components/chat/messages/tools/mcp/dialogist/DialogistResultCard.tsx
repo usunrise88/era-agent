@@ -21,11 +21,11 @@ export function isDialogistToolName(name: string | undefined): boolean {
   return DIALOGIST_TOOL_PREFIXES.some((prefix) => name.startsWith(prefix))
 }
 
-interface DialogistCardData {
+export interface DialogistCardData {
   kind: 'answer' | 'collection' | 'record'
   title?: string
   answer?: string
-  citations?: Array<{ label: string; url?: string }>
+  citations?: Array<{ label: string; url: string | undefined }>
   rows?: Array<{ id: string; title: string; meta?: string; state?: string }>
   fields?: Array<{ key: string; value: string }>
 }
@@ -95,7 +95,7 @@ export function parseDialogistCard(payload: unknown): DialogistCardData | null {
         const label = firstString(source, ['title', 'name', 'url', 'source', 'label'])
         return label ? { label, url: firstString(source, ['url', 'link']) } : null
       })
-      .filter((citation): citation is { label: string; url?: string } => citation !== null)
+      .filter((citation): citation is { label: string; url: string | undefined } => citation !== null)
     return { kind: 'answer', answer, citations: citations.length > 0 ? citations : undefined }
   }
 
