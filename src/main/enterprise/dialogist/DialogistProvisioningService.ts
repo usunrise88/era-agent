@@ -33,7 +33,7 @@ import {
 import { getActiveBrand } from '@shared/utils/brand'
 import { deriveModelGroupName } from '@shared/utils/model'
 
-import type { FetchLike } from './DialogistAuthService'
+import type { DialogistAuthService, FetchLike } from './DialogistAuthService'
 
 const logger = loggerService.withContext('DialogistProvisioningService')
 const PROVISIONING_TIMEOUT_MS = 30_000
@@ -135,6 +135,10 @@ export class DialogistProvisioningService extends BaseService {
 
     try {
       const provisioning = await this.fetchProvisioning()
+      // Without a gateway base URL the provider stays disabled and chat fails with "Invalid URL".
+      if (!provisioning.ai_gateway.base_url?.trim()) {
+        logger.warn('Dialogist provisioning returned no AI gateway base URL')
+      }
       this.syncLocalProviderAndDefaults(provisioning)
 
       const resolvedOrgId = provisioning.profile.active_org?.id ?? null

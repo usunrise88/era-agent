@@ -1,4 +1,4 @@
-import { Building2, ExternalLink, LogIn, Settings } from 'lucide-react'
+import { Building2, ExternalLink, LogIn, RefreshCw, Settings } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -27,20 +27,31 @@ export function DialogistAccountPanel({
   const { t } = useTranslation()
   const [userName] = usePreference('app.user.name')
   const avatar = useAvatar()
-  const { state, pendingAction, isAuthorizing, login, cancelLogin } = useDialogistAuth(true)
+  const { state, pendingAction, isAuthorizing, login, cancelLogin, refreshProvisioning } = useDialogistAuth(true)
 
   const isSignedIn = state?.phase === 'signed-in'
+  const provisioningStatus = state?.provisioningStatus
   const profile = state?.provisioning?.profile
-  const activeOrg = profile?.active_org
-  const displayName = (isSignedIn ? profile?.name || profile?.email : null) || userName || t('settings.profile.title')
+  // Prefer the active org, then the first available one, so a provisioning document
+  // that leaves `active_org` empty still shows a workspace instead of a blank row.
+  const activeOrg = profile?.active_org ?? profile?.orgs?.[0] ?? null
+  // Name fallback chain: profile.name → profile.email → the local `app.user.name`.
+  const displayName =
+    (isSignedIn ? profile?.name?.trim() || profile?.email?.trim() : null) || userName || t('settings.profile.title')
   const subtitle = isSignedIn
     ? activeOrg
       ? `${activeOrg.name} · ${activeOrg.role}`
-      : profile?.email || state?.issuerUrl
+      : provisioningStatus === 'error'
+        ? t('dialogist.provisioning.status_error')
+        : provisioningStatus === 'loading'
+          ? t('provider.dialogist')
+          : profile?.email || state?.issuerUrl
     : isAuthorizing
       ? t('dialogist.auth.signing_in')
       : t('dialogist.auth.not_signed_in')
-  const portalUrl = state?.provisioning?.installation.portal_url || state?.issuerUrl || 'https://id.dialogist.cc'
+  // No hardcoded portal URL: fall back to the issuer, and hide the button entirely
+  // when the provisioning document has neither a portal nor an issuer to open.
+  const portalUrl = state?.provisioning?.installation.portal_url || state?.issuerUrl || null
 
   const handleOpenProfile = () => {
     onRequestClose?.()
@@ -88,7 +99,7 @@ export function DialogistAccountPanel({
         </Button>
       </ColFlex>
       <ColFlex className="border-border-subtle gap-0.5 border-t py-1">
-        {isSignedIn && activeOrg ? (
+        {isSignedIn && (activeOrg || provisioningStatus === 'ready') ? (
           <Button
             type="button"
             className="h-8 min-h-8 w-full justify-start gap-2 rounded-md bg-transparent px-2 py-0 text-[13px] text-foreground leading-5"
@@ -96,7 +107,7 @@ export function DialogistAccountPanel({
             size="sm"
             variant="ghost">
             <Building2 className="!text-muted-foreground size-4 shrink-0" aria-hidden />
-            <span className="truncate">{activeOrg.name}</span>
+            <span className="truncate">{activeOrg?.name ?? t('dialogist.org.none')}</span>
           </Button>
         ) : null}
         <NotificationCenterButton
@@ -107,19 +118,33 @@ export function DialogistAccountPanel({
         />
         <AppearanceMenu onRequestClose={onRequestClose} />
         {children}
-        {isSignedIn ? (
+        {isSignedIn && provisioningStatus === 'error' ? (
           <Button
             type="button"
             className="h-8 min-h-8 w-full justify-start gap-2 rounded-md bg-transparent px-2 py-0 text-[13px] text-foreground leading-5"
-            onClick={() => {
-              onRequestClose?.()
-              void openExternalWebsite(portalUrl)
-            }}
+            loading={pendingAction === 'refresh'}
+            onClick={() => void refreshProvisioning()}
             size="sm"
             variant="ghost">
-            <ExternalLink className="!text-muted-foreground size-4 shrink-0" aria-hidden />
-            <span className="truncate">{t('dialogist.profile.open_portal')}</span>
+            <RefreshCw className="!text-muted-foreground size-4 shrink-0" aria-hidden />
+            <span className="truncate">{t('dialogist.provisioning.refresh')}</span>
           </Button>
+        ) : null}
+        {isSignedIn ? (
+          portalUrl ? (
+            <Button
+              type="button"
+              className="h-8 min-h-8 w-full justify-start gap-2 rounded-md bg-transparent px-2 py-0 text-[13px] text-foreground leading-5"
+              onClick={() => {
+                onRequestClose?.()
+                void openExternalWebsite(portalUrl)
+              }}
+              size="sm"
+              variant="ghost">
+              <ExternalLink className="!text-muted-foreground size-4 shrink-0" aria-hidden />
+              <span className="truncate">{t('dialogist.profile.open_portal')}</span>
+            </Button>
+          ) : null
         ) : isAuthorizing ? (
           <Button
             type="button"
