@@ -124,4 +124,6 @@ export const dialogistRequestSchemas = {
 
 export type DialogistEventSchemas = {
   'dialogist.auth.state_changed': DialogistAuthState
+  /** Auto-started Dialogist MCP OAuth failed; the renderer surfaces a toast, onboarding keeps running. */
+  'dialogist.mcp.authorization_failed': { message: string }
 }

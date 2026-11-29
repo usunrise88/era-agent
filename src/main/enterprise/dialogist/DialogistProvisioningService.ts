@@ -33,7 +33,7 @@ import {
 import { getActiveBrand } from '@shared/utils/brand'
 import { deriveModelGroupName } from '@shared/utils/model'
 
-import type { FetchLike } from './DialogistAuthService'
+import type { DialogistAuthService, FetchLike } from './DialogistAuthService'
 
 const logger = loggerService.withContext('DialogistProvisioningService')
 const PROVISIONING_TIMEOUT_MS = 30_000
@@ -65,7 +65,8 @@ export class DialogistProvisioningService extends BaseService {
   }
 
   protected onInit(): void {
-    const authService = application.get('DialogistAuthService')
+    const authService = application.getOptional('DialogistAuthService')
+    if (!authService) return
     authService.setLoginSettledHook(async () => {
       await this.refresh()
     })
@@ -97,6 +98,15 @@ export class DialogistProvisioningService extends BaseService {
     this.refreshPromise = null
   }
 
+  /** DialogistAuthService is @Conditional: `get()` rejects it, so resolve it optionally. */
+  private authService(): DialogistAuthService {
+    const service = application.getOptional('DialogistAuthService')
+    if (!service) {
+      throw new Error('Dialogist auth is not available in this build')
+    }
+    return service
+  }
+
   public refresh(): Promise<DialogistAuthState> {
     if (this.refreshPromise) {
       return this.refreshPromise
@@ -112,7 +122,7 @@ export class DialogistProvisioningService extends BaseService {
   }
 
   private async executeRefresh(): Promise<DialogistAuthState> {
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     const state = authService.getState()
     if (state.phase !== 'signed-in') {
       return state
@@ -125,6 +135,10 @@ export class DialogistProvisioningService extends BaseService {
 
     try {
       const provisioning = await this.fetchProvisioning()
+      // Without a gateway base URL the provider stays disabled and chat fails with "Invalid URL".
+      if (!provisioning.ai_gateway.base_url?.trim()) {
+        logger.warn('Dialogist provisioning returned no AI gateway base URL')
+      }
       this.syncLocalProviderAndDefaults(provisioning)
 
       const resolvedOrgId = provisioning.profile.active_org?.id ?? null
@@ -148,7 +162,7 @@ export class DialogistProvisioningService extends BaseService {
   }
 
   private async fetchProvisioning(): Promise<DialogistProvisioning> {
-    const authService = application.get('DialogistAuthService')
+    const authService = this.authService()
     const issuerUrl = authService.getIssuerUrl()
     const activeOrgId = authService.getActiveOrgId()
 
