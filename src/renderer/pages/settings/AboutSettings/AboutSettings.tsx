@@ -86,6 +86,33 @@ const AboutSettings: FC = () => {
     void DoctorPopup.show({ initialPanel })
   }, [location.pathname, navigate, search])
 
+  const [releases, setReleases] = useState<
+    Array<{ version: string; publishedAt: string; prerelease: boolean; sizeBytes: number }>
+  >([])
+  const [releasesLoading, setReleasesLoading] = useState(false)
+  const [releaseError, setReleaseError] = useState<string | null>(null)
+
+  const loadReleases = async () => {
+    setReleasesLoading(true)
+    setReleaseError(null)
+    try {
+      const list = await ipcApi.request('app.updater.releases.list')
+      setReleases(list)
+    } catch {
+      setReleaseError(t('settings.about.versions.error'))
+    } finally {
+      setReleasesLoading(false)
+    }
+  }
+
+  const installRelease = async (version: string) => {
+    try {
+      await ipcApi.request('app.updater.release.install', { version })
+    } catch {
+      toast.error(t('settings.about.versions.install_failed'))
+    }
+  }
+
   const onCheckUpdate = debounce(checkForUpdate, 2000, { leading: true, trailing: false })
 
   const onOpenWebsite = (url: string) => {
@@ -257,23 +284,59 @@ const AboutSettings: FC = () => {
 
             <Divider className="my-3" />
             {activeBrand.id === 'era' ? (
-              <SettingRow className="flex-nowrap gap-6">
-                <SettingRowTitle>{t('settings.about.channel.title')}</SettingRowTitle>
-                <SegmentedControl<UpgradeChannel>
-                  value={testChannel ?? UpgradeChannel.LATEST}
-                  onValueChange={(value) => {
-                    // The updater derives the channel from the test-plan pair, so Era drives
-                    // it here: "stable" disables the plan, "pre-release" turns it on with RC.
-                    void setTestChannel(value)
-                    void setTestPlan(value !== UpgradeChannel.LATEST)
-                  }}
-                  options={[
-                    { value: UpgradeChannel.LATEST, label: t('settings.about.channel.stable') },
-                    { value: UpgradeChannel.RC, label: t('settings.about.channel.prerelease') }
-                  ]}
-                  size="sm"
-                />
-              </SettingRow>
+              <>
+                <SettingRow className="flex-nowrap gap-6">
+                  <SettingRowTitle>{t('settings.about.channel.title')}</SettingRowTitle>
+                  <SegmentedControl<UpgradeChannel>
+                    value={testChannel ?? UpgradeChannel.LATEST}
+                    onValueChange={(value) => {
+                      // The updater derives the channel from the test-plan pair, so Era drives
+                      // it here: "stable" disables the plan, "pre-release" turns it on with RC.
+                      void setTestChannel(value)
+                      void setTestPlan(value !== UpgradeChannel.LATEST)
+                    }}
+                    options={[
+                      { value: UpgradeChannel.LATEST, label: t('settings.about.channel.stable') },
+                      { value: UpgradeChannel.RC, label: t('settings.about.channel.prerelease') }
+                    ]}
+                    size="sm"
+                  />
+                </SettingRow>
+                <Divider className="my-3" />
+                <SettingRow className="flex-col items-stretch gap-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <SettingRowTitle>{t('settings.about.versions.title')}</SettingRowTitle>
+                    <Button variant="outline" size="sm" loading={releasesLoading} onClick={() => void loadReleases()}>
+                      {t('settings.about.versions.load')}
+                    </Button>
+                  </div>
+                  {releaseError ? <p className="m-0 text-muted-foreground text-xs">{releaseError}</p> : null}
+                  {releases.map((release) => (
+                    <div key={release.version} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium">{release.version}</span>
+                        {release.prerelease ? (
+                          <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                            {t('settings.about.versions.prerelease')}
+                          </span>
+                        ) : null}
+                        <span className="text-muted-foreground text-xs">
+                          {release.publishedAt.slice(0, 10)} · {Math.round(release.sizeBytes / 1048576)} MB
+                        </span>
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={release.version === version}
+                        onClick={() => void installRelease(release.version)}>
+                        {release.version === version
+                          ? t('settings.about.versions.current')
+                          : t('settings.about.versions.install')}
+                      </Button>
+                    </div>
+                  ))}
+                </SettingRow>
+              </>
             ) : (
               <SettingRow className="flex-nowrap gap-6">
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-6">

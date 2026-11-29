@@ -66,5 +66,7 @@ export const appHandlers: IpcHandlersFor<typeof appRequestSchemas> = {
     application.get('AppUpdaterService').getUpgradeReleaseNotes(targetVersion),
   'app.updater.quit_and_install': async () => {
     application.get('AppUpdaterService').quitAndInstall()
-  }
+  },
+  'app.updater.releases.list': async () => application.get('AppUpdaterService').listEraReleases(),
+  'app.updater.release.install': async ({ version }) => application.get('AppUpdaterService').installEraRelease(version)
 }
