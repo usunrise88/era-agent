@@ -3271,6 +3271,8 @@
   "miniApp.popup.open_link_external_on": "현재: 브라우저에서 링크 열기",
   "miniApp.popup.refresh": "새로고침",
   "miniApp.popup.restart": "미니 앱 다시 시작",
+  "miniApp.products.title": "Organization apps",
+  "miniApp.products.unavailable": "Not available in this organization",
   "miniApp.remove_from_launchpad": "런치패드에서 제거",
   "miniApp.remove_from_sidebar": "사이드바에서 제거",
   "miniApp.reorder_failed": "미니 앱 순서를 변경하지 못했습니다",

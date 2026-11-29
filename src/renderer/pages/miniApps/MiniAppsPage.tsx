@@ -9,12 +9,14 @@ import { Button, EmptyState, SearchInput, Tooltip, useDropzone } from '@cherryst
 import { InstallConsentDialog } from '@renderer/components/MiniApp/InstallConsentDialog'
 import App from '@renderer/components/MiniApp/MiniApp'
 import { Navbar, NavbarCenter } from '@renderer/components/Navbar'
+import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { useTabs } from '@renderer/hooks/tab'
 import { useExitPresence } from '@renderer/hooks/useExitPresence'
 import { useMiniAppInstallPreview } from '@renderer/hooks/useMiniAppInstallPreview'
 import { useMiniApps } from '@renderer/hooks/useMiniApps'
 import { useSidebarShortcuts } from '@renderer/hooks/useSidebarShortcuts'
 import { toast } from '@renderer/services/toast'
+import { openExternalWebsite } from '@renderer/services/website'
 import { createSidebarShortcutTarget, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
 import { isDataApiError } from '@shared/data/api/errors'
 import type { MiniApp } from '@shared/data/types/miniApp'
@@ -52,6 +54,10 @@ const MiniAppsPage: FC = () => {
     hideMiniApp,
     removeCustomMiniApp
   } = useMiniApps()
+  // Era generates its app tiles from the Dialogist manifest instead of a static list.
+  const { state: dialogistState } = useDialogistAuth()
+  const dialogistProducts = dialogistState?.provisioning?.products ?? []
+
   const { shortcuts, setPinned } = useSidebarShortcuts()
   const { openTab } = useTabs()
   const openTabRef = useRef(openTab)
@@ -223,6 +229,32 @@ const MiniAppsPage: FC = () => {
               </div>
             ) : (
               <>
+                {dialogistProducts.length > 0 && (
+                  <div className="w-full px-2 pt-10">
+                    <p className="mb-3 text-center text-muted-foreground text-xs">{t('miniApp.products.title')}</p>
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-6">
+                      {dialogistProducts.map((product) => {
+                        const label = product.name[i18n.language] ?? product.name.en ?? product.id
+                        const available = product.state === 'active'
+                        return (
+                          <button
+                            key={product.id}
+                            type="button"
+                            disabled={!available}
+                            title={available ? label : t('miniApp.products.unavailable')}
+                            onClick={() => void openExternalWebsite(product.url)}
+                            className="flex flex-col items-center gap-2 rounded-lg p-1 disabled:cursor-not-allowed disabled:opacity-50">
+                            <span className="flex size-14 items-center justify-center rounded-2xl border border-border bg-card font-medium text-foreground text-sm uppercase">
+                              {label.slice(0, 2)}
+                            </span>
+                            <span className="max-w-full truncate text-center text-xs">{label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {filteredApps.length > 0 && (
                   <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-8 px-2 pt-12 pb-8 sm:gap-x-5 md:gap-x-6">
                     {filteredApps.map((app) => (

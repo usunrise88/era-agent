@@ -3315,6 +3315,8 @@
   "miniApp.popup.open_link_external_on": "Aktualnie: otwieraj linki w przeglądarce",
   "miniApp.popup.refresh": "Odśwież",
   "miniApp.popup.restart": "Uruchom ponownie mini-aplikację",
+  "miniApp.products.title": "Organization apps",
+  "miniApp.products.unavailable": "Not available in this organization",
   "miniApp.remove_from_launchpad": "Usuń z Launchpada",
   "miniApp.remove_from_sidebar": "Usuń z paska bocznego",
   "miniApp.reorder_failed": "Nie udało się zmienić kolejności mini-aplikacji",
