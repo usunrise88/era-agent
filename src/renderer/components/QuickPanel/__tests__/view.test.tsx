@@ -483,7 +483,7 @@ describe('QuickPanelView', () => {
         <PanelHarness
           captureDispatch={vi.fn()}
           inputAdapter={inputAdapter}
-          items={[{ id: 'one', label: 'Тестовый для Олега', icon: null, action: vi.fn() }]}
+          items={[{ id: 'one', label: 'Тестовый для склада', icon: null, action: vi.fn() }]}
           manageListExternally
           symbol="@"
           allowQueryWhitespace={allowQueryWhitespace}
@@ -505,7 +505,7 @@ describe('QuickPanelView', () => {
   it('keeps a typed query going past a space the panel allows', async () => {
     const onClose = renderSpacedQuery((query) => query === 'robot:Тестовый для')
 
-    await screen.findByText('Тестовый для Олега')
+    await screen.findByText('Тестовый для склада')
     expect(screen.getByTestId('quick-panel')).toHaveClass('visible')
     expect(onClose).not.toHaveBeenCalled()
   })

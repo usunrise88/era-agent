@@ -34,8 +34,8 @@ const OTHER = '0197a1b2-3c4d-7e5f-8a9b-0c1d2e3f4a5d'
 const robots: DialogistEntityList = {
   status: 'ok',
   entities: [
-    { id: TWIN_A, name: 'Тестовый для Олега', code: 'medic', createdAt: '2026-11-01T10:00:00Z' },
-    { id: TWIN_B, name: 'Тестовый для Олега', code: 'medic', createdAt: '2026-11-01T10:00:00Z' },
+    { id: TWIN_A, name: 'Тестовый для склада', code: 'warehouse', createdAt: '2026-11-01T10:00:00Z' },
+    { id: TWIN_B, name: 'Тестовый для склада', code: 'warehouse', createdAt: '2026-11-01T10:00:00Z' },
     { id: OTHER, name: 'Напоминания', code: 'remind', state: 'disabled' }
   ]
 }
@@ -186,11 +186,11 @@ describe('useDialogistMentions', () => {
     ])
     const isSuggesting = () => editor.view.dom.querySelector('[data-decoration-id]') !== null
 
-    editor.commands.insertContent('Спроси @robot:Тестовый для Ол')
-    await vi.waitFor(() => expect(queries).toContain('robot:Тестовый для Ол'))
+    editor.commands.insertContent('Спроси @robot:Тестовый для ск')
+    await vi.waitFor(() => expect(queries).toContain('robot:Тестовый для ск'))
     expect(isSuggesting()).toBe(true)
 
-    editor.commands.insertContent('ега и напиши отчёт')
+    editor.commands.insertContent('лада и напиши отчёт')
     expect(isSuggesting()).toBe(false)
 
     // A file query still ends at the first space.
