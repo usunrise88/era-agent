@@ -2,10 +2,11 @@ import { session } from 'electron'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
+import { isUtilityProcessError } from '@main/core/utilityProcess/UtilityProcessError'
 import type { WebSearchProvider } from '@shared/data/preference/preferenceTypes'
 import type { WebSearchExecutionConfig, WebSearchResponse } from '@shared/data/types/webSearch'
 
-import { DEFAULT_OPEN_WEBSEARCH_ENGINES } from '../../openWebSearch/types'
+import { DEFAULT_OPEN_WEBSEARCH_ENGINES, OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE } from '../../openWebSearch/types'
 import type {
   OpenWebFetchRequestInput,
   OpenWebFetchResult,
@@ -14,6 +15,7 @@ import type {
 } from '../../openWebSearch/types'
 import { openWebSearchProcess } from '../../openWebSearchProcess'
 import type { ApiKeyRotationState } from '../../utils/provider'
+import { WebPageNotFoundError } from '../../WebPageNotFoundError'
 import { BaseWebSearchProvider } from '../base/BaseWebSearchProvider'
 
 const logger = loggerService.withContext('OpenWebSearchProvider')
@@ -130,20 +132,10 @@ export class OpenWebSearchProvider extends BaseWebSearchProvider {
     signal?.throwIfAborted()
 
     const engines = this.provider.engines.length > 0 ? this.provider.engines : [...DEFAULT_OPEN_WEBSEARCH_ENGINES]
-    const proxyUrl = await this.resolveProxy('https://www.bing.com')
-    const result = await this.executor.search(
-      {
-        query,
-        engines,
-        limit: config.maxResults,
-        proxyUrl
-      },
-      signal
-    )
+    const result = await this.executor.search({ query, engines, limit: config.maxResults }, signal)
 
     if (result.partialFailures.length > 0) {
-      logger.debug('Open WebSearch completed with partial engine failures', {
-        query,
+      logger.warn('Open WebSearch completed with partial engine failures', {
         enginesTried: result.enginesTried,
         partialFailures: result.partialFailures
       })
@@ -173,14 +165,21 @@ export class OpenWebSearchProvider extends BaseWebSearchProvider {
 
     const url = query.trim()
     const proxyUrl = await this.resolveProxy(url)
-    const fetched = await this.executor.fetchUrl(
-      {
-        url,
-        readability: true,
-        proxyUrl
-      },
-      signal
-    )
+    const fetched = await this.executor
+      .fetchUrl(
+        {
+          url,
+          readability: true,
+          proxyUrl
+        },
+        signal
+      )
+      .catch((error: unknown) => {
+        if (isUtilityProcessError(error) && error.remote?.code === OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE) {
+          throw new WebPageNotFoundError(error.remote.message, { cause: error })
+        }
+        throw error
+      })
 
     return {
       query: url,

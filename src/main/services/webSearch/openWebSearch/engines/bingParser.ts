@@ -79,7 +79,7 @@ export function sanitizeBingUrl(rawUrl?: string): string {
 
     if (
       hostname.endsWith('bing.com') &&
-      (pathname.startsWith('/search') || pathname.startsWith('/ck/a') || pathname.startsWith('/newtabredir'))
+      ['/search', '/ck/a', '/newtabredir', '/images/', '/videos/'].some((prefix) => pathname.startsWith(prefix))
     ) {
       return ''
     }

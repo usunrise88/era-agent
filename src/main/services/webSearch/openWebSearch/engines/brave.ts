@@ -60,7 +60,6 @@ export async function searchBrave(
   const seenUrls = new Set<string>()
   const requestOptions = buildAxiosRequestOptions({
     trustedStaticHost: true,
-    proxyUrl: context.proxyUrl,
     signal: context.signal,
     fakeIpCidrs: context.fakeIpCidrs,
     timeout: context.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -82,7 +81,11 @@ export async function searchBrave(
       requestOptions
     )
 
-    const pageResults = parseBraveSearchHtml(String(response.data || ''), limit - allResults.length)
+    const html = String(response.data || '')
+    const pageResults = parseBraveSearchHtml(html, limit - allResults.length)
+    if (allResults.length === 0 && pageResults.length === 0 && html.includes('href="/go/v1/')) {
+      throw new Error('Brave returned only encrypted result links, which cannot be read without its page scripts')
+    }
     let added = 0
     for (const item of pageResults) {
       if (seenUrls.has(item.url)) continue

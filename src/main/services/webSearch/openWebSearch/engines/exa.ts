@@ -22,7 +22,6 @@ export async function searchExa(
 ): Promise<OpenWebSearchItem[]> {
   const requestOptions = buildAxiosRequestOptions({
     trustedStaticHost: true,
-    proxyUrl: context.proxyUrl,
     signal: context.signal,
     fakeIpCidrs: context.fakeIpCidrs,
     timeout: context.timeoutMs ?? 15_000,

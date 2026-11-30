@@ -306,6 +306,17 @@ describe('portable provider contracts', () => {
     expect(requests[0].url).toBe('https://search.example/base/config')
   })
 
+  it.each([404, 410])('does not pass off the error page behind HTTP %i as Jina Reader content', async (status) => {
+    const { client } = setup(
+      jina,
+      JSON.stringify({ code: 200, data: { title: '404 - Page Not Found', content: 'Sorry', httpStatus: status } })
+    )
+
+    await expect(
+      client.execute({ providerId: 'jina', capability: 'fetchUrls', input: 'https://example.com/gone', config: {} })
+    ).rejects.toMatchObject({ code: 'page_not_found', status })
+  })
+
   it('uses raw Jina Reader URLs without requiring a key or selecting mirrors', async () => {
     const { client, requests } = setup(jina, JSON.stringify({ data: { title: 'Page', content: 'Readable page' } }))
     const url = 'https://example.com/page?a=1&b=2'

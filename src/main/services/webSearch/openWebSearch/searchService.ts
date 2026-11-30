@@ -115,7 +115,6 @@ export function createOpenWebSearchService(engineMap: SearchEngineExecutorMap = 
       const limit = Math.max(1, Math.min(50, Math.floor(input.limit || 5)))
       const engines = resolveEnginesList(input.engines)
       const requestContext: OpenWebSearchRequestContext = {
-        proxyUrl: input.proxyUrl ?? context.proxyUrl,
         signal: context.signal,
         timeoutMs: input.timeoutMs ?? context.timeoutMs,
         fakeIpCidrs: input.fakeIpCidrs ?? context.fakeIpCidrs

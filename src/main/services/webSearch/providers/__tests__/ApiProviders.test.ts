@@ -928,6 +928,19 @@ describe('main web search API providers', () => {
     expect(result.results[0]?.content).toBe('Reader Content')
   })
 
+  it('does not send a missing page to the second Jina host', async () => {
+    mocks.isInChina.mockResolvedValue(false)
+    fetchMock.mockImplementation(async () =>
+      createJsonResponse({ code: 200, data: { content: 'Sorry', httpStatus: 404 } })
+    )
+    const provider = createProviderDriver(JinaProvider, createProvider({ id: 'jina', apiHost: 'https://r.jina.ai' }))
+
+    await expect(provider.fetchUrls('https://example.com/gone', runtimeConfig)).rejects.toMatchObject({
+      code: 'page_not_found'
+    })
+    expect(fetchMock.mock.calls).toHaveLength(1)
+  })
+
   it('retries a failed China Jina Reader request through the global host', async () => {
     mocks.isInChina.mockResolvedValue(true)
     fetchMock.mockResolvedValueOnce(createTextResponse('mirror unavailable', 'text/plain', 503)).mockResolvedValueOnce(

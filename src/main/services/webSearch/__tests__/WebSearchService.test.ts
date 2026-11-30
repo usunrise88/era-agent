@@ -51,6 +51,7 @@ vi.mock('@main/services/readableContent', () => ({
   readableContentService: { extractReadableMarkdown: vi.fn() }
 }))
 
+import { WebPageNotFoundError } from '../WebPageNotFoundError'
 import { WebSearchService } from '../WebSearchService'
 
 const runtimeConfig: WebSearchExecutionConfig = {
@@ -823,6 +824,61 @@ describe('WebSearchService', () => {
         error.errors.includes(primaryError) &&
         error.errors.includes(fallbackError)
     )
+  })
+
+  it('logs why a provider failed even when a fallback recovers, without the URL', async () => {
+    createWebSearchProviderMock.mockImplementation((provider: WebSearchProvider) => ({
+      fetchUrls: (input: string) =>
+        provider.id === 'open-websearch'
+          ? Promise.reject(new Error('Request failed for https://example.com/a?token=secret'))
+          : Promise.resolve(response(provider.id, 'fetchUrls', input, [{ title: 't', content: 'c', url: input }]))
+    }))
+
+    await webSearchService.fetchUrls({ providerId: 'open-websearch', urls: ['https://example.com/a?token=secret'] })
+
+    expect(loggerWarnMock).toHaveBeenCalledWith('Web search provider failed', {
+      providerId: 'open-websearch',
+      capability: 'fetchUrls',
+      errors: ['Request failed for <url>']
+    })
+  })
+
+  const siteWithoutPage = (missing: string) => (provider: WebSearchProvider) => ({
+    fetchUrls: (input: string) => {
+      if (input !== missing) {
+        return Promise.resolve(response(provider.id, 'fetchUrls', input, [{ title: 't', content: 'c', url: input }]))
+      }
+      return Promise.reject(
+        provider.id === 'open-websearch'
+          ? new WebPageNotFoundError('Page not found: the site returned HTTP 404')
+          : new Error(`${provider.id} failed`)
+      )
+    }
+  })
+
+  it('reports a URL the site answers with 404 as a missing page once every fetcher failed', async () => {
+    createWebSearchProviderMock.mockImplementation(siteWithoutPage('https://example.com/gone'))
+
+    await expect(
+      webSearchService.fetchUrls({ providerId: 'open-websearch', urls: ['https://example.com/gone'] })
+    ).rejects.toBeInstanceOf(WebPageNotFoundError)
+  })
+
+  it('names the missing URL of a batch for the model, but gives ingestion no invented content', async () => {
+    createWebSearchProviderMock.mockImplementation(siteWithoutPage('https://example.com/gone'))
+    const request = {
+      providerId: 'open-websearch' as const,
+      urls: ['https://example.com/gone', 'https://example.com/ok']
+    }
+
+    const forModel = await webSearchService.fetchUrls(request)
+    const forIngestion = await webSearchService.fetchUrlsUnprocessed(request)
+
+    expect(forModel.results.map(({ url, title }) => [url, title])).toEqual([
+      ['https://example.com/gone', 'Page not found'],
+      ['https://example.com/ok', 't']
+    ])
+    expect(forIngestion.results.map((item) => item.url)).toEqual(['https://example.com/ok'])
   })
 
   it('logs and throws when a default provider is not configured', async () => {

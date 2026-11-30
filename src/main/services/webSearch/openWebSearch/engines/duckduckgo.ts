@@ -87,7 +87,6 @@ async function searchDuckDuckGoPreloadUrl(
 
   const requestOptions = buildAxiosRequestOptions({
     trustedStaticHost: true,
-    proxyUrl: context.proxyUrl,
     signal: context.signal,
     fakeIpCidrs: context.fakeIpCidrs,
     timeout: context.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -205,7 +204,6 @@ async function searchDuckDuckGoHtml(
   const requestUrl = 'https://html.duckduckgo.com/html/'
   const requestOptions = buildAxiosRequestOptions({
     trustedStaticHost: true,
-    proxyUrl: context.proxyUrl,
     signal: context.signal,
     fakeIpCidrs: context.fakeIpCidrs,
     timeout: context.timeoutMs ?? DEFAULT_TIMEOUT_MS,

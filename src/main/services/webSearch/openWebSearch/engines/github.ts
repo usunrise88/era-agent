@@ -63,7 +63,6 @@ export async function fetchGithubReadme(
         buildAxiosRequestOptions({
           headers: { 'User-Agent': 'EraAgent-OpenWebSearch/1.0' },
           trustedStaticHost: true,
-          proxyUrl: context.proxyUrl,
           signal: context.signal,
           fakeIpCidrs: context.fakeIpCidrs,
           timeout: context.timeoutMs ?? 10_000,

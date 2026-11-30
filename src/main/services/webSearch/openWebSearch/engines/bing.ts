@@ -9,9 +9,8 @@ import { buildAxiosRequestOptions } from '../httpRequest'
 import type { OpenWebSearchItem, OpenWebSearchRequestContext } from '../types'
 import { parseBingSearchResults } from './bingParser'
 
+const BING_HOME_URL = 'https://www.bing.com/'
 const BING_BASE_URL = 'https://www.bing.com/search'
-const BING_REGIONAL_HOSTS = new Set(['www.bing.com', 'cn.bing.com'])
-const BING_MAX_REGIONAL_REDIRECTS = 2
 const DEFAULT_TIMEOUT_MS = 15_000
 
 const BING_HEADERS = {
@@ -21,6 +20,8 @@ const BING_HEADERS = {
   'Accept-Language': 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7',
   'Cache-Control': 'no-cache',
   Pragma: 'no-cache',
+  // Without a Referer, Bing answers with unrelated or empty result pages.
+  Referer: BING_HOME_URL,
   'Upgrade-Insecure-Requests': '1'
 }
 
@@ -52,7 +53,6 @@ function analyzeBlockedPage(html: string): {
   blocked: boolean
   hasResults: boolean
   detectedKeywords: string[]
-  title: string
 } {
   const normalized = html.toLowerCase()
   const $ = cheerio.load(html)
@@ -78,55 +78,38 @@ function analyzeBlockedPage(html: string): {
   )
   const blocked = !hasResults && (hasCaptchaUi || hasStrongTitleSignal || detectedKeywords.length >= 2)
 
-  return { blocked, hasResults, detectedKeywords, title }
+  return { blocked, hasResults, detectedKeywords }
 }
 
-function resolveBingRegionalRedirect(currentUrl: string, location: unknown): string {
-  if (typeof location !== 'string' || !location.trim()) {
-    throw new Error('Bing returned a redirect without a Location header')
-  }
-
-  const redirectUrl = new URL(location, currentUrl)
-  const hostname = redirectUrl.hostname.toLowerCase()
-  if (
-    redirectUrl.protocol !== 'https:' ||
-    (redirectUrl.port && redirectUrl.port !== '443') ||
-    redirectUrl.username ||
-    redirectUrl.password ||
-    !BING_REGIONAL_HOSTS.has(hostname)
-  ) {
-    throw new Error(`Bing redirected to an unsupported target: ${redirectUrl.toString()}`)
-  }
-
-  return redirectUrl.toString()
+async function requestBingPage(url: string, context: OpenWebSearchRequestContext): Promise<AxiosResponse> {
+  return bingHttpGet(
+    url,
+    buildAxiosRequestOptions({
+      trustedStaticHost: true,
+      // Chromium cannot hand a 3xx back, so Bing's regional redirect is followed by the network stack.
+      followRedirects: true,
+      signal: context.signal,
+      fakeIpCidrs: context.fakeIpCidrs,
+      headers: BING_HEADERS,
+      timeout: context.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    })
+  )
 }
 
-async function requestBingSearchPage(initialUrl: string, context: OpenWebSearchRequestContext): Promise<AxiosResponse> {
-  let currentUrl = initialUrl
-  const options = buildAxiosRequestOptions({
-    trustedStaticHost: true,
-    proxyUrl: context.proxyUrl,
-    signal: context.signal,
-    fakeIpCidrs: context.fakeIpCidrs,
-    headers: BING_HEADERS,
-    timeout: context.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    validateStatus: (status) => status >= 200 && status < 400
-  })
+let hasBingCookies = false
 
-  for (let redirectCount = 0; redirectCount <= BING_MAX_REGIONAL_REDIRECTS; redirectCount += 1) {
-    const response = await bingHttpGet(currentUrl, options)
-    if (response.status < 300 || response.status >= 400) {
-      return response
-    }
-
-    if (redirectCount === BING_MAX_REGIONAL_REDIRECTS) {
-      throw new Error(`Bing exceeded the regional redirect limit (${BING_MAX_REGIONAL_REDIRECTS})`)
-    }
-
-    currentUrl = resolveBingRegionalRedirect(currentUrl, response.headers?.location)
+/**
+ * Bing also answers with unrelated or empty pages until the client holds its cookies. The network
+ * stack keeps them in memory for the life of the process, so one visit per process is enough.
+ */
+async function ensureBingCookies(context: OpenWebSearchRequestContext): Promise<void> {
+  if (hasBingCookies) return
+  try {
+    await requestBingPage(BING_HOME_URL, context)
+    hasBingCookies = true
+  } catch {
+    // Best effort: the search request that follows reports the real failure.
   }
-
-  throw new Error('Bing request did not produce a final response')
 }
 
 export async function searchBing(
@@ -137,16 +120,18 @@ export async function searchBing(
   const allResults: OpenWebSearchItem[] = []
   const seenUrls = new Set<string>()
   const maxPages = Math.max(1, Math.min(3, Math.ceil(limit / 10)))
+  await ensureBingCookies(context)
 
   for (let pageNumber = 0; pageNumber < maxPages && allResults.length < limit; pageNumber += 1) {
     context.signal?.throwIfAborted()
-    const response = await requestBingSearchPage(buildBingSearchUrl(query, pageNumber), context)
+    const response = await requestBingPage(buildBingSearchUrl(query, pageNumber), context)
     const html = String(response.data || '')
 
     const pageState = analyzeBlockedPage(html)
     if (pageState.blocked) {
+      // The page title repeats the query, so it stays out of the message that reaches the log.
       throw new Error(
-        `Bing returned a verification or anti-bot page (title: ${pageState.title || 'unknown'}, keywords: ${pageState.detectedKeywords.join(', ') || 'none'})`
+        `Bing returned a verification or anti-bot page (keywords: ${pageState.detectedKeywords.join(', ') || 'none'})`
       )
     }
 

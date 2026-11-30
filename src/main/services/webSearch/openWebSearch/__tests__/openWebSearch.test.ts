@@ -1,11 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { AxiosResponse } from 'axios'
+import { AxiosError, type AxiosResponse } from 'axios'
+import { net } from 'electron'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { searchBing } from '../engines/bing'
 import { parseBingSearchResults } from '../engines/bingParser'
-import { parseBraveSearchHtml } from '../engines/brave'
+import { parseBraveSearchHtml, searchBrave } from '../engines/brave'
 import { parseDuckDuckGoHtml } from '../engines/duckduckgo'
 import { fetchWebContent } from '../engines/fetchWebContent'
 import { createOpenWebFetchService } from '../fetchServices'
@@ -182,6 +184,106 @@ describe('open-webSearch pure-HTTP core', () => {
     })
   })
 
+  describe('engine requests', () => {
+    const htmlResponse = (html: string) => new Response(html, { headers: { 'content-type': 'text/html' } })
+
+    afterEach(() => {
+      vi.mocked(net.fetch).mockReset()
+    })
+
+    it('reaches Bing through the Chromium network stack with a Referer', async () => {
+      // Bing answers other clients with 200 and unrelated or empty pages, so only this request shape works.
+      vi.mocked(net.fetch).mockImplementation(async (input) => {
+        const trusted = (input as Request).headers.get('referer') === 'https://www.bing.com/'
+        return htmlResponse(
+          trusted
+            ? '<ol id="b_results"><li class="b_algo"><h2><a href="https://example.org/news">News</a></h2></li></ol>'
+            : '<ol id="b_results"></ol>'
+        )
+      })
+
+      const results = await searchBing('latest news', 5)
+
+      expect(results.map((result) => result.url)).toEqual(['https://example.org/news'])
+    })
+
+    it('obtains Bing cookies before the first search of a process', async () => {
+      vi.resetModules()
+      const { net: coldNet } = await import('electron')
+      const { searchBing: coldSearchBing } = await import('../engines/bing')
+      let hasCookies = false
+      vi.mocked(coldNet.fetch).mockImplementation(async (input) => {
+        if (new URL((input as Request).url).pathname === '/') {
+          hasCookies = true
+          return htmlResponse('')
+        }
+        return htmlResponse(
+          hasCookies
+            ? '<ol id="b_results"><li class="b_algo"><h2><a href="https://example.org/news">News</a></h2></li></ol>'
+            : '<ol id="b_results"></ol>'
+        )
+      })
+
+      const results = await coldSearchBing('latest news', 5)
+
+      expect(results.map((result) => result.url)).toEqual(['https://example.org/news'])
+    })
+
+    it('keeps the query out of the Bing anti-bot error, which reaches the log', async () => {
+      vi.mocked(net.fetch).mockImplementation(async () =>
+        htmlResponse('<title>private query - captcha</title><div id="b_captcha"></div>')
+      )
+
+      const error = await searchBing('private query', 5).catch((reason: Error) => reason)
+
+      expect((error as Error).message).toMatch(/anti-bot/)
+      expect((error as Error).message).not.toContain('private query')
+    })
+
+    it('says why Brave yields nothing when it encrypts its result links', async () => {
+      vi.mocked(net.fetch).mockImplementation(async () =>
+        htmlResponse('<div class="snippet" data-type="web"><a href="/go/v1/AVq05kAeZ3dRaw1m">Result</a></div>')
+      )
+
+      await expect(searchBrave('anything', 5)).rejects.toThrow(/encrypted result links/)
+    })
+  })
+
+  describe('page fetch outcomes', () => {
+    const respondWith = (data: string) =>
+      __setAxiosRequestForTests(async () => ({
+        status: 200,
+        statusText: 'OK',
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+        config: {} as never,
+        data
+      }))
+
+    it.each([404, 410])('reports HTTP %i from the site as a missing page', async (status) => {
+      __setDnsLookupForTests(async () => [{ address: '93.184.216.34' }])
+      __setAxiosRequestForTests(async () => {
+        throw new AxiosError('failed', 'ERR_BAD_REQUEST', undefined, undefined, { status } as AxiosResponse)
+      })
+
+      await expect(fetchWebContent('https://example.com/gone')).rejects.toMatchObject({
+        code: 'OPEN_WEBSEARCH_PAGE_NOT_FOUND',
+        message: `Page not found: the site returned HTTP ${status}`
+      })
+    })
+
+    it('does not print a page with unparsable CSS to stderr, which the app copies into its log', async () => {
+      __setDnsLookupForTests(async () => [{ address: '93.184.216.34' }])
+      respondWith(
+        `<html><head><style>.a { & .b { @media (max-width: 7px) { color: red; } } }</style></head><body><article><p>${'Readable text. '.repeat(20)}</p></article></body></html>`
+      )
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      await fetchWebContent('https://example.com/styled')
+
+      expect(consoleError).not.toHaveBeenCalled()
+    })
+  })
+
   describe('HTML parsers and fetch service', () => {
     it('decodes Bing /ck/a base64url redirect links and ignores ad blocks', () => {
       const encoded = `a1${Buffer.from('https://example.org/article?utm_source=bing&id=7', 'utf8').toString('base64url')}`
@@ -206,6 +308,17 @@ describe('open-webSearch pure-HTTP core', () => {
           engine: 'bing'
         }
       ])
+    })
+
+    it("skips Bing's own image and video viewers that answer blocks put among the results", () => {
+      const html = `
+        <ol id="b_results">
+          <li class="b_ans"><a target="_blank" href="/images/search?view=detailV2&ccid=abc">Soup - Recipes</a></li>
+          <li class="b_ans"><a target="_blank" href="https://www.bing.com/videos/riverview/relatedvideo?q=soup">Soup video</a></li>
+          <li class="b_algo"><h2><a href="https://example.org/soup">Soup</a></h2></li>
+        </ol>
+      `
+      expect(parseBingSearchResults(html, 5).map((result) => result.url)).toEqual(['https://example.org/soup'])
     })
 
     it('decodes DuckDuckGo redirect links and filters ads', () => {

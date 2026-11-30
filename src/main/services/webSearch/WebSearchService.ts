@@ -21,6 +21,7 @@ import { filterWebSearchResponseWithBlacklist } from './utils/blacklist'
 import { getProviderForCapability, getRuntimeConfig, isPermanentWebSearchConfigError } from './utils/config'
 import { normalizeWebSearchKeywords, normalizeWebSearchUrls } from './utils/input'
 import { ApiKeyRotationState } from './utils/provider'
+import { WebPageNotFoundError } from './WebPageNotFoundError'
 import { WebSearchConfigError } from './WebSearchConfigError'
 
 const logger = loggerService.withContext('MainWebSearchService')
@@ -28,6 +29,17 @@ const logger = loggerService.withContext('MainWebSearchService')
 function createWebSearchAggregateError(errors: unknown[], message: string): AggregateError {
   const details = errors.map((error) => (error instanceof Error ? error.message : String(error))).join('; ')
   return new AggregateError(errors, `${message}: ${details}`, { cause: errors[0] })
+}
+
+/** Error text for the log: URLs go, because they can repeat the query or carry tokens. */
+function describeFailure(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).replace(/https?:\/\/[^\s"')]+/g, '<url>')
+}
+
+/** Any fetcher of the chain reporting 404/410 from the site settles why the input failed. */
+function findPageNotFound(error: unknown): WebPageNotFoundError | undefined {
+  if (error instanceof AggregateError) return error.errors.map(findPageNotFound).find(Boolean)
+  return error instanceof WebPageNotFoundError ? error : undefined
 }
 
 type RunCapabilityRequest = {
@@ -95,11 +107,23 @@ export class WebSearchService extends BaseService {
       )
     }
 
-    return Promise.allSettled(
+    const results = await Promise.allSettled(
       context.inputs.map((input) =>
         capabilityRunner.call(context.providerDriver, input, context.runtimeConfig, httpOptions)
       )
     )
+
+    // Logged here, per provider: once a fallback recovers an input, its first failure is otherwise lost.
+    const errors = results.flatMap((result) => (result.status === 'rejected' ? [describeFailure(result.reason)] : []))
+    if (errors.length > 0 && !httpOptions?.signal?.aborted) {
+      logger.warn('Web search provider failed', {
+        providerId: context.provider.id,
+        capability: context.capability,
+        errors
+      })
+    }
+
+    return results
   }
 
   private getProviderConfigurationError(context: PreparedWebSearchContext): WebSearchConfigError | undefined {
@@ -245,6 +269,10 @@ export class WebSearchService extends BaseService {
       if (configurationError && errors.every(isPermanentWebSearchConfigError)) {
         throw configurationError
       }
+      const missingPages = mergedResults.map((result) => findPageNotFound(result.reason))
+      if (missingPages.every(Boolean)) {
+        throw missingPages[0]
+      }
       throw createWebSearchAggregateError(errors, failureMessage)
     }
 
@@ -299,7 +327,14 @@ export class WebSearchService extends BaseService {
       ...(providerIds.length > 1 ? { providerIds } : {}),
       capability: context.capability,
       inputs: context.inputs,
-      results: successfulSearches.flatMap((item) => item.value.results)
+      results: searchResults.flatMap((item, index) => {
+        if (item.status === 'fulfilled') return item.value.results
+        // The model would otherwise see only the pages that loaded and never learn this one is gone.
+        const missing = postProcessingMode === 'configured' ? findPageNotFound(item.reason) : undefined
+        if (!missing) return []
+        const url = context.inputs[index]
+        return [{ title: 'Page not found', url, content: missing.message, sourceInput: url }]
+      })
     }
 
     if (postProcessingMode === 'none') {

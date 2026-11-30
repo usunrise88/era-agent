@@ -3,11 +3,12 @@
  * Pure-HTTP implementation only (Playwright, browserCookies, and koffi paths removed).
  */
 import { Readability } from '@mozilla/readability'
+import axios from 'axios'
 import * as cheerio from 'cheerio'
-import { JSDOM } from 'jsdom'
+import { JSDOM, VirtualConsole } from 'jsdom'
 
 import { buildAxiosRequestOptions, requestWithSafeRedirects } from '../httpRequest'
-import type { OpenWebFetchResult, OpenWebSearchRequestContext } from '../types'
+import { OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE, type OpenWebFetchResult, type OpenWebSearchRequestContext } from '../types'
 import { assertPublicHttpUrl, assertPublicHttpUrlResolved } from '../urlSafety'
 
 const DEFAULT_TIMEOUT_MS = 20_000
@@ -100,8 +101,9 @@ function extractMainTextFromHtml(html: string): HtmlExtractionResult {
   return { title, text: selectedText, mode }
 }
 
+// A silent console: jsdom otherwise prints a page's unparsable CSS to stderr, which lands in the app log.
 function extractReadableTextFromHtml(html: string): string {
-  const dom = new JSDOM(html)
+  const dom = new JSDOM(html, { virtualConsole: new VirtualConsole() })
   try {
     return normalizeText(dom.window.document.body.textContent || '')
   } finally {
@@ -110,7 +112,7 @@ function extractReadableTextFromHtml(html: string): string {
 }
 
 function parseReadabilityArticle(html: string, finalUrl: string) {
-  const dom = new JSDOM(html, { url: finalUrl })
+  const dom = new JSDOM(html, { url: finalUrl, virtualConsole: new VirtualConsole() })
   try {
     return new Readability(dom.window.document).parse()
   } finally {
@@ -151,7 +153,15 @@ export async function fetchWebContent(
     requestOptions,
     'Request URL',
     fakeIpCidrs
-  )
+  ).catch((error: unknown) => {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined
+    if (status === 404 || status === 410) {
+      throw Object.assign(new Error(`Page not found: the site returned HTTP ${status}`), {
+        code: OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE
+      })
+    }
+    throw error
+  })
 
   const contentType = String(response.headers['content-type'] || '').toLowerCase()
   const finalUrl = response.request?.res?.responseUrl || parsedUrl.toString()
