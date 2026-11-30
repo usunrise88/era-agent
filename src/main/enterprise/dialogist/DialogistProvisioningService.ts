@@ -38,7 +38,7 @@ import { getActiveBrand } from '@shared/utils/brand'
 import { deriveModelGroupName } from '@shared/utils/model'
 
 import type { DialogistAuthService, FetchLike } from './DialogistAuthService'
-import { type ProvisionedDialogistAgent, provisionDialogistAgentsTx } from './provisionDialogistAgents'
+import { type ProvisionedDialogistAgent, provisionDialogistAgentTx } from './provisionDialogistAgent'
 
 const logger = loggerService.withContext('DialogistProvisioningService')
 const PROVISIONING_TIMEOUT_MS = 30_000
@@ -434,7 +434,7 @@ export class DialogistProvisioningService extends BaseService {
     let providerIsEnabled: boolean | null = null
     let modelIsEnabled: boolean | null = null
     let updatedAgentIds: string[] = []
-    let createdAgents: ProvisionedDialogistAgent[] = []
+    let createdAgent = null as ProvisionedDialogistAgent | null
 
     dbService.withWriteTx((tx) => {
       const [existingProvider] = tx
@@ -566,7 +566,7 @@ export class DialogistProvisioningService extends BaseService {
         // Agents point at their model by row id, so the assistants migration below never
         // reaches them: a seeded `dialogist::qwen-3.8-27b` kept chat asking for a model.
         updatedAgentIds = agentService.repointAgentModelsTx(tx, retiredIds, uniqueModelId, { fillEmpty: true })
-        createdAgents = provisionDialogistAgentsTx(tx, uniqueModelId)
+        createdAgent = provisionDialogistAgentTx(tx, uniqueModelId)
 
         const assistants = tx
           .select({ id: assistantTable.id, modelId: assistantTable.modelId })
@@ -658,12 +658,9 @@ export class DialogistProvisioningService extends BaseService {
     }
     notifyDataApiDataChange(effects)
 
-    for (const { agent } of createdAgents) {
-      agentService.emitAgentCreated(agent)
+    if (createdAgent) {
+      agentService.emitAgentCreated(createdAgent.agent)
+      agentSessionService.notifyReadModelChange([createdAgent.sessionId], 'membership')
     }
-    agentSessionService.notifyReadModelChange(
-      createdAgents.map(({ sessionId }) => sessionId),
-      'membership'
-    )
   }
 }

@@ -1,5 +1,6 @@
 import { application } from '@application'
 import { agentService } from '@data/services/AgentService'
+import { brandBuiltinAgentName } from '@data/services/builtinAgentDefaults'
 import type { BuiltinAgentRole } from '@shared/ai/builtinAgent'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { UniqueModelId } from '@shared/data/types/model'
@@ -14,6 +15,7 @@ export function loadBuiltinAgentEnsureInput(
     null) as UniqueModelId | null
   return {
     ...defaults,
+    name: brandBuiltinAgentName(builtinRole) ?? defaults.name,
     builtinRole,
     preferredModelId: defaultModelId
   }

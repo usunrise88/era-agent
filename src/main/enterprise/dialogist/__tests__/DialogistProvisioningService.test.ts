@@ -640,7 +640,7 @@ describe('DialogistProvisioningService', () => {
     )
   })
 
-  describe('provisioned agents', () => {
+  describe('provisioned Dialogist agent', () => {
     const GATEWAY = { enabled: true, base_url: 'https://gw.dialogist.cc/v1', default_model: 'org-model-x' }
 
     beforeEach(() => {
@@ -674,7 +674,7 @@ describe('DialogistProvisioningService', () => {
     const agentNames = () => agents().map((agent) => agent.name)
     const agentNamed = (name: string) => agents().find((agent) => agent.name === name)!
 
-    it('adds both agents to an existing install, on the provisioned model, MCP on the Dialogist one only', async () => {
+    it('adds one agent to an existing install, on the provisioned model and bound to the managed MCP server', async () => {
       new CherryAssistantSeeder().run(dbh.db)
       new CherrySupportSeeder().run(dbh.db)
       const builtinNames = agentNames()
@@ -682,9 +682,8 @@ describe('DialogistProvisioningService', () => {
 
       await provision()
 
-      expect(agentNames()).toEqual([...builtinNames, 'Агент Dialogist', 'Общий агент'])
+      expect(agentNames()).toEqual([...builtinNames, 'Агент Dialogist'])
       expect(agentNamed('Агент Dialogist')).toMatchObject({ model: 'dialogist::org-model-x', mcps: [mcpId] })
-      expect(agentNamed('Общий агент')).toMatchObject({ model: 'dialogist::org-model-x', mcps: [] })
       for (const builtinName of builtinNames) {
         expect(agentNamed(builtinName).mcps).toEqual([])
       }
@@ -693,12 +692,10 @@ describe('DialogistProvisioningService', () => {
         .from(agentSessionTable)
         .all()
         .map((session) => session.agentId)
-      for (const name of ['Агент Dialogist', 'Общий агент']) {
-        expect(sessionAgentIds.filter((id) => id === agentNamed(name).id)).toHaveLength(1)
-      }
+      expect(sessionAgentIds.filter((id) => id === agentNamed('Агент Dialogist').id)).toHaveLength(1)
     })
 
-    it('does not duplicate the agents or overwrite what the user changed on later provisioning', async () => {
+    it('does not duplicate the agent or overwrite what the user changed on later provisioning', async () => {
       installDialogistMcp()
       await provision()
       const { id } = agentNamed('Агент Dialogist')
@@ -721,7 +718,7 @@ describe('DialogistProvisioningService', () => {
 
       await provision()
 
-      expect(agentNames()).toEqual(['Мой', 'Общий агент'])
+      expect(agentNames()).toEqual(['Мой'])
       expect(agentService.getAgent(id)).toMatchObject({
         instructions: 'Коротко.',
         model: 'openai::gpt-4o',
@@ -729,31 +726,26 @@ describe('DialogistProvisioningService', () => {
       })
     })
 
-    it('does not recreate an agent the user deleted, whether it is still in the trash or purged', async () => {
+    it.each([
+      ['still in the trash', false],
+      ['purged from the trash', true]
+    ])('does not recreate an agent the user deleted and that is %s', async (_case, purge) => {
       installDialogistMcp()
       await provision()
-      const dialogistId = agentNamed('Агент Dialogist').id
-      const generalId = agentNamed('Общий агент').id
-      agentService.deleteAgent(dialogistId)
-      agentService.deleteAgent(generalId)
-      agentService.deleteAgent(generalId, { permanent: true })
+      const { id } = agentNamed('Агент Dialogist')
+      agentService.deleteAgent(id)
+      if (purge) agentService.deleteAgent(id, { permanent: true })
 
       await provision()
 
       expect(agents()).toEqual([])
-      expect(
-        dbh.db
-          .select()
-          .from(agentTable)
-          .all()
-          .map((row) => row.id)
-      ).toEqual([dialogistId])
+      expect(dbh.db.select().from(agentTable).all()).toHaveLength(purge ? 0 : 1)
     })
 
-    it('provisions without the managed MCP server and adds the Dialogist agent once the server exists', async () => {
+    it('provisions without the managed MCP server and adds the agent once the server exists', async () => {
       await provision()
 
-      expect(agentNames()).toEqual(['Общий агент'])
+      expect(agents()).toEqual([])
       expect(
         dbh.db.select().from(userModelTable).where(eq(userModelTable.id, 'dialogist::org-model-x')).all()
       ).toHaveLength(1)
@@ -761,21 +753,21 @@ describe('DialogistProvisioningService', () => {
       const mcpId = installDialogistMcp()
       await provision()
 
-      expect(agentNames()).toEqual(['Общий агент', 'Агент Dialogist'])
+      expect(agentNames()).toEqual(['Агент Dialogist'])
       expect(agentNamed('Агент Dialogist').mcps).toEqual([mcpId])
     })
 
     it.each([
       ['the gateway is disabled', { enabled: false, base_url: null, default_model: null }],
       ['the gateway reports no default model', { ...GATEWAY, default_model: null }]
-    ])('creates no agents while %s, then creates them once a model is reported', async (_case, aiGateway) => {
+    ])('creates no agent while %s, then creates it once a model is reported', async (_case, aiGateway) => {
       installDialogistMcp()
 
       await provision(aiGateway)
       expect(agents()).toEqual([])
 
       await provision()
-      expect(agentNames()).toEqual(['Агент Dialogist', 'Общий агент'])
+      expect(agentNames()).toEqual(['Агент Dialogist'])
     })
   })
 })

@@ -12,6 +12,7 @@ import { DefaultAssistantSeeder } from './seeders/defaultAssistantSeeder'
 import { DialogistAgentModelSeeder } from './seeders/dialogistAgentModelSeeder'
 import { DialogistMcpServerSeeder } from './seeders/dialogistMcpServerSeeder'
 import { DialogistProviderOrderSeeder } from './seeders/dialogistProviderOrderSeeder'
+import { EraGeneralAgentNameUpgradeSeeder } from './seeders/EraGeneralAgentNameUpgradeSeeder'
 import { KnowledgeBaseOrderSeeder } from './seeders/knowledgeBaseOrderSeeder'
 import { LegacyFileCleanupPolicySeeder } from './seeders/legacyFileCleanupPolicySeeder'
 import { LocalModelSeeder } from './seeders/LocalModelSeeder'
@@ -51,6 +52,7 @@ export const seeders: ISeeder[] = [
   new DialogistAgentModelSeeder(),
   new CherryAssistantSeeder(),
   new CherryAssistantInstructionsUpgradeSeeder(),
+  new EraGeneralAgentNameUpgradeSeeder(),
   new CherrySupportSeeder(),
   new DefaultAssistantSeeder(),
   new LongTextPastePreferenceUpgradeSeeder(),
