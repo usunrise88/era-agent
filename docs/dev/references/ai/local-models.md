@@ -28,7 +28,7 @@ src/main/ai/localModel/
 │   └── catalog.ts                 ← the single source of truth: every bundle and artifact
 ├── acquisition/
 │   ├── modelSource.ts             ← HuggingFace / ModelScope mirror table
-│   ├── downloadEngine.ts          ← mirror fallback, streaming + sha256, atomic writes
+│   ├── downloadEngine.ts          ← mirror fallback, atomic writes; re-exports streaming + sha256
 │   ├── bundleDownload.ts          ← a bundle's files: mirror order, weighted progress
 │   ├── derivations.ts             ← transforms applied to a fetched file before it lands
 │   └── tarballArtifact.ts         ← npm-published native runtimes
