@@ -2,10 +2,15 @@ import fs from 'fs'
 import path from 'path'
 
 import { application } from '@application'
-import { type BuiltinAgentDefaults, parseBuiltinAgentDefaults } from '@data/services/builtinAgentDefaults'
+import {
+  brandBuiltinAgentName,
+  type BuiltinAgentDefaults,
+  parseBuiltinAgentDefaults
+} from '@data/services/builtinAgentDefaults'
 import { loggerService } from '@logger'
 import { getAppLanguage } from '@main/i18n'
 import { BUILTIN_AGENT_ROLE, type BuiltinAgentRole } from '@shared/ai/builtinAgent'
+import type { LanguageVarious } from '@shared/data/preference/preferenceTypes'
 import { applyBrandMacros, getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('BuiltinAgentDefinition')
@@ -72,7 +77,7 @@ export function getBuiltinAgentPluginTemplateDirectory(builtinRole: string): str
 
 export function loadBuiltinAgentDefinition(
   builtinRole: string,
-  language: string = getAppLanguage()
+  language: LanguageVarious = getAppLanguage()
 ): BuiltinAgentDefinition | undefined {
   const templateDir = getBuiltinAgentTemplateDirectory(builtinRole)
   if (!templateDir) return undefined
@@ -93,7 +98,12 @@ export function loadBuiltinAgentDefinition(
     }
     const brand = getActiveBrand()
     const localizedName = resolveLocalizedField(agentConfig.name, language)
-    const localizedInstructions = resolveLocalizedField(agentConfig.instructions, language)
+    let localizedInstructions = resolveLocalizedField(agentConfig.instructions, language)
+    // Prompts call the built-in assistant what the Agent list calls it, which Era renames.
+    const assistantName = brandBuiltinAgentName(BUILTIN_AGENT_ROLE.ASSISTANT, language)
+    if (assistantName) {
+      localizedInstructions = localizedInstructions?.replaceAll('{{brandAssistantName}}', assistantName)
+    }
     return {
       name: localizedName ? applyBrandMacros(localizedName, brand, language) : undefined,
       type: agentConfig.type,
@@ -112,7 +122,10 @@ export function loadBuiltinAgentDefinition(
   }
 }
 
-export function loadBuiltinAgentDefaults(builtinRole: BuiltinAgentRole, language?: string): BuiltinAgentDefaults {
+export function loadBuiltinAgentDefaults(
+  builtinRole: BuiltinAgentRole,
+  language?: LanguageVarious
+): BuiltinAgentDefaults {
   const definition = loadBuiltinAgentDefinition(builtinRole, language)
   if (!definition) {
     throw new Error(`Builtin Agent package definition is unavailable: ${builtinRole}`)

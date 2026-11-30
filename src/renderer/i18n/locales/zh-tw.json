@@ -12,6 +12,7 @@
   "agent.askUserQuestion.submit": "提交",
   "agent.askUserQuestion.title": "來自智能體的提問",
   "agent.builtin.cherry_assistant.description": "{{brandName}} 內建顧問，可診斷問題、引導操作、彙整 FAQ、提交錯誤或功能需求，以及搜尋或建立 Skill。",
+  "agent.builtin.cherry_assistant.general_name": "通用智能體",
   "agent.builtin.cherry_doctor.description": "內建系統診斷分析員。讀取診斷報告和執行階段狀態，解釋根因並提出有限範圍的修復",
   "agent.builtin.cherry_support.description": "{{brandName}} 官方支援智能體，提供設定引導、問題診斷、FAQ 與意見回饋",
   "agent.builtin.cherry_support.diagnostics.prepared": "{{brandSupportAgentName}}已準備一份可編輯的問題描述。請先檢查內容，再選擇診斷資料並提交。",

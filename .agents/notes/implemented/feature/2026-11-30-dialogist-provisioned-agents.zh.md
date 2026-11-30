@@ -32,9 +32,10 @@ Dialogist 配置成功后，用户只有内置智能体。0.3.6 的验收清单�
 
 删除、改名或编辑 Dialogist 智能体是永久有效的。标记属于本次安装，切换组织或账号不会创建新的智能体；用户移除过受管服务器的安装，需重新安装服务器后才会得到该智能体。两个名称都不随之后的语言切换而改变。曾特意手动输入某个旧默认名称的用户，会被改名这一次；回收站中的内置助手原地改名并继续留在回收站。
 
-打包的提示词保持不变，仍使用 `{{brandAssistantName}}`：改名后的助手自我介绍时、以及 Era Support 提到它时，仍称作「Era Assistant」或「Era Ассистент」。「启用此技能」对话框使用同一个宏。列表中的名称与对话里的称呼在改名之前就已不一致。
+对话里的称呼与列表中的名称一致。Era 版本在打包的提示词和「启用此技能」对话框中，用当前应用语言的通用智能体名称填入 `{{brandAssistantName}}` 所在位置，因此助手自我介绍时、以及 Era Support 提到它时都使用该名称。这是产品给该角色的名称，不跟随用户自行修改的名称。其他位置的该宏仍是「Era Assistant」或「Era Ассистент」，目前只用于 Era 已隐藏的默认聊天助手。渲染进程为对话框单独保存一份 `agent.builtin.cherry_assistant.general_name`，由测试保证它与主进程一致。
 
 ## 验证
 
 - Regression — `src/main/enterprise/dialogist/__tests__/DialogistProvisioningService.test.ts`：在内置智能体之外新增一个使用配置下发模型并带受管服务器的智能体；再次执行既不重复创建也不撤销用户修改；进回收站或已清除的智能体不会复活；缺少服务器或模型时配置仍以 ready 结束，智能体之后会出现。
 - Regression — `src/main/data/db/seeding/seeders/__tests__/EraGeneralAgentNameUpgradeSeeder.test.ts`：每个旧默认名称都会改名，其余字段和历史保留；已改名的、Support 以及用户智能体保持不动；改名只发生一次，既不恢复也不重建，适用于全新和重建的内置助手，并跳过 Cherry 版本。
+- Regression — `src/main/ai/agents/builtin/__tests__/BuiltinAgentProvisioner.test.ts`、`src/main/ai/agents/prompt/buildAgentPrompt.test.ts` 与 `src/renderer/hooks/__tests__/useSkillLauncher.i18n.test.tsx`：打包的提示词、兜底提示词和对话框使用列表中的名称。
