@@ -574,8 +574,10 @@ export function ResourceCreateWizard({
 
   const handleAutoCreate = async ({ generate, installFeaturedMcpServers }: AutoConfigure) => {
     const values = form.getValues()
-    if (!values.modelId || !values.name.trim()) return
-    if (!defaultModel && !isDefaultModelLoading) {
+    if (!values.name.trim()) return
+    // Auto create needs a model to write the configuration with. Say so instead of returning
+    // silently, which used to read as "the button does nothing".
+    if (!values.modelId || (!defaultModel && !isDefaultModelLoading)) {
       form.setError('root', { message: t('library.config.prompt.no_default_model') })
       return
     }

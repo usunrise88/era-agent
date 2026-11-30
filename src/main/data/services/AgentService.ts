@@ -1386,9 +1386,14 @@ export class AgentService {
    * left pointing at it reaches chat with nothing to send and the composer asks for a model.
    * Runs inside the caller's transaction so the model row and its agents move together.
    */
-  repointAgentModelsTx(tx: DbOrTx, staleModelIds: readonly string[], replacementModelId: string): string[] {
+  repointAgentModelsTx(
+    tx: DbOrTx,
+    staleModelIds: readonly string[],
+    replacementModelId: string,
+    options: { fillEmpty?: boolean } = {}
+  ): string[] {
     const stale = new Set(staleModelIds.filter((id) => id !== replacementModelId))
-    if (stale.size === 0) return []
+    if (stale.size === 0 && !options.fillEmpty) return []
 
     const rows = tx
       .select({
@@ -1403,6 +1408,10 @@ export class AgentService {
     const changedIds: string[] = []
     for (const row of rows) {
       const next: Partial<AgentRow> = {}
+      // A seeded agent may carry no model at all (the built-in Era Agent and Era Support do):
+      // without this fill it keeps asking the composer to pick one, even though provisioning
+      // has just configured a default model for the organization.
+      if (!row.model && options.fillEmpty) next.model = replacementModelId
       if (row.model && stale.has(row.model)) next.model = replacementModelId
       if (row.planModel && stale.has(row.planModel)) next.planModel = replacementModelId
       if (row.smallModel && stale.has(row.smallModel)) next.smallModel = replacementModelId

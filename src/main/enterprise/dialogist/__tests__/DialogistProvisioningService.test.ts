@@ -429,6 +429,16 @@ describe('DialogistProvisioningService', () => {
           instructions: '',
           model: 'openai::gpt-4o',
           orderKey: 'a2'
+        },
+        {
+          // A seeded agent with no model at all: provisioning is the first moment a model
+          // exists for the organization, so it fills the gap instead of leaving it empty.
+          id: 'agent-empty',
+          type: 'pi-durable',
+          name: 'Era Support (fresh)',
+          instructions: '',
+          model: null,
+          orderKey: 'a3'
         }
       ])
       .run()
@@ -498,6 +508,8 @@ describe('DialogistProvisioningService', () => {
     expect(agents['agent-support'].planModel).toBe('dialogist::qwen3.6')
     // A user's own model choice is untouched.
     expect(agents['agent-own'].model).toBe('openai::gpt-4o')
+    // An agent seeded without a model gets the provisioned one.
+    expect(agents['agent-empty'].model).toBe('dialogist::qwen3.6')
   })
 
   it('keeps a third-party default model the user chose', async () => {
