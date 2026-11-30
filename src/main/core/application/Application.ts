@@ -434,6 +434,13 @@ export class Application {
     app.exit(0)
   }
 
+  /** Quit gracefully and start `execPath` once this process has exited (e.g. a newly downloaded build). */
+  public quitAndStart(execPath: string): void {
+    this.markQuitting()
+    app.relaunch({ execPath, args: [] })
+    app.quit()
+  }
+
   /**
    * Setup process signal handlers for graceful shutdown.
    * Must be called at the very start of bootstrap() so Ctrl+C is handled

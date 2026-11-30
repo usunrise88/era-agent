@@ -86,6 +86,7 @@ export function buildPathRegistry() {
     'app.utility_process': path.join(app.getAppPath(), 'out', 'utility-process'), // utility-process entry bundles
     'app.exe_file': app.getPath('exe'),
     'app.portable_executable': process.env.PORTABLE_EXECUTABLE_FILE || '',
+    'app.portable_dir': process.env.PORTABLE_EXECUTABLE_DIR || '', // folder holding the portable executable
     'app.install': path.dirname(app.getPath('exe')), // directory containing the executable
     'app.logs': LOGS_DIR,
     'app.crash_dumps': app.getPath('crashDumps'),
@@ -457,6 +458,7 @@ const NO_ENSURE = [
   'app.root',
   'app.install',
   'app.exe_file',
+  'app.portable_dir',
   'app.extra_resources',
   'feature.voice.helper_file',
   'feature.external_app.native_file',

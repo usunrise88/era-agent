@@ -13,10 +13,12 @@ import {
   ScrollArea
 } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
+import { EraUpdateDialog } from '@renderer/components/EraUpdate/EraUpdateDialog'
 import { useAppUpdateState } from '@renderer/hooks/useAppUpdateState'
 import { ipcApi } from '@renderer/ipc'
 import { createPopup, type PopupInjectedProps } from '@renderer/services/popup'
 import { toast } from '@renderer/services/toast'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { UpgradeReleaseNotes } from './UpgradeReleaseNotes'
 
@@ -24,11 +26,13 @@ const logger = loggerService.withContext('UpdateDialog')
 
 interface ShowParams {
   releaseInfo: UpdateInfo | null
+  /** Era: a version picked from the release list, newer or older than the installed one. */
+  eraVersion?: string
 }
 
 type Props = ShowParams & PopupInjectedProps<Record<string, never>>
 
-const PopupContainer: React.FC<Props> = ({ releaseInfo, open, resolve }) => {
+const DefaultUpdateDialog: React.FC<Props> = ({ releaseInfo, open, resolve }) => {
   const { t } = useTranslation()
   const [isInstalling, setIsInstalling] = useState(false)
   const { updateAppUpdateState } = useAppUpdateState()
@@ -95,6 +99,19 @@ const PopupContainer: React.FC<Props> = ({ releaseInfo, open, resolve }) => {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+const PopupContainer: React.FC<Props> = (props) => {
+  const version = props.eraVersion ?? props.releaseInfo?.version
+  if (getActiveBrand().id !== 'era' || !version) return <DefaultUpdateDialog {...props} />
+  return (
+    <EraUpdateDialog
+      version={version}
+      releaseInfo={props.releaseInfo}
+      open={props.open}
+      onClose={() => props.resolve({})}
+    />
   )
 }
 

@@ -1,6 +1,6 @@
 import type { UpdateInfo } from 'builder-util-runtime'
 import { CancellationError, HttpError } from 'builder-util-runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   appEditionState,
@@ -124,6 +124,7 @@ vi.mock('electron-updater', () => {
       currentVersion: '1.0.0'
     },
     AppUpdater: MockAppUpdater,
+    Provider: class {},
     Logger: vi.fn(),
     NsisUpdater: vi.fn()
   }
@@ -143,6 +144,8 @@ import { AppUpdaterService, classifyUpdateFailure } from '../AppUpdaterService'
 
 describe('AppUpdaterService', () => {
   let appUpdater: AppUpdaterService
+
+  afterEach(() => vi.unstubAllGlobals())
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -165,6 +168,7 @@ describe('AppUpdaterService', () => {
   })
 
   describe('upgrade release notes', () => {
+    beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
     const notes = '<!--LANG:en-->Notes<!--LANG:zh-CN-->说明<!--LANG:END-->'
 
     it('returns only the requested upgrade range without checking or downloading another update', async () => {
@@ -211,6 +215,7 @@ describe('AppUpdaterService', () => {
   })
 
   describe('read-only update query', () => {
+    beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
     it('reports an available release without using the application updater or analytics', async () => {
       releaseNotesCheckMock.mockResolvedValue({ isUpdateAvailable: true, updateInfo: { version: '2.0.0' } })
       await expect(appUpdater.queryUpdateAvailability()).resolves.toEqual({
@@ -233,6 +238,7 @@ describe('AppUpdaterService', () => {
   })
 
   describe('managed update feed', () => {
+    beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
     it('uses the latest channel and global region outside China', async () => {
       await (appUpdater as any).configureUpdaterForCheck()
 

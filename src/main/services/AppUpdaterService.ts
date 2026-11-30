@@ -1,11 +1,9 @@
-import fs from 'node:fs/promises'
-import os from 'node:os'
-import path from 'node:path'
+import { existsSync } from 'node:fs'
 
 import type { ProgressInfo, UpdateInfo } from 'builder-util-runtime'
 import { CancellationError, CancellationToken, HttpError } from 'builder-util-runtime'
 import { eq } from 'drizzle-orm'
-import { app, net, shell } from 'electron'
+import { app, net } from 'electron'
 import type { Logger, NsisUpdater, UpdateCheckResult } from 'electron-updater'
 import { AppUpdater, autoUpdater } from 'electron-updater'
 import semver from 'semver'
@@ -20,12 +18,14 @@ import { isMacElectronBridgePackage } from '@main/core/macElectronBridge'
 import { isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { getAppLanguage, t } from '@main/i18n'
+import { downloadPortable, ERA_UPDATE_FEED, eraReleaseFeed, listEraReleases } from '@main/services/eraUpdate'
 import { regionService } from '@main/services/RegionService'
 import { allowPrereleaseForChannel } from '@main/services/updaterChannel'
 import { getAppEdition } from '@main/utils/appEdition'
 import { generateUserAgent, getClientId } from '@main/utils/systemInfo'
 import type { RetryPolicy } from '@shared/data/api/schemas/jobs'
 import { UpgradeChannel } from '@shared/data/preference/preferenceTypes'
+import { appUpdateErrorCodes } from '@shared/ipc/errors/appUpdate'
 import { IpcError, IpcErrorCode } from '@shared/ipc/errors/IpcError'
 import type { AppUpdaterNotAvailablePayload } from '@shared/ipc/schemas/app'
 import type { OutputFor } from '@shared/ipc/types'
@@ -40,7 +40,8 @@ import {
   localizeReleaseNotes,
   mergeReleaseHistory,
   parseReleaseHistory,
-  type ReleaseNotesEntry
+  type ReleaseNotesEntry,
+  summarizeReleaseNotes
 } from '@shared/utils/releaseNotes'
 
 const logger = loggerService.withContext('AppUpdaterService')
@@ -88,20 +89,6 @@ export function classifyUpdateFailure(error: unknown): FailureFacts {
 type ReleaseRegion = 'cn' | 'global'
 
 export const RELEASE_HISTORY_URL = 'https://releases.cherry-ai.com/release-history.json'
-/** Era publishes to its own GitHub repository; the picker reads the public API (no token). */
-const ERA_RELEASES_API = 'https://api.github.com/repos/usunrise88/era-agent/releases?per_page=30'
-const ERA_RELEASE_TAG_PREFIX = 'era-v'
-const ERA_INSTALLER_SUFFIX = '-win-x64-setup.exe'
-
-export interface EraReleaseEntry {
-  version: string
-  tag: string
-  publishedAt: string
-  prerelease: boolean
-  assetName: string
-  downloadUrl: string
-  sizeBytes: number
-}
 const RELEASE_HISTORY_TIMEOUT_MS = 10_000
 const RELEASE_HISTORY_MAX_BYTES = 1024 * 1024
 
@@ -109,7 +96,31 @@ function getEditionUpdateChannel(channel: UpgradeChannel, edition: AppEdition): 
   return edition === 'cn' ? `${channel}-cn` : channel
 }
 
-function getUpdateHeaders({ region, edition }: { region: ReleaseRegion; edition: AppEdition }) {
+const isEraBuild = () => getActiveBrand().id === 'era'
+
+// electron-updater adds its own per-install UUID to every request; GitHub has no use for it.
+const ANONYMOUS_STAGING_ID = '00000000-0000-0000-0000-000000000000'
+
+function toDownloadError(error: unknown): IpcError {
+  if (error instanceof IpcError) return error
+  if (error instanceof CancellationError) return new IpcError(appUpdateErrorCodes.CANCELLED)
+  const message = error instanceof Error ? error.message : String(error)
+  const code = (error as { code?: unknown } | null)?.code
+  return new IpcError(
+    code === 'ERR_CHECKSUM_MISMATCH' ? appUpdateErrorCodes.CHECKSUM_MISMATCH : appUpdateErrorCodes.DOWNLOAD_FAILED,
+    message
+  )
+}
+
+function getUpdateHeaders({ region, edition }: { region: ReleaseRegion; edition: AppEdition }): Record<string, string> {
+  // Era asks GitHub, which needs none of Cherry's client, region or edition fields.
+  if (isEraBuild()) {
+    return {
+      'User-Agent': generateUserAgent(),
+      'Cache-Control': 'no-cache',
+      'x-user-staging-id': ANONYMOUS_STAGING_ID
+    }
+  }
   return {
     'User-Agent': generateUserAgent(),
     'Cache-Control': 'no-cache',
@@ -167,13 +178,22 @@ export class AppUpdaterService extends BaseService {
   private updateCheckResult: UpdateCheckResult | null = null
   // Consecutive scheduled-check failures, drives backoff; reset on success.
   private updateCheckFailures = 0
+  // Era: the version the user chose to download. Scheduled checks wait so they cannot replace it.
+  private chosenVersion: string | null = null
+  private pendingCheck: Promise<UpdateCheckResult | null> | null = null
+  private installerDownload: Promise<unknown> | null = null
+  private portableDownload: { version: string; controller: AbortController; promise: Promise<string> } | null = null
+  private portableFile: string | null = null
+  private usesEraFeed = false
 
   protected async onInit(): Promise<void> {
     autoUpdater.logger = logger as Logger
     // Packaged builds use app-update.yml generated from electron-builder.yml;
     // development uses the repository's dev-app-update.yml.
     autoUpdater.forceDevUpdateConfig = !app.isPackaged
-    autoUpdater.autoDownload = application.get('PreferenceService').get('app.dist.auto_update.enabled')
+    // A portable build writes next to the user's executable, so it downloads only when asked.
+    autoUpdater.autoDownload =
+      !(isEraBuild() && this.isPortable()) && application.get('PreferenceService').get('app.dist.auto_update.enabled')
     // Never auto-install on quit - user must explicitly click "Install Now"
     // Auto-install on quit can cause issues: unexpected updates on restart,
     // corruption if system shuts down during install, or app uninstall on force shutdown
@@ -208,11 +228,17 @@ export class AppUpdaterService extends BaseService {
     })
 
     // Development builds skip automatic checks but still support manual checks.
-    // Portable builds do not perform update checks.
-    if (!app.isPackaged || this.isPortable()) {
+    // Only Era's portable build performs update checks.
+    if (!app.isPackaged || (this.isPortable() && !isEraBuild())) {
       return
     }
     this.scheduleNextUpdateCheck(INITIAL_CHECK_DELAY_MS)
+  }
+
+  protected async onStop(): Promise<void> {
+    // Lets the partial file be removed before the process exits.
+    this.portableDownload?.controller.abort()
+    await this.portableDownload?.promise.catch(() => undefined)
   }
 
   private async publishReleaseNotification(releaseInfo: UpdateInfo): Promise<void> {
@@ -231,12 +257,7 @@ export class AppUpdaterService extends BaseService {
               .filter(Boolean)
               .join('\n\n') ?? '')
       const title = t('notification.center.version_available', { version: releaseInfo.version })
-      const summary = releaseNotes
-        .split('\n')
-        .find((line) => line.trim() && !/^\s*#/.test(line))
-        ?.replace(/^\s*[-*>]\s*/, '')
-        .trim()
-        .slice(0, 240)
+      const summary = summarizeReleaseNotes(releaseNotes)
       const recorded = await application.get('NotificationService').publish(
         {
           eventKey: `release:${releaseInfo.version}`,
@@ -268,8 +289,17 @@ export class AppUpdaterService extends BaseService {
     const onUpdateAvailable = (releaseInfo: UpdateInfo) => {
       logger.info('update available', releaseInfo)
       const processedReleaseInfo = this.processReleaseInfo(releaseInfo)
-      void this.publishReleaseNotification(processedReleaseInfo)
-      application.get('IpcApiService').broadcastToType(WindowType.Main, 'app.updater.available', processedReleaseInfo)
+      // A version the user picked is not news to them.
+      if (!this.chosenVersion) void this.publishReleaseNotification(processedReleaseInfo)
+      application
+        .get('IpcApiService')
+        .broadcastToType(
+          WindowType.Main,
+          'app.updater.available',
+          isEraBuild() && this.isPortable()
+            ? { ...processedReleaseInfo, downloadsAutomatically: false }
+            : processedReleaseInfo
+        )
     }
     autoUpdater.on('update-available', onUpdateAvailable)
     this.registerDisposable(() => autoUpdater.removeListener('update-available', onUpdateAvailable))
@@ -310,7 +340,8 @@ export class AppUpdaterService extends BaseService {
       ? application.get('PreferenceService').get('app.dist.test_plan.channel') || UpgradeChannel.RC
       : UpgradeChannel.LATEST
 
-    const ipCountry = await regionService.getCountry()
+    // Era has no regional feed, so it does not look the egress country up.
+    const ipCountry = isEraBuild() ? '' : await regionService.getCountry()
     const region: ReleaseRegion = ipCountry.toLowerCase() === 'cn' ? 'cn' : 'global'
     const edition = getAppEdition()
     const updateChannel = getEditionUpdateChannel(requestedChannel, edition)
@@ -340,8 +371,11 @@ export class AppUpdaterService extends BaseService {
     // Era reads its feed from GitHub releases, where electron-updater decides what is
     // offerable with `allowPrerelease` instead of Cherry's channel suffixes. The RC/BETA
     // channels mean "include pre-releases"; LATEST keeps rc builds out of a stable install.
-    if (getActiveBrand().id === 'era') {
+    if (isEraBuild()) {
       autoUpdater.allowPrerelease = allowPrereleaseForChannel(updateChannel)
+      // The built-in provider serves the stable channel; it is set again only after being replaced.
+      if (autoUpdater.allowPrerelease) this.setEraFeed(eraReleaseFeed())
+      else if (this.usesEraFeed) this.setEraFeed(null)
       logger.info('Era update channel resolved', {
         channel: updateChannel,
         allowPrerelease: autoUpdater.allowPrerelease
@@ -352,6 +386,23 @@ export class AppUpdaterService extends BaseService {
     autoUpdater.allowDowngrade = false
     // The updater falls back to a full download when blockmaps or the cached base are unavailable.
     autoUpdater.disableDifferentialDownload = false
+  }
+
+  private setEraFeed(feed: ReturnType<typeof eraReleaseFeed> | null): void {
+    autoUpdater.setFeedURL(feed ?? ERA_UPDATE_FEED)
+    this.usesEraFeed = feed !== null
+  }
+
+  private async fetchEraReleaseHistory(): Promise<ReleaseNotesEntry[] | null> {
+    try {
+      const current = app.getVersion()
+      return (await listEraReleases())
+        .filter(({ notes, prerelease, version }) => notes && (!prerelease || version === current))
+        .map(({ version, notes }) => ({ version, releaseNotes: notes }))
+    } catch (error) {
+      logger.warn('Failed to fetch Era release history', error as Error)
+      return null
+    }
   }
 
   private async fetchReleaseHistory(): Promise<ReleaseNotesEntry[] | null> {
@@ -389,7 +440,7 @@ export class AppUpdaterService extends BaseService {
     | { status: 'current'; currentVersion: string }
     | { status: 'available'; currentVersion: string; version: string }
   > {
-    if (this.isPortable()) return { status: 'unsupported' }
+    if (this.isPortable() && !isEraBuild()) return { status: 'unsupported' }
     const { currentVersion, updateChannel, updateHeaders } = await this.getUpdateRequest()
     const updater = new ReleaseNotesUpdater()
     updater.logger = logger as Logger
@@ -399,6 +450,10 @@ export class AppUpdaterService extends BaseService {
     updater.requestHeaders = updateHeaders
     updater.channel = updateChannel
     updater.allowDowngrade = false
+    if (isEraBuild()) {
+      updater.allowPrerelease = allowPrereleaseForChannel(updateChannel)
+      if (updater.allowPrerelease) updater.setFeedURL(eraReleaseFeed())
+    }
     const result = await updater.checkForUpdates()
     if (!result) throw new Error('Update query did not produce a result')
     return result.isUpdateAvailable
@@ -435,97 +490,150 @@ export class AppUpdaterService extends BaseService {
     }
   }
 
-  /**
-   * Releases offered by the version picker. Era cannot ask electron-updater for anything but
-   * the newest matching release, so the picker reads GitHub directly and installs the exact
-   * asset the user chose.
-   */
-  public async listEraReleases(): Promise<EraReleaseEntry[]> {
-    if (getActiveBrand().id !== 'era') {
-      throw new IpcError(IpcErrorCode.INTERNAL, 'Release picker is only available for the Era build')
-    }
-
-    const response = await net.fetch(ERA_RELEASES_API, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': generateUserAgent(),
-        'Cache-Control': 'no-cache'
-      }
-    })
-    if (!response.ok) {
-      throw new IpcError(IpcErrorCode.INTERNAL, `GitHub releases answered ${response.status}`)
-    }
-
-    const releases = (await response.json()) as Array<{
-      tag_name?: string
-      published_at?: string
-      draft?: boolean
-      prerelease?: boolean
-      assets?: Array<{ name?: string; browser_download_url?: string; size?: number }>
-    }>
-
-    return releases
-      .filter((release) => !release.draft && release.tag_name?.startsWith(ERA_RELEASE_TAG_PREFIX))
-      .flatMap((release) => {
-        const tag = release.tag_name ?? ''
-        const asset = release.assets?.find((entry) => entry.name?.endsWith(ERA_INSTALLER_SUFFIX))
-        if (!asset?.browser_download_url) return []
-
-        return [
-          {
-            version: tag.slice(ERA_RELEASE_TAG_PREFIX.length),
-            tag,
-            publishedAt: release.published_at ?? '',
-            prerelease: Boolean(release.prerelease),
-            assetName: asset.name ?? '',
-            downloadUrl: asset.browser_download_url,
-            sizeBytes: asset.size ?? 0
-          }
-        ]
+  /** Era: the releases the update dialog and the version picker offer to this build. */
+  public async listReleaseChoices(): Promise<OutputFor<'app.updater.releases.list'>> {
+    this.assertEraBuild()
+    const portable = this.isPortable()
+    const releases = await listEraReleases()
+    return {
+      currentVersion: app.getVersion(),
+      portableDirectory: portable ? application.getPath('app.portable_dir') : null,
+      releases: releases.map((release) => {
+        const asset = portable ? release.portable : release.installer
+        return {
+          version: release.version,
+          publishedAt: release.publishedAt,
+          prerelease: release.prerelease,
+          notes: release.notes,
+          pageUrl: release.pageUrl,
+          fileName: asset?.name ?? '',
+          sizeBytes: asset?.size ?? 0,
+          installable: portable ? Boolean(asset?.sha256) : Boolean(asset) && release.hasUpdateInfo && isWin
+        }
       })
+    }
   }
 
   /**
-   * Download the installer of one chosen release and hand it to the OS. Installing an older
-   * build is a deliberate, user-initiated action: nothing is silent and nothing is automatic.
+   * Era: download one release, newer or older, and verify it. `quitAndInstall` applies it later.
+   * Installed builds go through electron-updater (streamed, SHA-512); portable builds save the
+   * published executable next to the running one (streamed, SHA-256).
    */
-  public async installEraRelease(version: string): Promise<string> {
-    const release = (await this.listEraReleases()).find((entry) => entry.version === version)
-    if (!release) {
-      throw new IpcError(IpcErrorCode.INTERNAL, `Release ${version} is not available`)
+  public async downloadEraRelease(version: string): Promise<OutputFor<'app.updater.release.download'>> {
+    this.assertEraBuild()
+    try {
+      if (this.isPortable()) await this.downloadPortableRelease(version)
+      else await this.downloadInstallerRelease(version)
+    } catch (error) {
+      throw toDownloadError(error)
     }
-    if (!isWin) {
-      throw new IpcError(IpcErrorCode.INTERNAL, 'The installer picker is only supported on Windows')
+    return { tasksRunning: application.get('RuntimeActivityService').hasActiveTasks() }
+  }
+
+  private assertEraBuild(): void {
+    if (!isEraBuild()) {
+      throw new IpcError(IpcErrorCode.INTERNAL, 'Release downloads are only available for the Era build')
     }
+  }
 
-    const response = await net.fetch(release.downloadUrl, { headers: { 'User-Agent': generateUserAgent() } })
-    if (!response.ok) {
-      throw new IpcError(IpcErrorCode.INTERNAL, `Download answered ${response.status}`)
+  private async downloadInstallerRelease(version: string): Promise<void> {
+    await this.pendingCheck?.catch(() => undefined)
+    const offered = this.updateCheckResult?.isUpdateAvailable && this.updateCheckResult.updateInfo.version === version
+    if (!offered) await this.checkExactRelease(version)
+    // Joins a download of this version that is already running.
+    this.installerDownload = autoUpdater.downloadUpdate(this.cancellationToken)
+    await this.installerDownload
+  }
+
+  /** Points the updater at one release, replacing whatever it was downloading. */
+  private async checkExactRelease(version: string): Promise<void> {
+    const replaced = this.installerDownload ?? this.updateCheckResult?.downloadPromise
+    this.cancelDownload()
+    await replaced?.catch(() => undefined)
+
+    const { updateHeaders } = await this.getUpdateRequest()
+    const autoDownload = autoUpdater.autoDownload
+    this.chosenVersion = version
+    autoUpdater.requestHeaders = { ...autoUpdater.requestHeaders, ...updateHeaders }
+    autoUpdater.autoDownload = false
+    autoUpdater.allowDowngrade = true
+    this.setEraFeed(eraReleaseFeed(version))
+    try {
+      this.updateCheckResult = await autoUpdater.checkForUpdates()
+    } finally {
+      autoUpdater.autoDownload = autoDownload
+      autoUpdater.allowDowngrade = false
     }
+    if (!this.updateCheckResult?.isUpdateAvailable) throw new IpcError(appUpdateErrorCodes.UNAVAILABLE)
+  }
 
-    const bytes = Buffer.from(await response.arrayBuffer())
-    if (release.sizeBytes > 0 && bytes.byteLength !== release.sizeBytes) {
-      throw new IpcError(IpcErrorCode.INTERNAL, 'Downloaded installer is incomplete')
+  private async downloadPortableRelease(version: string): Promise<void> {
+    if (this.portableDownload?.version === version) {
+      await this.portableDownload.promise
+      return
     }
+    this.cancelDownload()
+    this.chosenVersion = version
+    const controller = new AbortController()
+    const promise = this.fetchPortableRelease(version, controller.signal)
+    this.portableDownload = { version, controller, promise }
+    try {
+      this.portableFile = await promise
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this.chosenVersion = null
+        logger.warn('Portable update download failed', error as Error)
+        application.get('IpcApiService').broadcastToType(WindowType.Main, 'app.updater.error', error as Error)
+      }
+      throw error
+    } finally {
+      if (this.portableDownload?.controller === controller) this.portableDownload = null
+    }
+  }
 
-    const targetDir = path.join(os.tmpdir(), 'era-agent-releases')
-    await fs.mkdir(targetDir, { recursive: true })
-    const targetPath = path.join(targetDir, release.assetName)
-    await fs.writeFile(targetPath, bytes)
+  private async fetchPortableRelease(version: string, signal: AbortSignal): Promise<string> {
+    const release = (await listEraReleases()).find((candidate) => candidate.version === version)
+    const asset = release?.portable
+    if (!release || !asset) throw new IpcError(appUpdateErrorCodes.UNAVAILABLE)
 
-    logger.info('Era release installer downloaded', {
-      version: release.version,
-      sizeBytes: bytes.byteLength,
-      targetPath
+    const info: UpdateInfo = {
+      version,
+      files: [{ url: asset.url, size: asset.size, sha512: '' }],
+      path: asset.name,
+      sha512: '',
+      releaseDate: release.publishedAt,
+      releaseNotes: release.notes
+    }
+    const ipc = application.get('IpcApiService')
+    ipc.broadcastToType(WindowType.Main, 'app.updater.available', info)
+
+    let reportedPercent = -1
+    const file = await downloadPortable(asset, {
+      signal,
+      onProgress: (transferred) => {
+        const percent = Math.floor((transferred / asset.size) * 100)
+        if (percent === reportedPercent) return
+        reportedPercent = percent
+        ipc.broadcastToType(WindowType.Main, 'app.updater.download_progress', {
+          percent,
+          transferred,
+          total: asset.size,
+          delta: 0,
+          bytesPerSecond: 0
+        })
+      }
     })
-    const error = await shell.openPath(targetPath)
-    if (error) {
-      throw new IpcError(IpcErrorCode.INTERNAL, error)
-    }
-    return targetPath
+    ipc.broadcastToType(WindowType.Main, 'app.updater.downloaded', info)
+    logger.info('Era portable release downloaded', { version, file })
+    return file
   }
 
   public async getReleaseHistory(): Promise<ReleaseNotesEntry[] | null> {
+    if (isEraBuild()) {
+      const history = await this.fetchEraReleaseHistory()
+      return history?.length ? history : null
+    }
+
     const [history, latestRelease] = await Promise.all([this.fetchReleaseHistory(), this.getLatestReleaseNotes()])
 
     if (!history) {
@@ -544,7 +652,7 @@ export class AppUpdaterService extends BaseService {
     ) {
       throw new IpcError(IpcErrorCode.VALIDATION_FAILED, 'Expected a stable upgrade range')
     }
-    const history = await this.fetchReleaseHistory()
+    const history = isEraBuild() ? await this.fetchEraReleaseHistory() : await this.fetchReleaseHistory()
     return {
       fromVersion,
       toVersion: targetVersion,
@@ -561,6 +669,9 @@ export class AppUpdaterService extends BaseService {
     if (autoUpdater.autoDownload) {
       this.updateCheckResult?.cancellationToken?.cancel()
     }
+    this.portableDownload?.controller.abort()
+    this.chosenVersion = null
+    this.portableFile = null
   }
 
   private isPortable(): boolean {
@@ -576,27 +687,30 @@ export class AppUpdaterService extends BaseService {
    * broadcast (see `registerAutoUpdaterListeners`), not the return value.
    */
   private async performUpdateCheck() {
-    void application.get('AnalyticsService').trackAppUpdate()
+    const era = isEraBuild()
+    // Cherry's analytics has no business knowing when an Era install checks for updates.
+    if (!era) void application.get('AnalyticsService').trackAppUpdate()
 
-    if (this.isPortable()) {
+    if ((this.isPortable() && !era) || this.chosenVersion) {
       return {
         currentVersion: app.getVersion(),
         updateInfo: null
       }
     }
 
-    await this.configureUpdaterForCheck()
-
-    this.updateCheckResult = await autoUpdater.checkForUpdates()
+    this.pendingCheck = this.configureUpdaterForCheck().then(() => autoUpdater.checkForUpdates())
+    this.updateCheckResult = await this.pendingCheck
     logger.info(
       `update check result: ${this.updateCheckResult?.isUpdateAvailable}, channel: ${autoUpdater.channel}, currentVersion: ${autoUpdater.currentVersion}`
     )
 
-    if (this.updateCheckResult?.isUpdateAvailable && !autoUpdater.autoDownload) {
+    if (this.updateCheckResult?.isUpdateAvailable && !autoUpdater.autoDownload && !this.isPortable()) {
       // 如果 autoDownload 为 false，则需要再调用下面的函数触发下
       // do not use await, because it will block the return of this function
       logger.info('downloadUpdate manual by check for updates', this.cancellationToken)
-      void autoUpdater.downloadUpdate(this.cancellationToken)
+      this.installerDownload = autoUpdater.downloadUpdate(this.cancellationToken)
+      // Failures reach the renderer through the 'error' event.
+      void this.installerDownload?.catch(() => undefined)
     }
 
     return {
@@ -606,6 +720,11 @@ export class AppUpdaterService extends BaseService {
   }
 
   public async checkForUpdates() {
+    // A check the user asks for drops an earlier choice of version, unless it is still downloading.
+    if (!this.portableDownload) {
+      this.chosenVersion = null
+      this.portableFile = null
+    }
     try {
       return await this.performUpdateCheck()
     } catch (error) {
@@ -657,6 +776,14 @@ export class AppUpdaterService extends BaseService {
   }
 
   public quitAndInstall() {
+    if (isEraBuild() && this.isPortable()) {
+      const file = this.portableFile
+      if (!file || !existsSync(file)) {
+        throw new IpcError(appUpdateErrorCodes.UNAVAILABLE, 'The downloaded portable file is missing')
+      }
+      setImmediate(() => application.quitAndStart(file))
+      return
+    }
     application.markQuitting()
     setImmediate(() => autoUpdater.quitAndInstall(true, true))
   }

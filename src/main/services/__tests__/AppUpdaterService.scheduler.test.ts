@@ -77,6 +77,7 @@ vi.mock('electron-updater', () => ({
     currentVersion: '1.0.0'
   },
   Logger: vi.fn(),
+  Provider: class {},
   NsisUpdater: vi.fn(),
   AppUpdater: vi.fn()
 }))

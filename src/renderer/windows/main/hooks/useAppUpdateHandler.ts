@@ -1,3 +1,4 @@
+import type { UpdateInfo } from 'builder-util-runtime'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,12 +8,14 @@ import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { popup } from '@renderer/services/popup'
 import { toast } from '@renderer/services/toast'
 import type { CacheAppUpdateState } from '@shared/data/cache/cacheValueTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('useAppUpdateHandler')
 
 // Canonical manual download offered when the managed feed withholds the
 // install's version. Mirrors the Releases link on the About settings page.
-const GITHUB_RELEASES_URL = 'https://github.com/CherryHQ/cherry-studio/releases'
+const RELEASES_URL = getActiveBrand().releasesUrl
+const isEra = getActiveBrand().id === 'era'
 
 /** Map updater failures to i18n keys. Never surface the raw HTTP body. */
 export function getManualUpdateErrorMessageKey(
@@ -43,14 +46,35 @@ export function useAppUpdateHandler() {
   const { t } = useTranslation()
   const { appUpdateState, updateAppUpdateState } = useAppUpdateState()
   const manualCheckRef = useRef(appUpdateState.manualCheck)
+  const stateRef = useRef(appUpdateState)
 
   // Keep ref in sync with current state
   useEffect(() => {
     manualCheckRef.current = appUpdateState.manualCheck
   }, [appUpdateState.manualCheck])
+  useEffect(() => {
+    stateRef.current = appUpdateState
+  }, [appUpdateState])
+
+  // Dynamic import (S6c): the dialog drags the streamdown/remark markdown stack
+  // (~0.84 MB) along — imperative, rarely shown, so it must not sit in main's first paint.
+  const showUpdateDialog = (releaseInfo: UpdateInfo) => {
+    import('@renderer/components/UpdateDialogPopup')
+      .then(({ default: UpdateDialogPopup }) => UpdateDialogPopup.show({ releaseInfo }))
+      .catch((error) => {
+        // Update state stays — AboutSettings' static entry still opens the dialog.
+        logger.error('Failed to load UpdateDialogPopup chunk:', error as Error)
+      })
+  }
 
   useIpcOn('app.updater.not_available', (payload) => {
-    updateAppUpdateState({ checking: false, manualCheck: false, lastErrorKey: null })
+    updateAppUpdateState({
+      checking: false,
+      manualCheck: false,
+      lastErrorKey: null,
+      // A withheld feed must not read as a successful "up to date" check.
+      ...((payload?.isCurrent ?? true) && { checkedAt: Date.now() })
+    })
     // Only surface the result for a user-initiated check.
     if (!manualCheckRef.current) return
     // A withheld feed (withdrawn, staged, or stale target) is not "up to date":
@@ -66,7 +90,7 @@ export function useAppUpdateHandler() {
         })
         .then((openReleases) => {
           if (openReleases) {
-            void ipcApi.request('system.shell.open_website', GITHUB_RELEASES_URL).catch((error: unknown) => {
+            void ipcApi.request('system.shell.open_website', RELEASES_URL).catch((error: unknown) => {
               logger.error('Failed to open releases page', error as Error)
             })
           }
@@ -76,20 +100,33 @@ export function useAppUpdateHandler() {
     toast.success(t('settings.about.updateNotAvailable'))
   })
 
-  useIpcOn('app.updater.available', (releaseInfo) => {
+  useIpcOn('app.updater.available', ({ downloadsAutomatically = true, ...releaseInfo }) => {
+    const current = stateRef.current
+    const replaced = isEra && !!current.info && current.info.version !== releaseInfo.version
+    const underway = current.info?.version === releaseInfo.version && (current.downloading || current.downloaded)
     updateAppUpdateState({
       checking: false,
-      downloading: true,
       info: releaseInfo,
       available: true,
-      lastErrorKey: null
+      lastErrorKey: null,
+      ...(downloadsAutomatically && { downloading: true }),
+      ...(replaced && { downloaded: false, downloadProgress: 0 }),
+      // Portable: the offer waits for the user, unless this version is already on its way.
+      ...(!downloadsAutomatically && !underway && { downloading: false, downloaded: false, downloadProgress: 0 })
     })
+    if (!downloadsAutomatically && manualCheckRef.current) {
+      updateAppUpdateState({ manualCheck: false })
+      showUpdateDialog(releaseInfo)
+    }
   })
 
   useIpcOn('app.updater.download_progress', (progress) => {
     updateAppUpdateState({
-      downloading: progress.percent < 100,
-      downloadProgress: progress.percent
+      // Era keeps "downloading" until the file is verified and `downloaded` arrives.
+      downloading: isEra || progress.percent < 100,
+      downloadProgress: progress.percent,
+      downloadedBytes: progress.transferred,
+      totalBytes: progress.total
     })
   })
 
@@ -101,17 +138,7 @@ export function useAppUpdateHandler() {
       lastErrorKey: null
     })
     // Auto show update dialog when download completes (only if user manually triggered the check).
-    // Dynamic import (S6c): the dialog drags the streamdown/remark markdown stack
-    // (~0.84 MB) along — imperative, rarely shown, so it must not sit in main's first paint.
-    if (manualCheckRef.current) {
-      import('@renderer/components/UpdateDialogPopup')
-        .then(({ default: UpdateDialogPopup }) => UpdateDialogPopup.show({ releaseInfo }))
-        .catch((error) => {
-          // Update state stays `downloaded` — AboutSettings' static entry
-          // still lets the user open the dialog and install.
-          logger.error('Failed to load UpdateDialogPopup chunk:', error as Error)
-        })
-    }
+    if (manualCheckRef.current) showUpdateDialog(releaseInfo)
   })
 
   useIpcOn('app.updater.error', (error) => {

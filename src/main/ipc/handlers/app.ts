@@ -67,6 +67,10 @@ export const appHandlers: IpcHandlersFor<typeof appRequestSchemas> = {
   'app.updater.quit_and_install': async () => {
     application.get('AppUpdaterService').quitAndInstall()
   },
-  'app.updater.releases.list': async () => application.get('AppUpdaterService').listEraReleases(),
-  'app.updater.release.install': async ({ version }) => application.get('AppUpdaterService').installEraRelease(version)
+  'app.updater.releases.list': async () => application.get('AppUpdaterService').listReleaseChoices(),
+  'app.updater.release.download': async ({ version }) =>
+    application.get('AppUpdaterService').downloadEraRelease(version),
+  'app.updater.download.cancel': async () => {
+    application.get('AppUpdaterService').cancelDownload()
+  }
 }

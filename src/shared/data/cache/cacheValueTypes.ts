@@ -28,6 +28,12 @@ export type CacheAppUpdateState = {
   //   /** Whether the update check was manually triggered by user clicking the button */
   manualCheck: boolean
   lastErrorKey: 'settings.about.updateError' | 'settings.about.updateNotPublished' | null
+  downloadedBytes?: number
+  totalBytes?: number
+  /** When the last check got an answer. */
+  checkedAt?: number
+  /** Version whose notification card the user dismissed. */
+  dismissedVersion?: string
 }
 
 export type CacheActiveSearches = Record<string, WebSearchStatus>

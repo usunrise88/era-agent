@@ -9,6 +9,7 @@ import GlobalSearchPopup from '@renderer/components/GlobalSearch/GlobalSearchPop
 import { getSidebarLayout } from '@renderer/components/Sidebar'
 import { useAppUpdateState } from '@renderer/hooks/useAppUpdateState'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { WindowControls } from '../WindowControls'
 
@@ -17,7 +18,11 @@ const logger = loggerService.withContext('ShellTabBarActions')
 export function AppUpdateButton({ placement = 'bottom' }: { placement?: 'top' | 'right' | 'bottom' | 'left' }) {
   const { t } = useTranslation()
   const { appUpdateState } = useAppUpdateState()
-  const hasUpdateAction = Boolean(appUpdateState.available && appUpdateState.downloaded && appUpdateState.info)
+  // Era's update window handles every stage, so its button shows before the download is done.
+  const isEra = getActiveBrand().id === 'era'
+  const hasUpdateAction = Boolean(
+    appUpdateState.available && (appUpdateState.downloaded || isEra) && appUpdateState.info
+  )
 
   if (!hasUpdateAction) return null
 
@@ -30,9 +35,11 @@ export function AppUpdateButton({ placement = 'bottom' }: { placement?: 'top' | 
       .catch((error) => logger.error('Failed to open update dialog', error as Error))
   }
 
-  const updateLabel = appUpdateState.info
-    ? t('settings.about.updateAvailable', { version: appUpdateState.info.version })
-    : t('button.update_available')
+  const updateLabel = !appUpdateState.info
+    ? t('button.update_available')
+    : isEra && appUpdateState.downloaded
+      ? t('settings.about.era.status.ready', { version: appUpdateState.info.version })
+      : t('settings.about.updateAvailable', { version: appUpdateState.info.version })
 
   return (
     <Tooltip content={updateLabel} placement={placement} delay={800}>

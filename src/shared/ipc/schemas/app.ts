@@ -108,21 +108,33 @@ export const appRequestSchemas = {
     })
   }),
   'app.updater.quit_and_install': defineRoute({ input: z.void(), output: z.void() }),
+  /** Era only: the published releases, described for the file this build would download. */
   'app.updater.releases.list': defineRoute({
     input: z.void(),
-    output: z.array(
-      z.object({
-        version: z.string().min(1),
-        tag: z.string().min(1),
-        publishedAt: z.string(),
-        prerelease: z.boolean(),
-        assetName: z.string().min(1),
-        downloadUrl: z.string().url(),
-        sizeBytes: z.number().int().nonnegative()
-      })
-    )
+    output: z.object({
+      currentVersion: z.string(),
+      /** Folder of the running portable executable; null for an installed build. */
+      portableDirectory: z.string().nullable(),
+      releases: z.array(
+        z.object({
+          version: z.string().min(1),
+          publishedAt: z.string(),
+          prerelease: z.boolean(),
+          notes: z.string(),
+          pageUrl: z.url(),
+          fileName: z.string(),
+          sizeBytes: z.number().int().nonnegative(),
+          installable: z.boolean()
+        })
+      )
+    })
   }),
-  'app.updater.release.install': defineRoute({ input: z.object({ version: z.string().min(1) }), output: z.string() })
+  /** Era only: download and verify one version; `app.updater.quit_and_install` then applies it. */
+  'app.updater.release.download': defineRoute({
+    input: z.object({ version: z.string().min(1) }),
+    output: z.object({ tasksRunning: z.boolean() })
+  }),
+  'app.updater.download.cancel': defineRoute({ input: z.void(), output: z.void() })
 }
 
 /**
@@ -136,9 +148,14 @@ export type AppUpdaterNotAvailablePayload = {
   isCurrent: boolean
 }
 
+export type AppUpdaterAvailablePayload = UpdateInfo & {
+  /** False when nothing is downloaded until the user asks (portable). */
+  downloadsAutomatically?: boolean
+}
+
 export type AppEventSchemas = {
   'app.updater.error': Error
-  'app.updater.available': UpdateInfo
+  'app.updater.available': AppUpdaterAvailablePayload
   'app.updater.not_available': AppUpdaterNotAvailablePayload
   'app.updater.download_progress': ProgressInfo
   'app.updater.downloaded': UpdateInfo
