@@ -93,6 +93,17 @@ describe('McpCapabilityList', () => {
     toastError.mockReset()
   })
 
+  it('lists the managed Dialogist server by its product name and still binds it by id', async () => {
+    const user = userEvent.setup()
+    mcp.servers = [{ id: 'mcp-dialogist', name: '@cherry/dialogist', type: 'streamableHttp', isActive: true }]
+    render(<Harness />)
+
+    expect(screen.queryByText('@cherry/dialogist')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: 'Dialogist' }))
+
+    expect(screen.getByTestId('selected')).toHaveTextContent('mcp-dialogist')
+  })
+
   it('offers featured servers that need no configuration, never ones that do', () => {
     render(<Harness />)
 

@@ -12,6 +12,7 @@
   "agent.askUserQuestion.submit": "Einreichen",
   "agent.askUserQuestion.title": "Fragen vom Agenten",
   "agent.builtin.cherry_assistant.description": "Integrierter {{brandName}} Berater. Diagnose von Problemen, Anleitung bei Bedienung, Sammlung von FAQs, Einreichung von Fehlern/Feature-Anfragen sowie Suche/Erstellung von Skills",
+  "agent.builtin.cherry_assistant.general_name": "Allgemeiner Agent",
   "agent.builtin.cherry_doctor.description": "Integrierter Analyst der Systemdiagnose. Liest den Diagnosebericht und den Laufzeitzustand, erklärt die Ursache und schlägt begrenzte Korrekturen vor",
   "agent.builtin.cherry_support.description": "Offizieller {{brandName}} Support-Agent für Einrichtung, Fehlerbehebung, FAQs und Feedback",
   "agent.builtin.cherry_support.diagnostics.prepared": "{{brandSupportAgentName}} hat eine bearbeitbare Beschreibung vorbereitet. Prüfen Sie sie, bevor Sie Diagnosedaten auswählen und den Bericht übermitteln.",

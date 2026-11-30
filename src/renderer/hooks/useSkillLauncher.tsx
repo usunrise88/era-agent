@@ -8,6 +8,7 @@ import { ipcApi } from '@renderer/ipc'
 import { openRoute } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import type { InstalledSkill } from '@shared/data/types/agent'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('SkillLauncher')
 
@@ -77,7 +78,13 @@ export function SkillLauncherProvider({ children }: PropsWithChildren) {
           if (!open && !isLaunching) setPendingSkill(null)
         }}
         title={t('settings.skills.enableToTry.title')}
-        description={t('settings.skills.enableToTry.description', { name: pendingSkill?.name ?? '' })}
+        description={t('settings.skills.enableToTry.description', {
+          name: pendingSkill?.name ?? '',
+          // The Skill opens in the built-in assistant, which Era renames.
+          ...(getActiveBrand().id === 'era' && {
+            brandAssistantName: t('agent.builtin.cherry_assistant.general_name')
+          })
+        })}
         confirmText={t('settings.skills.enableToTry.confirm')}
         cancelText={t('common.cancel')}
         confirmLoading={isLaunching}

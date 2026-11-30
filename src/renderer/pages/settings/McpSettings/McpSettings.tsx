@@ -38,7 +38,7 @@ import { cn } from '@renderer/utils/style'
 import type { UpdateMcpServerDto } from '@shared/data/api/schemas/mcpServers'
 import type { McpServer, McpServerType } from '@shared/data/types/mcpServer'
 import type { McpPrompt, McpResource, McpResourceTemplate } from '@shared/types/mcp'
-import { isInMemoryBuiltinMcpServer } from '@shared/utils/mcp'
+import { getMcpServerDisplayName, isInMemoryBuiltinMcpServer } from '@shared/utils/mcp'
 
 import McpInstructions from './McpInstructions'
 import McpLogsTab from './McpLogsTab'
@@ -612,7 +612,7 @@ const McpSettingsContent: React.FC<McpSettingsContentProps> = ({ server, updateM
                     <ArrowLeft size={16} />
                   </Button>
                   <Flex className="min-w-0 flex-1 items-center gap-2">
-                    <ServerName className="truncate">{server?.name}</ServerName>
+                    <ServerName className="truncate">{getMcpServerDisplayName(server.name)}</ServerName>
                     <McpRuntimeStatusBadge state={server.isActive ? runtimeStatus.state : 'disabled'}>
                       {runtimeStatusLabel}
                     </McpRuntimeStatusBadge>

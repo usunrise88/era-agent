@@ -96,6 +96,17 @@ describe('MessageMcpTool', () => {
     vi.restoreAllMocks()
   })
 
+  // Only the managed server's stored name is translated for people; the id and other servers stay as they are.
+  it.each([
+    ['@cherry/dialogist', 'Dialogist : whoami'],
+    ['@cherry/fetch', '@cherry/fetch : whoami']
+  ])('heads a call to %s with "%s"', (serverName, header) => {
+    const response = createMcpToolResponse({ status: 'done', response: { content: [] } })
+    render(<MessageMcpTool toolResponse={{ ...response, tool: { ...response.tool, name: 'whoami', serverName } }} />)
+
+    expect(screen.getByRole('button', { name: new RegExp(`^${header}`) })).toBeInTheDocument()
+  })
+
   it('keeps a lightweight copy action for completed tool payloads', async () => {
     const copyText = vi.fn()
     mockActions.mockReturnValue({ copyText })

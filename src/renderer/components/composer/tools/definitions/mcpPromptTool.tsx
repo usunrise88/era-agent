@@ -13,6 +13,7 @@ import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { DEFAULT_MCP_MODE } from '@shared/data/types/assistant'
 import type { McpPrompt } from '@shared/types/mcp'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import { collectMcpPromptArgs, McpPromptArgumentDialog, mcpPromptNeedsArgumentForm } from './mcpPromptArgumentDialog'
 
@@ -220,10 +221,10 @@ const McpPromptComposerRuntime = ({ context }: { context: McpPromptToolContext }
     return prompts.map((prompt) => ({
       id: `mcp-prompt:${prompt.serverId}:${prompt.name}`,
       label: prompt.name,
-      description: prompt.description || prompt.serverName,
+      description: prompt.description || getMcpServerDisplayName(prompt.serverName),
       filterText: [prompt.name, prompt.description, prompt.serverName].filter(Boolean).join(' '),
       icon: <McpLogo aria-hidden />,
-      suffix: prompt.serverName,
+      suffix: getMcpServerDisplayName(prompt.serverName),
       action: (options: QuickPanelCallBackOptions) => void handleSelect(prompt, options)
     }))
   }, [dataRequested, handleSelect, isLoadingPrompts, prompts, t])

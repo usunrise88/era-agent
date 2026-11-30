@@ -26,6 +26,7 @@ import type { McpToolResponse, NormalToolResponse } from '@renderer/types/mcpToo
 import type { McpTool } from '@renderer/types/tool'
 import { SESSION_CREATE_TOOL_NAME } from '@shared/ai/agentSessionDelivery'
 import { PROVIDER_WEB_SEARCH_TOOL_NAME } from '@shared/ai/builtinTools'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import { PlaceholderShimmerText } from '../blocks/PlaceholderShimmerText'
 import { useOptionalMessageListUi } from '../MessageListProvider'
@@ -626,11 +627,11 @@ const McpToolHeader: FC<McpToolHeaderProps> = ({
         </span>
         {shimmer ? (
           <PlaceholderShimmerText className="name min-w-0 max-w-full truncate">
-            {tool.serverName} : {tool.name}
+            {getMcpServerDisplayName(tool.serverName)} : {tool.name}
           </PlaceholderShimmerText>
         ) : (
           <span className="name min-w-0 max-w-full truncate">
-            {tool.serverName} : {tool.name}
+            {getMcpServerDisplayName(tool.serverName)} : {tool.name}
           </span>
         )}
         {autoApproved && (

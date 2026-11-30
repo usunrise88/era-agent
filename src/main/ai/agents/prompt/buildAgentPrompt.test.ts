@@ -5,8 +5,10 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { setupTestDatabase } from '@test-helpers/db'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceService'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { application } from '@application'
 import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { agentService } from '@data/services/AgentService'
@@ -41,6 +43,8 @@ describe('Agent prompt onboarding', () => {
   })
 
   afterEach(async () => {
+    vi.restoreAllMocks()
+    MockMainPreferenceServiceUtils.resetMocks()
     await rm(root, { recursive: true, force: true })
   })
 
@@ -103,6 +107,19 @@ describe('Agent prompt onboarding', () => {
     expect(identity).toContain('<facts>\nThe project is called Orchard.\n</facts>')
     expect(identity).not.toContain('Unrelated workspace identity')
   })
+  it('keeps the listed name in the fallback used when the packaged assistant prompt is missing', async () => {
+    MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'en-US')
+    vi.spyOn(application, 'getPath').mockReturnValue(path.join(root, 'missing'))
+
+    const { append } = await buildAgentPrompt({
+      workspacePath,
+      agentDataPath: workspacePath,
+      agent: { name: 'General Agent', instructions: '', configuration: { builtin_role: 'assistant' }, modelName: null }
+    })
+
+    expect(append).toContain('serve as General Agent, its built-in general-purpose Agent')
+  })
+
   it('uses the reporting reference and hint supplied by the runtime', async () => {
     const { blocks } = await buildAgentPrompt({
       workspacePath,

@@ -15,7 +15,7 @@ import { toFeaturedMcpId } from '@renderer/utils/resourceCatalog'
 import type { CreateMcpServerDto } from '@shared/data/api/schemas/mcpServers'
 import type { McpServerPreset } from '@shared/data/presets/mcpServers'
 import type { McpServer } from '@shared/data/types/mcpServer'
-import { isBrowserMcpServer } from '@shared/utils/mcp'
+import { getMcpServerDisplayName, isBrowserMcpServer } from '@shared/utils/mcp'
 
 import { CapabilityIconTile, type CapabilityItem, CapabilityList } from './CapabilityList'
 
@@ -78,7 +78,7 @@ export function McpCapabilityList({
   const items: CapabilityItem[] = [
     ...servers.map((server) => ({
       id: server.id,
-      name: server.name,
+      name: getMcpServerDisplayName(server.name),
       description: server.description,
       icon: serverIcon,
       pickable: server.isActive,

@@ -1,8 +1,10 @@
+import { brandBuiltinAgentName } from '@data/services/builtinAgentDefaults'
 import { loggerService } from '@logger'
 import { loadBuiltinAgentDefinition, provisionBuiltinAgent } from '@main/ai/agents/builtin/BuiltinAgentProvisioner'
 import { getEffectiveAgentLanguage } from '@main/ai/utils/agentLanguage'
 import { replacePromptVariables } from '@main/utils/prompt'
 import { type AgentPromptOverrides, isEditablePromptSection } from '@shared/ai/agentPromptSections'
+import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import { getActiveBrand } from '@shared/utils/brand'
 
@@ -13,7 +15,11 @@ import { type AgentPromptBase, PromptBuilder } from './promptContext'
 
 const logger = loggerService.withContext('AgentPrompt')
 const activeBrand = getActiveBrand()
-const MINIMAL_CHERRY_ASSISTANT_INSTRUCTIONS = `Within ${activeBrand.name}, serve as ${activeBrand.assistantName}, its built-in general-purpose Agent and onboarding guide. Help the user complete any request using the available tools.`
+
+function minimalAssistantInstructions(): string {
+  const name = brandBuiltinAgentName(BUILTIN_AGENT_ROLE.ASSISTANT) ?? activeBrand.assistantName
+  return `Within ${activeBrand.name}, serve as ${name}, its built-in general-purpose Agent and onboarding guide. Help the user complete any request using the available tools.`
+}
 
 const AGENT_INSTRUCTION_PRECEDENCE_PROMPT = `## Instruction Precedence
 
@@ -88,7 +94,7 @@ export async function buildAgentPrompt({
     instructions = loadBuiltinAgentDefinition(builtinRole)?.instructions
     if (!instructions && isAssistant) {
       logger.error('Builtin Cherry Assistant definition missing; using minimal fallback instructions')
-      instructions = MINIMAL_CHERRY_ASSISTANT_INSTRUCTIONS
+      instructions = minimalAssistantInstructions()
     }
   }
   if (builtinRole) await provisionBuiltinAgent(agentDataPath, builtinRole)

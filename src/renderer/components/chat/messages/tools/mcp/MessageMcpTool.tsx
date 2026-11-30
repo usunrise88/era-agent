@@ -13,6 +13,7 @@ import { useToolResult } from '@renderer/hooks/useToolResult'
 import { ipcApi } from '@renderer/ipc'
 import type { McpToolResponse } from '@renderer/types/mcpTool'
 import type { DeferredToolOutput, DeferredToolResultRef } from '@shared/ai/transport'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import {
   useMessageRenderConfig,
@@ -128,7 +129,7 @@ const MessageMcpTool: FC<Props> = ({ toolResponse }) => {
           <TitleContent>
             <ToolName className="min-w-0 items-center gap-1">
               <span className="truncate">
-                {tool.serverName} : {tool.name}
+                {getMcpServerDisplayName(tool.serverName)} : {tool.name}
               </span>
             </ToolName>
             <TitleActions>

@@ -12,6 +12,7 @@
   "agent.askUserQuestion.submit": "Odeslat",
   "agent.askUserQuestion.title": "Dotazy od agenta",
   "agent.builtin.cherry_assistant.description": "Vestavěný poradce {{brandName}}. Diagnostikuje problémy, provede vás ovládáním, shromažďuje FAQ, odesílá chyby a požadavky na funkce a vyhledává a vytváří Skills",
+  "agent.builtin.cherry_assistant.general_name": "Obecný agent",
   "agent.builtin.cherry_doctor.description": "Vestavěný analytik systémové diagnostiky. Čte diagnostickou zprávu a stav za běhu, vysvětluje příčinu a navrhuje omezené opravy",
   "agent.builtin.cherry_support.description": "Oficiální podpora {{brandName}} pro nastavení, řešení problémů, FAQ a zpětnou vazbu",
   "agent.builtin.cherry_support.diagnostics.prepared": "{{brandSupportAgentName}} připravil upravitelný popis problému. Před výběrem diagnostických dat a odesláním jej zkontrolujte.",

@@ -244,3 +244,35 @@ describe('BuiltinAgentProvisioner', () => {
     expect(fs.existsSync(path.join(agentDataPath, 'SOUL.md'))).toBe(false)
   })
 })
+
+// The packaged prompts, not fixtures: Era lists the built-in assistant as the General Agent.
+describe('Era built-in assistant name in the packaged prompts', () => {
+  beforeEach(() => {
+    MockMainPreferenceServiceUtils.resetMocks()
+    vi.spyOn(application, 'getPath').mockReturnValue(path.resolve('resources/builtin-agents'))
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['en-US', 'General Agent'],
+    ['ru-RU', 'Общий агент'],
+    ['zh-CN', '通用智能体']
+  ] as const)('calls it by its listed name in %s, itself and from Support', (language, listedName) => {
+    MockMainPreferenceServiceUtils.setPreferenceValue('app.language', language)
+
+    for (const role of ['assistant', 'support']) {
+      const instructions = loadBuiltinAgentDefinition(role)?.instructions
+      expect(instructions).toContain(listedName)
+      expect(instructions).not.toMatch(/Era Assistant|Era Ассистент|\{\{/)
+    }
+  })
+
+  it('leaves Support its own name', () => {
+    MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'ru-RU')
+
+    expect(loadBuiltinAgentDefinition('support')?.instructions).toContain('you are Era Support')
+  })
+})

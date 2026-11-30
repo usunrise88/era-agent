@@ -75,6 +75,14 @@ jobs:
           echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
           echo "Resolved release tag=${TAG}, version=${VERSION}, prerelease=${PRERELEASE}"
 
+      - name: Check that the release notes describe this version
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          grep -qF "### Что изменилось в ${VERSION%%-*}" build/brand/era/release-notes.md ||
+            { echo "::error::build/brand/era/release-notes.md does not describe ${VERSION}"; exit 1; }
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -116,6 +124,10 @@ jobs:
           EXE_COUNT=$(find dist -maxdepth 1 -name '*.exe' -size +0c | wc -l)
           echo "Found ${EXE_COUNT} non-empty .exe artifact(s)"
           test "${EXE_COUNT}" -ge 1
+          for file in LICENSE NOTICE.txt; do
+            test -s "dist/win-unpacked/resources/open-web-search/${file}" ||
+              { echo "::error::open-webSearch ${file} is missing from the packaged app"; exit 1; }
+          done
 
       - name: Publish GitHub Release
         shell: bash
@@ -128,9 +140,11 @@ jobs:
           cat <<EOF > release-notes.md
           ## Era Agent v${VERSION} (Windows x64)
 
-          ### Что нового / Highlights
+          $(cat build/brand/era/release-notes.md)
+
+          ### Возможности / Highlights
           - **Брендирование Era Agent и интерфейс Aero**: фирменная палитра и типографика, квадратная иконка с лентой Эры (\`icon.ico\`), иконки Iconoir, прозрачный 3D-видеофон и видео-спиннер загрузки, стартовый splash-экран.
-          - **Dialogist ID (OIDC SSO + AI Gateway)**: корпоративная авторизация без статических API-ключей, автоматический провиженинг моделей (`Qwen 3.8 27B | Dialogist`, 128K контекстное окно) и переключение организаций.
+          - **Dialogist ID (OIDC SSO + AI Gateway)**: корпоративная авторизация без статических API-ключей, автоматический провиженинг моделей (\`Qwen 3.8 27B | Dialogist\`, 128K контекстное окно) и переключение организаций.
           - **Интеграция с базами знаний Atlas**: просмотр, создание/редактирование/удаление БЗ, загрузка файлов, добавление URL/sitemap/crawl и Markdown-заметок, гибридный поиск с цитатами в чате под бюджет 128K.
           - **Встроенный локальный поиск \`open-webSearch\`**: мультидвижковый HTTP-поиск и чтение веб-страниц без API-ключей в выделенном Utility Process.
 

@@ -12,6 +12,7 @@
   "agent.askUserQuestion.submit": "送信",
   "agent.askUserQuestion.title": "エージェントからの質問",
   "agent.builtin.cherry_assistant.description": "内蔵の{{brandName}}アドバイザー。問題の診断、操作ガイド、FAQの収集、バグ/機能リクエストの提出、およびスキルの検索/作成を行います。",
+  "agent.builtin.cherry_assistant.general_name": "汎用エージェント",
   "agent.builtin.cherry_doctor.description": "内蔵のシステム診断アナリスト。診断レポートと実行時状態を読み取り、根本原因を説明して限定的な修正を提案します",
   "agent.builtin.cherry_support.description": "設定案内、トラブル診断、FAQ、フィードバックに対応する {{brandName}} 公式サポート Agent",
   "agent.builtin.cherry_support.diagnostics.prepared": "{{brandSupportAgentName}} が編集可能な説明を用意しました。診断データを選択して送信する前に確認してください。",

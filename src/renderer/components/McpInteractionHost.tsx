@@ -21,6 +21,7 @@ import {
 import { loggerService } from '@logger'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import type { EventPayload } from '@shared/ipc/types'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 const logger = loggerService.withContext('McpInteractionHost')
 type Interaction = EventPayload<'mcp.interaction.requested'>
@@ -139,7 +140,7 @@ function McpInteractionDialog({ current, remove }: { current: Interaction; remov
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
-          <p className="break-all text-sm font-medium">{current.serverName}</p>
+          <p className="break-all text-sm font-medium">{getMcpServerDisplayName(current.serverName)}</p>
           <p className="break-all text-xs text-muted-foreground">
             {current.topicId} · {current.sourceRequestId ?? current.requestId}
           </p>

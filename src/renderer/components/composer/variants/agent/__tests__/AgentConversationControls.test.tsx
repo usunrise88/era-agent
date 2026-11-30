@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import i18n from '@renderer/i18n/resolver'
+import type { AgentEntity } from '@shared/data/types/agent'
 
 import { AgentConversationControls, type AgentConversationControlsProps } from '../AgentConversationControls'
 
@@ -13,7 +14,10 @@ vi.mock('@cherrystudio/ui', async (importOriginal) => importOriginal<typeof Cher
 
 const workspace = { id: 'workspace-1', type: 'user', name: 'My workspace', path: '/projects/my-workspace' } as const
 
-function renderControls(workspace: AgentConversationControlsProps['workspace']) {
+function renderControls(
+  workspace: AgentConversationControlsProps['workspace'],
+  props: Partial<AgentConversationControlsProps> = {}
+) {
   return render(
     <SWRConfig value={{ provider: () => new Map() }}>
       <AgentConversationControls
@@ -28,6 +32,7 @@ function renderControls(workspace: AgentConversationControlsProps['workspace']) 
         canChangeModel={false}
         onAgentChange={vi.fn()}
         onModelSelect={vi.fn()}
+        {...props}
       />
     </SWRConfig>
   )
@@ -77,5 +82,28 @@ describe('locked conversation workspace', () => {
     expect(noProject.querySelector('svg.lucide-folder')).not.toBeInTheDocument()
     expect(screen.queryByTestId('clear-workspace-button')).not.toBeInTheDocument()
     expect(window.api.ipcApi.request).not.toHaveBeenCalled()
+  })
+})
+
+describe('agent avatar in the header', () => {
+  const agentWithAvatar = (avatar: string) =>
+    ({ id: 'support', name: 'Era Support', type: 'pi-durable', configuration: { avatar } }) as AgentEntity
+
+  // The avatar is part of the name button, or a button of its own when it opens the profile pane.
+  it.each([
+    ['beside the name', undefined],
+    ['as the profile pane button', vi.fn()]
+  ])('draws an icon avatar %s instead of printing its token', (_, onAvatarClick) => {
+    const { container } = renderControls(null, { agent: agentWithAvatar('iconoir:shield-check'), onAvatarClick })
+
+    expect(container).not.toHaveTextContent('iconoir:')
+    expect(container.querySelector('[data-iconoir-token="iconoir:shield-check"] svg')).toBeInTheDocument()
+  })
+
+  it('keeps an emoji avatar as the emoji', () => {
+    const { container } = renderControls(null, { agent: agentWithAvatar('🧰') })
+
+    expect(container).toHaveTextContent('🧰')
+    expect(container.querySelector('[data-iconoir-token]')).not.toBeInTheDocument()
   })
 })
