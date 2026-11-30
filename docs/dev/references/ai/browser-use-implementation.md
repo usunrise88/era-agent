@@ -1240,6 +1240,7 @@ Storage remains isolated:
 |---|---|
 | Ordinary Browser tabs and Agent browser panes | `persist:agent-browser` |
 | Website MiniApps (`kind: site`) | `persist:webview` |
+| Dialogist product MiniApps (Era) | `persist:dialogist` |
 | Local MiniApps (`kind: app`) | `persist:miniapp:${appid}` |
 
 Browser imports write website data to the ordinary Browser partition. Browser history tracking and
