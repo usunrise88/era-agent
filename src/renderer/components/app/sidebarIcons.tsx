@@ -31,7 +31,7 @@ function wrapLucide(
   Icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
 ): SidebarIconComponent {
   return function WrappedSidebarIcon({ size = 18, strokeWidth = 1.65, ...rest }: SidebarIconProps) {
-    return <Icon size={size} strokeWidth={strokeWidth} {...(rest as Record<string, unknown>)} />
+    return <Icon size={size} strokeWidth={strokeWidth} {...rest} />
   }
 }
 
