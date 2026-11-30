@@ -185,6 +185,18 @@ export interface CacheAgentComposerDraft extends CacheComposerDraftBase {
   shouldValidateSkills?: boolean
 }
 
+/** A chat file being added to an organization knowledge base. */
+export interface CacheKnowledgeUpload {
+  id: string
+  fileName: string
+  baseId: string
+  baseName: string
+  state: 'uploading' | 'indexing' | 'ready' | 'error'
+  /** Set once the base has accepted the file; a zip becomes one source per document. */
+  sourceIds?: string[]
+  error?: string
+}
+
 /** Unsubmitted AskUserQuestion answers, keyed per question index. Survives composer remounts. */
 export interface CacheAskUserQuestionDraft {
   selectedAnswers: Record<number, string[]>

@@ -177,6 +177,8 @@ export type UseCacheSchema = {
   'agent.composer_draft.${sessionId}': CacheValueTypes.CacheAgentComposerDraft
   // Unsubmitted AskUserQuestion answers. Renderer memory only; cleared on submit/dismiss.
   'agent.ask_user_question_draft.${approvalId}': CacheValueTypes.CacheAskUserQuestionDraft
+  // Chat files being added to a knowledge base from this session. Renderer memory only.
+  'agent.knowledge_upload.${sessionId}': CacheValueTypes.CacheKnowledgeUpload[]
 
   // Translate page state management
   /** Input text */
@@ -277,6 +279,7 @@ export const DefaultUseCache: UseCacheSchema = {
     customAnswers: {},
     currentIndex: 0
   },
+  'agent.knowledge_upload.${sessionId}': [],
 
   // Translate page state management
   'translate.input': '',

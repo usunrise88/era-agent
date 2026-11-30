@@ -46,6 +46,7 @@ import {
 } from '@renderer/components/QuickPanel'
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { usePreference } from '@renderer/data/hooks/usePreference'
+import { ChatKnowledgeUpload } from '@renderer/enterprise/atlas/ChatKnowledgeUpload'
 import { DialogistAuthNotice } from '@renderer/enterprise/dialogist/DialogistAuthNotice'
 import { useDialogistMentions } from '@renderer/enterprise/dialogist/useDialogistMentions'
 import { useUpdateAgent } from '@renderer/hooks/agent/useAgent'
@@ -1828,6 +1829,7 @@ const AgentComposerInner = ({
           onShiftTab={supportsPlan ? togglePlanMode : undefined}
           queueContent={
             <>
+              <ChatKnowledgeUpload sessionId={sessionId} files={files} />
               {getActiveBrand().features.dialogistAuth ? (
                 <DialogistAuthNotice model={model} isModelMissing={!model} />
               ) : quotaExhaustion ? (
