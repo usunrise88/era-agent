@@ -50,7 +50,8 @@ describe('OpenWebSearchProvider', () => {
 
   it('turns the child process report of a 404 into a missing-page error', async () => {
     const message = 'Page not found: the site returned HTTP 404'
-    const childError = new UtilityProcessError('PROCESS_REMOTE_ERROR', message, {
+    // The process manager prefixes its own wording, which the model should not be shown.
+    const childError = new UtilityProcessError('PROCESS_REMOTE_ERROR', `utility process 'x': ${message}`, {
       processId: 'websearch.openwebsearch',
       remote: { name: 'Error', message, code: 'OPEN_WEBSEARCH_PAGE_NOT_FOUND' }
     })
@@ -59,9 +60,10 @@ describe('OpenWebSearchProvider', () => {
       resolveProxy: async () => undefined
     })
 
-    await expect(provider.fetchUrls('https://example.com/gone', runtimeConfig)).rejects.toBeInstanceOf(
-      WebPageNotFoundError
-    )
+    const error = await provider.fetchUrls('https://example.com/gone', runtimeConfig).catch((reason: Error) => reason)
+
+    expect(error).toBeInstanceOf(WebPageNotFoundError)
+    expect((error as Error).message).toBe(message)
   })
 
   it('searches with the default engines and maps results', async () => {

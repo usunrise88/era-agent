@@ -176,7 +176,7 @@ export class OpenWebSearchProvider extends BaseWebSearchProvider {
       )
       .catch((error: unknown) => {
         if (isUtilityProcessError(error) && error.remote?.code === OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE) {
-          throw new WebPageNotFoundError(error.message, { cause: error })
+          throw new WebPageNotFoundError(error.remote.message, { cause: error })
         }
         throw error
       })
