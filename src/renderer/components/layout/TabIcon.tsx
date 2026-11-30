@@ -2,7 +2,7 @@ import { Globe } from 'iconoir-react'
 import { type FC, useState } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@cherrystudio/ui'
-import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
+import { NeutralAvatarGlyph, NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { getMiniAppsLogoRef, useMiniAppLogo } from '@renderer/components/icons/miniAppsLogo'
 import { MINI_APP_ROUTE_PREFIX } from '@renderer/utils/miniAppKeepAlive'
 import { cn } from '@renderer/utils/style'
@@ -45,6 +45,11 @@ export const TabIcon: FC<{ tab: Tab; size: number; className?: string }> = ({ ta
           className={className}
         />
       )
+    }
+    // `iconoir:<slug>` is a bundled avatar token (built-in agents use them), not a URL: an
+    // <img src> for it fails and leaves the tab with a broken glyph.
+    if (icon.startsWith('iconoir:')) {
+      return <NeutralAvatarGlyph value={icon} size={size} strokeWidth={1.65} className={className} />
     }
     if (getMiniAppsLogoRef(icon)) {
       return Logo ? (

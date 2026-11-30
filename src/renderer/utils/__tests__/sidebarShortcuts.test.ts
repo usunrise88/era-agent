@@ -40,10 +40,11 @@ describe('sidebar shortcut storage transforms', () => {
       shortcut('core.app', 'assistants')
     ]
 
-    expect(getVisibleSidebarAppIds(stored, BRAND_PROFILES.era)).toEqual(['agents', 'assistants'])
+    // Era hides the assistant chat workspace, so only the agent tab survives.
+    expect(getVisibleSidebarAppIds(stored, BRAND_PROFILES.era)).toEqual(['agents'])
     expect(
       getVisibleSidebarShortcutItems(stored, BRAND_PROFILES.era).map((item) => item.target.locator.resourceId)
-    ).toEqual(['agents', 'assistants'])
+    ).toEqual(['agents'])
     expect(getOrderedLaunchpadApps(['files', 'paintings', 'translate'], BRAND_PROFILES.era)).not.toContain('paintings')
   })
   it('pins scheduled tasks directly below chat without moving existing shortcuts', () => {
@@ -129,7 +130,7 @@ describe('sidebar shortcut storage transforms', () => {
       shortcut('core.app', 'assistants')
     ]
 
-    expect(getSidebarDefaultLandingUrl(stored, 'openai', BRAND_PROFILES.era)).toBe('/app/chat')
+    expect(getSidebarDefaultLandingUrl(stored, 'openai', BRAND_PROFILES.era)).toBe('')
     expect(getSidebarDefaultLandingUrl(stored, 'openai', BRAND_PROFILES.cherry)).toBe('/app/paintings/openai')
     expect(getSidebarDefaultLandingUrl([shortcut('core.mini-app', 'mini-1')], 'openai')).toBe('')
   })

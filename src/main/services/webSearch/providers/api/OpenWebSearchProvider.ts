@@ -54,10 +54,9 @@ export function parseProxyRuleToUrl(rule: string): string | undefined {
 
 export async function resolveConfiguredProxyUrl(targetUrl: string): Promise<string | undefined> {
   try {
-    const preferenceService = application.getOptional('PreferenceService')
-    if (!preferenceService) {
-      return undefined
-    }
+    // PreferenceService is not conditional: getOptional() throws for it, which is why every
+    // Open WebSearch request failed while resolving its proxy.
+    const preferenceService = application.get('PreferenceService')
 
     const mode = preferenceService.get('app.proxy.mode')
     if (mode === 'none') {

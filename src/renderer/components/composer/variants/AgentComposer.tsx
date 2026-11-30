@@ -494,7 +494,7 @@ function AgentComposerContextUsage({ model, sessionId }: { model?: Model; sessio
       classNames={{
         placeholder: 'inline-grid',
         content:
-          'w-64 max-w-64 rounded-md border border-border bg-card p-3 text-card-foreground shadow-md dark:bg-card dark:text-card-foreground'
+          'w-64 max-w-64 rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-md dark:bg-popover dark:text-popover-foreground'
       }}
       content={
         <AgentContextUsageSummary

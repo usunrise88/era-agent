@@ -20,6 +20,8 @@ export interface BrandFeatures {
   readonly translation: boolean
   /** Code Mate (CLI tooling workspace) in the sidebar and the new-tab app menu. */
   readonly codeTools: boolean
+  /** The assistant chat workspace. Era runs everything through agents, so it hides it. */
+  readonly chatWorkspace: boolean
 }
 
 export interface BrandProfile {
@@ -59,6 +61,41 @@ export interface BrandProfile {
   /** Cherry follows the OS locale; a localized product pins its own language instead. */
   readonly followSystemLanguage: boolean
   readonly features: BrandFeatures
+}
+
+/**
+ * Providers that only serve mainland-China accounts (Chinese phone/ID, CNY billing). Era is a
+ * Russian-market product, so offering them in the provider list would send people into a
+ * signup they cannot complete. Globally available providers stay: `minimax-global`,
+ * `moonshot-global`, `deepseek`, `zai` and the rest of the registry.
+ */
+export const ERA_HIDDEN_AI_PROVIDER_IDS: readonly string[] = [
+  'zhipu',
+  'silicon',
+  'ocoolai',
+  'alayanew',
+  'aionly',
+  'lanyun',
+  'ph8',
+  'sophnet',
+  'ppio',
+  'qiniu',
+  'baichuan',
+  'dashscope',
+  'qwencloud',
+  'stepfun',
+  'doubao',
+  'modelscope',
+  'xirang',
+  'tokenhub',
+  'baidu-cloud',
+  'longcat',
+  'mimo'
+]
+
+export function isAiProviderHiddenForBrand(providerId: string, brand: BrandProfile = getActiveBrand()): boolean {
+  if (brand.id !== 'era') return false
+  return ERA_HIDDEN_AI_PROVIDER_IDS.includes(providerId)
 }
 
 export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
@@ -102,7 +139,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
       dialogistAuth: true,
       atlasKnowledge: true,
       translation: false,
-      codeTools: false
+      codeTools: false,
+      chatWorkspace: false
     }
   },
   cherry: {
@@ -145,7 +183,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
       dialogistAuth: false,
       atlasKnowledge: false,
       translation: true,
-      codeTools: true
+      codeTools: true,
+      chatWorkspace: true
     }
   }
 }
