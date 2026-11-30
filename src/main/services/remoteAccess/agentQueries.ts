@@ -33,6 +33,7 @@ import type { CherryMessagePart } from '@shared/data/types/message'
 import { type UniqueModelId, UniqueModelIdSchema, parseUniqueModelId } from '@shared/data/types/model'
 import { readCherryMeta } from '@shared/data/types/uiParts'
 import type { SerializedError } from '@shared/types/error'
+import { isIconoirAvatarToken } from '@shared/utils/avatarIcon'
 import { createCherryCloudModelAccess } from '@shared/utils/cherryCloudModelAvailability'
 
 import { DEFAULT_PAGE, pageOf, queryPage } from './agentPagination'
@@ -356,7 +357,9 @@ export function listAgents(cursor?: string, limit?: number) {
       const named =
         identity && modelSummarySchema.safeParse({ ...identity, name: agent.modelName?.trim() || identity.name })
       const model = named?.success ? named.data : (identity ?? null)
-      return { agentId: agent.id, name: agent.name, emoji: emoji.length <= 64 ? emoji : '🤖', model }
+      // A phone client cannot draw a desktop icon token and would print it.
+      const drawable = emoji.length <= 64 && !isIconoirAvatarToken(emoji)
+      return { agentId: agent.id, name: agent.name, emoji: drawable ? emoji : '🤖', model }
     }),
     cursor,
     limit

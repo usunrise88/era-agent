@@ -53,6 +53,13 @@ describe('SelectionCapsuleStack', () => {
     expect(screen.getByText('selection.agent.capsule.more:{"count":2}')).toBeInTheDocument()
   })
 
+  it('draws an agent avatar saved as an icon token instead of printing it', () => {
+    const { container } = showStack([capsule('w1', { agentAvatar: 'iconoir:telegram' })])
+
+    expect(container).not.toHaveTextContent('iconoir:')
+    expect(container.querySelector('[data-iconoir-token="iconoir:telegram"]')).not.toBeNull()
+  })
+
   it('folds again once its stack empties, as a recycled host shows the next stack', () => {
     const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => capsule(id))
     const { rerender } = showStack(seven)

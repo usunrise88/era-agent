@@ -2,8 +2,9 @@ import { NavArrowDown, Sparks } from 'iconoir-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, EmojiIcon } from '@cherrystudio/ui'
+import { Button } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
 import { BrandAssistantGlyph } from '@renderer/components/brand/BrandAssistantGlyph'
 import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
@@ -145,7 +146,7 @@ export function ChatConversationControls({
         getActiveBrand().id === 'era' ? (
           <BrandAssistantGlyph size={20} />
         ) : assistantIcon ? (
-          <EmojiIcon emoji={assistantIcon} size={20} />
+          <NeutralEmojiIcon emoji={assistantIcon} size={20} />
         ) : iconOnly ? (
           <Sparks width={16} height={16} strokeWidth={1.65} aria-hidden />
         ) : null

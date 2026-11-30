@@ -108,7 +108,7 @@ include the actual workspace ID and kind. Legacy mutation forms remain accepted 
 clients and persisted command recovery. See the [protocol package](../../../../packages/remote-protocol/README.md).
 
 Agent catalogs include the configured emoji, falling back to the desktop's robot avatar when it
-is empty or exceeds the wire limit. They never expose desktop avatar file paths.
+is empty, exceeds the wire limit or is an `iconoir:` token the phone cannot draw. They never expose desktop avatar file paths.
 
 Known dispatch target validation failures settle commands as rejected with `TARGET_UNAVAILABLE`
 and a sanitized diagnostic message. They are distinct from interrupted commands with an unknown

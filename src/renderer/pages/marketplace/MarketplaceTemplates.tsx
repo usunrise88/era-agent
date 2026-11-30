@@ -2,7 +2,8 @@ import { FileText, Plus } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, Dialog, EmojiIcon } from '@cherrystudio/ui'
+import { Button, Dialog } from '@cherrystudio/ui'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { ResourceCreateWizard } from '@renderer/components/resourceCatalog/dialogs/create'
 import { useAgentMutations } from '@renderer/hooks/resourceCatalog'
 import { openRoute } from '@renderer/services/mainWindowNavigation'
@@ -100,7 +101,7 @@ export function MarketplaceTemplates({
             description={item.description || item.prompt.replace(/\s+/g, ' ')}
             icon={
               <div className="size-10 shrink-0">
-                <EmojiIcon emoji={item.avatar} fluid className="rounded-xl" />
+                <NeutralEmojiIcon emoji={item.avatar} fluid className="rounded-xl" />
               </div>
             }
             onOpen={(event) => {
@@ -147,7 +148,7 @@ export function MarketplaceTemplates({
                 type={t('marketplace.type.agent')}
                 icon={
                   <div className="size-14 shrink-0">
-                    <EmojiIcon
+                    <NeutralEmojiIcon
                       emoji={selected.avatar}
                       fluid
                       className="rounded-2xl border border-border-subtle bg-background shadow-sm"

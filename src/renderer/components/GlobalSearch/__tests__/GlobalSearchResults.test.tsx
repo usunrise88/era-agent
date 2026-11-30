@@ -98,6 +98,27 @@ it('lets the locale control settings title order and punctuation', () => {
   expect(screen.getByText('settings.provider.title (title.settings)')).toBeInTheDocument()
 })
 
+it('draws a result avatar saved as an icon token instead of printing it', () => {
+  render(
+    <GlobalSearchRow
+      {...props}
+      item={{
+        kind: 'result',
+        id: 'assistant:1',
+        result: {
+          type: 'assistant',
+          id: '1',
+          title: 'Courier',
+          emoji: 'iconoir:telegram',
+          target: { assistantId: '1' }
+        }
+      }}
+    />
+  )
+  expect(screen.getByRole('option')).not.toHaveTextContent('iconoir:')
+  expect(screen.getByRole('option').querySelector('[data-iconoir-token="iconoir:telegram"] svg')).not.toBeNull()
+})
+
 type RowItem = Exclude<GlobalSearchPanelItem, { kind: 'message' | 'message-parent' }>
 const props = { active: false, language: 'en-US', query: '', onMouseEnter: vi.fn(), onOpen: vi.fn() }
 

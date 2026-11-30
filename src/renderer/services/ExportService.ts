@@ -47,6 +47,7 @@ import {
 } from '@renderer/utils/message/find'
 import type { ContentHash } from '@shared/data/types/file'
 import { AbsoluteFilePathSchema, type FileVersion } from '@shared/types/file'
+import { isIconoirAvatarToken } from '@shared/utils/avatarIcon'
 import { getActiveBrand } from '@shared/utils/brand'
 import { createFilePathHandle } from '@shared/utils/file'
 
@@ -241,7 +242,8 @@ const getRoleText = async (
     return '🤖 System'
   } else {
     // Prefer the frozen producing author (survives rename/delete); fall back to the generic label.
-    const emoji = author?.emoji || '🤖'
+    // Markdown has no way to draw an icon token, so it takes the generic mark.
+    const emoji = author?.emoji && !isIconoirAvatarToken(author.emoji) ? author.emoji : '🤖'
     const authorLabel = author?.name || 'Assistant'
     let assistantText = `${emoji} `
     if (showModelNameInMarkdown && modelName) {

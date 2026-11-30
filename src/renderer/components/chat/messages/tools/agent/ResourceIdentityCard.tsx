@@ -6,6 +6,7 @@ import { Button, Tooltip } from '@cherrystudio/ui'
 import { dataApiService } from '@data/DataApiService'
 import { useQuery } from '@data/hooks/useDataApi'
 import { loggerService } from '@logger'
+import { drawIconoirTokens } from '@renderer/components/Avatar/AvatarGlyph'
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { resolveChatEntryTopicIdForAssistant } from '@renderer/utils/conversationEntry'
 import { cn } from '@renderer/utils/style'
@@ -115,7 +116,7 @@ export function ResourceIdentityCard({ result }: { result: ResourceIdentityResul
         <ul className="space-y-1 rounded-md bg-muted/50 px-2.5 py-2">
           {result.summary.map((line) => (
             <li key={line} className="truncate text-foreground text-xs leading-4" title={line}>
-              {line}
+              {drawIconoirTokens(line)}
             </li>
           ))}
         </ul>
