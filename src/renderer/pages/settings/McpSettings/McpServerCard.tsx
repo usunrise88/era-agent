@@ -21,6 +21,7 @@ import { formatErrorMessage } from '@renderer/utils/error'
 import { cn } from '@renderer/utils/style'
 import type { UpdateMcpServerDto } from '@shared/data/api/schemas/mcpServers'
 import type { McpServer } from '@shared/data/types/mcpServer'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import { useMcpServerTrust } from './useMcpServerTrust'
 
@@ -217,8 +218,10 @@ const McpServerCard: FC<McpServerCardProps> = ({ server, onEdit }) => {
             <ActiveDot $state={server.isActive ? runtimeStatus.state : 'disabled'} />
           )}
           {server.logoUrl && <ServerLogo src={server.logoUrl} alt={`${server.name} logo`} />}
-          <ServerNameText title={server.name} className={server.isActive ? 'text-foreground' : 'text-muted-foreground'}>
-            {server.name}
+          <ServerNameText
+            title={getMcpServerDisplayName(server.name)}
+            className={server.isActive ? 'text-foreground' : 'text-muted-foreground'}>
+            {getMcpServerDisplayName(server.name)}
           </ServerNameText>
         </ServerNameCell>
 

@@ -13,6 +13,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, ScrollAre
 import { ContextUsageSummary } from '@renderer/components/chat/contextUsage'
 import { useMcpServers } from '@renderer/hooks/useMcpServer'
 import { parseFunctionCallToolName } from '@shared/ai/tools/mcpToolName'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 const CATEGORY_KEYS: Record<ContextCategoryKey | 'buffer' | 'free', string> = {
   'system-prompt': 'system_prompt',
@@ -159,7 +160,7 @@ function AgentContextUsageDetails({
   const formatExact = (tokens: number) => tokens.toLocaleString(i18n.resolvedLanguage)
   const groups = Map.groupBy(resources ?? [], (resource) => resource.category)
   const { mcpServers } = useMcpServers(undefined, { enabled: groups.has('mcp-tools') })
-  const serverNames = new Map(mcpServers.map((server) => [server.id, server.name]))
+  const serverNames = new Map(mcpServers.map((server) => [server.id, getMcpServerDisplayName(server.name)]))
 
   return (
     <>

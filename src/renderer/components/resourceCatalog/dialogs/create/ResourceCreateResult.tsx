@@ -16,6 +16,7 @@ import { useInstalledSkills } from '@renderer/hooks/useSkills'
 import { permissionModeCards } from '@renderer/utils/agent'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import { isQrLoginChannel } from '@shared/data/api/schemas/agentChannels'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import { getAgentBuiltinTools } from '../components/builtinTools'
 import type { ResourceCreateWizardFormValues, ResourceCreateWizardKind, ResourceCreateWizardValues } from './types'
@@ -349,7 +350,7 @@ export function ResourceCreateResultView({
           ) : null}
           <SummaryRow label={t('library.config.agent.section.tools.tab.mcp')}>
             {namesOf(
-              mcpServers,
+              mcpServers.map(({ id, name }) => ({ id, name: getMcpServerDisplayName(name) })),
               values.mcpServerIds ?? [],
               isAgent ? t('library.config.dialogs.create.result.empty.not_bound') : notAdded
             )}

@@ -38,7 +38,7 @@ import {
   type McpProviderKey
 } from '@renderer/utils/mcpDiscovery'
 import type { McpServerPreset } from '@shared/data/presets/mcpServers'
-import { BuiltinMcpServerNames } from '@shared/utils/mcp'
+import { BuiltinMcpServerNames, getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import {
   MarketplaceCard,
@@ -158,7 +158,7 @@ export function MarketplaceMcp({
       <Action
         size={full ? 'sm' : 'icon-sm'}
         aria-busy={adding}
-        aria-label={label + ': ' + preset.name}
+        aria-label={label + ': ' + getMcpServerDisplayName(preset.name)}
         title={label}
         disabled={catalog.isLoading || Boolean(catalog.error) || adding}
         onClick={() => void add(preset)}>
@@ -273,7 +273,7 @@ export function MarketplaceMcp({
         items={visible}
         renderItem={(preset) => (
           <MarketplaceCard
-            name={preset.name}
+            name={getMcpServerDisplayName(preset.name)}
             description={description(preset)}
             icon={<BuiltinMcpIcon name={preset.name} />}
             onOpen={(event) => {
@@ -308,7 +308,7 @@ export function MarketplaceMcp({
             <>
               <MarketplaceDetailHeader
                 curated
-                name={selected.name}
+                name={getMcpServerDisplayName(selected.name)}
                 description={description(selected)}
                 type={t('marketplace.type.mcp')}
                 icon={<BuiltinMcpIcon name={selected.name} large />}

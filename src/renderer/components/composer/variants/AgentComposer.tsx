@@ -91,6 +91,7 @@ import { getKnowledgeBaseIdsFromParts, withKnowledgeScopePart } from '@shared/da
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
 import type { LocalSkill } from '@shared/types/skill'
 import { getActiveBrand } from '@shared/utils/brand'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import { CherryCloudQuotaNotice } from '../CherryCloudQuotaNotice'
 import { useComposerLayerActive } from '../ComposerContext'
@@ -1024,7 +1025,7 @@ const AgentComposerInner = ({
               const description = `${skill.frontmatter.description} — ${skill.uri}`
               return {
                 id: `mcp-skill:${JSON.stringify([skill.serverId, skill.uri])}`,
-                label: `${skill.frontmatter.name} · ${skill.serverName}`,
+                label: `${skill.frontmatter.name} · ${getMcpServerDisplayName(skill.serverName)}`,
                 icon: <McpLogo />,
                 description:
                   (serverNameCounts.get(skill.serverName) ?? 0) > 1

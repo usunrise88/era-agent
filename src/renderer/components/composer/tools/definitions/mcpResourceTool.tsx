@@ -14,6 +14,7 @@ import { toast } from '@renderer/services/toast'
 import { isSupportedToolUse } from '@renderer/utils/assistant'
 import { DEFAULT_MCP_MODE } from '@shared/data/types/assistant'
 import type { McpResource } from '@shared/types/mcp'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 import { mcpResourceToComposerToken } from '../../variants/shared/composerTokens'
 
@@ -230,7 +231,7 @@ export const McpResourceComposerRuntime = ({ context }: { context: McpResourceTo
         description: resource.description || (isBinary ? resource.mimeType : undefined) || resource.uri,
         filterText: [resource.name, resource.uri, resource.description, resource.serverName].filter(Boolean).join(' '),
         icon: <McpLogo aria-hidden />,
-        suffix: resource.serverName,
+        suffix: getMcpServerDisplayName(resource.serverName),
         action: (options: QuickPanelCallBackOptions) => void handleSelect(resource, options)
       }
     })

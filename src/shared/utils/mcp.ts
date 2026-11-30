@@ -28,6 +28,10 @@ export type BuiltinMcpServerName = (typeof BuiltinMcpServerNames)[keyof typeof B
 
 export const BuiltinMcpServerNamesArray = Object.values(BuiltinMcpServerNames)
 
+/** The name people read. The stored name stays: seeding, sign-in and result cards match on it. */
+export const getMcpServerDisplayName = (name: string): string =>
+  name === BuiltinMcpServerNames.dialogist ? 'Dialogist' : name
+
 export const isBuiltinMcpServerName = (name: string): name is BuiltinMcpServerName => {
   return BuiltinMcpServerNamesArray.some((n) => n === name)
 }

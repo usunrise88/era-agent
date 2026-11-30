@@ -22,6 +22,7 @@ import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
 import type { McpRuntimeStatus } from '@shared/data/cache/cacheValueTypes'
 import { DEFAULT_MCP_MODE, type McpMode } from '@shared/data/types/assistant'
 import type { McpServer } from '@shared/data/types/mcpServer'
+import { getMcpServerDisplayName } from '@shared/utils/mcp'
 
 export const MCP_STATUS_LAUNCHER_ID = 'mcp-status'
 
@@ -90,7 +91,7 @@ function createMcpStatusItem(
 
   return {
     id: `mcp-status:${server.id}`,
-    label: server.name,
+    label: getMcpServerDisplayName(server.name),
     description,
     filterText: [server.name, server.description, description].filter(Boolean).join(' '),
     icon: <McpLogo aria-hidden />
