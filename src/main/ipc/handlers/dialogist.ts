@@ -54,6 +54,7 @@ export const dialogistHandlers: IpcHandlersFor<typeof dialogistRequestSchemas> =
     return authService.switchOrg(input.orgId)
   },
   'dialogist.entities.list': async ({ type }) => dialogistEntityService.list(type),
+  'dialogist.starters.list': async ({ agentId }) => dialogistEntityService.listStarters(agentId),
   'dialogist.product.open': async ({ webviewId, url }, { senderId }) => {
     await application.getOptional('DialogistWebSessionService')?.openInGuest(webviewId, url, senderId)
   },

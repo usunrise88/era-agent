@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
 import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { BrandEmptyChatBackdrop } from '@renderer/components/brand/BrandEmptyChatBackdrop'
@@ -16,6 +18,8 @@ export interface ConversationGreetingProps {
   /** Saved emoji shown when an image `avatar` fails to load. */
   fallbackEmoji?: string
   title: string
+  /** Rendered under the greeting, e.g. starter questions. */
+  children?: ReactNode
 }
 
 /**
@@ -27,7 +31,7 @@ export interface ConversationGreetingProps {
  * space above the docked composer via the bottom-overlay inset, so it reads as
  * connected to the input.
  */
-export function ConversationGreeting({ avatar, fallbackEmoji, title }: ConversationGreetingProps) {
+export function ConversationGreeting({ avatar, fallbackEmoji, title, children }: ConversationGreetingProps) {
   const inset = useChatBottomOverlayInset()
   const { theme } = useTheme()
   const brand = getActiveBrand()
@@ -88,6 +92,7 @@ export function ConversationGreeting({ avatar, fallbackEmoji, title }: Conversat
           </>
         )}
       </div>
+      {children}
     </div>
   )
 }

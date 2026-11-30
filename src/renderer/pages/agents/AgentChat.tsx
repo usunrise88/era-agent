@@ -34,6 +34,7 @@ import PermissionRequestComposer, {
 import { DoctorPopup } from '@renderer/components/doctor'
 import { ResourceEditDialogEventHost } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { useCache, useSharedCache } from '@renderer/data/hooks/useCache'
+import { DialogistStarters } from '@renderer/enterprise/dialogist/DialogistStarters'
 import { useAgentModelFilter } from '@renderer/hooks/agent/useAgentModelFilter'
 import { useAgentWorkspaceWarning } from '@renderer/hooks/agent/useAgentWorkspaceWarning'
 import { useUpdateSession } from '@renderer/hooks/agent/useSession'
@@ -741,8 +742,11 @@ const AgentChatSessionCenter = ({
                 ? getAgentAvatarFromConfiguration(activeAgent.configuration, activeAgent.avatarSrc)
                 : undefined
             }
-            title={homeWelcomeText ?? ''}
-          />
+            title={homeWelcomeText ?? ''}>
+            {activeAgent && (
+              <DialogistStarters agentId={activeAgent.id} topicId={buildAgentSessionTopicId(runtime.sessionId)} />
+            )}
+          </ConversationGreeting>
         </div>
       )}
       {messageList}

@@ -1,6 +1,11 @@
 import * as z from 'zod'
 
-import { DIALOGIST_MENTION_TYPES, dialogistEntityListSchema } from '@shared/ai/dialogist'
+import {
+  DIALOGIST_MENTION_TYPES,
+  DIALOGIST_STARTERS,
+  dialogistEntityListSchema,
+  type DialogistStarterId
+} from '@shared/ai/dialogist'
 
 import { defineRoute } from '../define'
 
@@ -131,6 +136,15 @@ export const dialogistRequestSchemas = {
   'dialogist.entities.list': defineRoute({
     input: z.strictObject({ type: z.enum(DIALOGIST_MENTION_TYPES) }),
     output: dialogistEntityListSchema
+  }),
+  /** Starter questions for an empty chat of the provisioned Dialogist Agent; none for any other. */
+  'dialogist.starters.list': defineRoute({
+    input: z.strictObject({ agentId: z.string().min(1) }),
+    output: z.strictObject({
+      /** The server to watch: set only for an Agent that can have starters, even while it has none yet. */
+      serverId: z.string().nullable(),
+      starters: z.array(z.enum(DIALOGIST_STARTERS.map((starter) => starter.id) as [DialogistStarterId]))
+    })
   }),
   /** Loads a product address in the caller's own Dialogist webview, signed in when the server allows it. */
   'dialogist.product.open': defineRoute({

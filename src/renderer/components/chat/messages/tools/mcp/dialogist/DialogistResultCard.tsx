@@ -53,7 +53,7 @@ import {
   VIEW_KEYS
 } from './dialogistLabels'
 
-const PRODUCT_ICONS: Record<DialogistProduct, LucideIcon> = {
+export const PRODUCT_ICONS: Record<DialogistProduct, LucideIcon> = {
   atlas: BookOpen,
   forge: Bot,
   platform: CircleUserRound,

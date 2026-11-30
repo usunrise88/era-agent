@@ -1,18 +1,23 @@
 import { SdkHttpError, UnauthorizedError } from '@modelcontextprotocol/client'
 
 import { application } from '@application'
+import { agentService } from '@data/services/AgentService'
 import { mcpServerService } from '@data/services/McpServerService'
 import { loggerService } from '@logger'
 import { McpConfigurationError } from '@main/ai/mcp/failureFacts'
 import {
   type DialogistEntityList,
   type DialogistMentionType,
+  type DialogistStarterId,
   isManagedDialogistServer,
+  pickDialogistStarters,
   readDialogistEntities
 } from '@shared/ai/dialogist'
 import type { McpServer } from '@shared/data/types/mcpServer'
 import { getActiveBrand } from '@shared/utils/brand'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
+
+import { readProvisionedDialogistAgentId } from './provisionDialogistAgent'
 
 const logger = loggerService.withContext('DialogistEntityService')
 
@@ -49,9 +54,9 @@ function classify(error: unknown): Exclude<DialogistEntityList['status'], 'ok'> 
 }
 
 /**
- * Lists the objects the `@` menu can mention, through the managed Dialogist MCP server: the same
- * connection, organization and rights the agent's own tools have. It only reads, and a background
- * connection never opens a sign-in window.
+ * What the app reads through the managed Dialogist MCP server on a person's behalf: the objects the
+ * `@` menu can mention and the starter questions. The connection, organization and rights are the
+ * agent's own. It only reads, and a background connection never opens a sign-in window.
  */
 export class DialogistEntityService {
   private readonly cache = new Map<string, { at: number; list: DialogistEntityList }>()
@@ -76,6 +81,23 @@ export class DialogistEntityService {
       timer = setTimeout(() => resolve(failure('error')), DIALOGIST_LIST_TIMEOUT_MS)
     })
     return Promise.race([request, deadline]).finally(() => clearTimeout(timer))
+  }
+
+  /** Only the provisioned Dialogist Agent has them, and only while it keeps the server. */
+  public async listStarters(agentId: string): Promise<{ serverId: string | null; starters: DialogistStarterId[] }> {
+    const none = { serverId: null, starters: [] }
+    const server = this.findServer()
+    if (!server || agentId !== readProvisionedDialogistAgentId()) return none
+    if (application.getOptional('DialogistAuthService')?.getState().phase !== 'signed-in') return none
+    if (!agentService.getAgent(agentId)?.mcps?.includes(server.id)) return none
+    try {
+      const tools = await application.get('McpRuntimeService').listTools(server.id)
+      const names = tools.map((tool) => tool.name).filter((name) => !server.disabledTools?.includes(name))
+      return { serverId: server.id, starters: pickDialogistStarters(names) }
+    } catch (error) {
+      logger.warn('Failed to list Dialogist starter questions', { error })
+      return { serverId: server.id, starters: [] }
+    }
   }
 
   private findServer(): McpServer | undefined {
