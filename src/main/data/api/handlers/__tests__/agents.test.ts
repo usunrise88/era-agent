@@ -1,3 +1,4 @@
+import { MockApplicationUtils } from '@test-mocks/main/application'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErrorCode } from '@shared/data/api/errors'
@@ -166,6 +167,22 @@ describe('agentHandlers', () => {
 
       expect(updateAgentMock).toHaveBeenCalledWith(AGENT_ID, { name: 'Updated' })
       expect(result).toMatchObject({ name: 'Updated' })
+    })
+
+    it('checks only the organization bases being added, so a stale one cannot block unbinding', async () => {
+      const assertReadable = vi.fn()
+      MockApplicationUtils.setService('AtlasKnowledgeService', { assertKnowledgeBasesReadable: assertReadable })
+      getAgentMock.mockReturnValueOnce({ ...mockAgent, knowledgeBaseIds: ['kb-gone', 'kb-kept'] })
+      updateAgentMock.mockReturnValueOnce(mockAgent)
+
+      await agentHandlers['/agents/:agentId'].PATCH({
+        params: { agentId: AGENT_ID },
+        body: { knowledgeBaseIds: ['kb-gone', 'kb-new'] }
+      })
+
+      expect(assertReadable).toHaveBeenCalledWith(['kb-new'])
+      expect(updateAgentMock).toHaveBeenCalledWith(AGENT_ID, { knowledgeBaseIds: ['kb-gone', 'kb-new'] })
+      MockApplicationUtils.resetServices()
     })
 
     it('throws notFound when agent does not exist on PATCH', async () => {
