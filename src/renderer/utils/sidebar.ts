@@ -160,6 +160,7 @@ export function isSidebarAppEnabled(id: SidebarAppId, brand: BrandProfile = getA
   if (id === 'paintings') return brand.features.imageGeneration
   if (id === 'translate') return brand.features.translation
   if (id === 'code_tools') return brand.features.codeTools
+  if (id === 'assistants') return brand.features.chatWorkspace
   return true
 }
 

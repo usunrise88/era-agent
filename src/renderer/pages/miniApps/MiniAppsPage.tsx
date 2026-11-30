@@ -254,7 +254,8 @@ const MiniAppsPage: FC = () => {
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-6">
                       {dialogistProducts.map((product) => {
                         const label = product.name[i18n.language] ?? product.name.en ?? product.id
-                        const available = product.state === 'active'
+                        // The manifest names the launcher state: only `ready` opens, the rest say why.
+                        const available = product.state === 'ready'
                         return (
                           <button
                             key={product.id}

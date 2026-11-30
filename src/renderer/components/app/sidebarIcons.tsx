@@ -3,7 +3,6 @@ import {
   ChatLines,
   Clock,
   Code,
-  CursorPointer,
   Database,
   Folder,
   Notes,
@@ -16,6 +15,7 @@ import {
   Translate,
   ViewGrid
 } from 'iconoir-react'
+import { Bot } from 'lucide-react'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 
 import type { SidebarAppId } from '@renderer/utils/sidebar'
@@ -26,6 +26,14 @@ export interface SidebarIconProps extends Omit<SVGProps<SVGSVGElement>, 'ref'> {
 }
 
 type SidebarIconComponent = (props: SidebarIconProps) => ReactNode
+
+function wrapLucide(
+  Icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
+): SidebarIconComponent {
+  return function WrappedSidebarIcon({ size = 18, strokeWidth = 1.65, ...rest }: SidebarIconProps) {
+    return <Icon size={size} strokeWidth={strokeWidth} {...(rest as Record<string, unknown>)} />
+  }
+}
 
 function wrapIconoir(Icon: ComponentType<SVGProps<SVGSVGElement>>): SidebarIconComponent {
   return function WrappedSidebarIcon({ size = 18, strokeWidth = 1.65, ...rest }: SidebarIconProps) {
@@ -39,7 +47,7 @@ function wrapIconoir(Icon: ComponentType<SVGProps<SVGSVGElement>>): SidebarIconC
  */
 export const SIDEBAR_ICON_COMPONENTS = {
   assistants: wrapIconoir(ChatBubble),
-  agents: wrapIconoir(CursorPointer),
+  agents: wrapLucide(Bot),
   scheduled_tasks: wrapIconoir(Clock),
   paintings: wrapIconoir(Palette),
   marketplace: wrapIconoir(Shop),

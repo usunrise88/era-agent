@@ -20,6 +20,8 @@ export interface BrandFeatures {
   readonly translation: boolean
   /** Code Mate (CLI tooling workspace) in the sidebar and the new-tab app menu. */
   readonly codeTools: boolean
+  /** The assistant chat workspace. Era runs everything through agents, so it hides it. */
+  readonly chatWorkspace: boolean
 }
 
 export interface BrandProfile {
@@ -102,7 +104,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
       dialogistAuth: true,
       atlasKnowledge: true,
       translation: false,
-      codeTools: false
+      codeTools: false,
+      chatWorkspace: false
     }
   },
   cherry: {
@@ -145,7 +148,8 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
       dialogistAuth: false,
       atlasKnowledge: false,
       translation: true,
-      codeTools: true
+      codeTools: true,
+      chatWorkspace: true
     }
   }
 }
