@@ -8,6 +8,7 @@ import { preferenceTable } from '@data/db/schemas/preference'
 import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { agentService } from '@data/services/AgentService'
+import { agentSessionService } from '@data/services/AgentSessionService'
 import { insertManyWithOrderKey, insertWithOrderKey } from '@data/services/utils/orderKey'
 import { loggerService } from '@logger'
 import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
@@ -37,6 +38,7 @@ import { getActiveBrand } from '@shared/utils/brand'
 import { deriveModelGroupName } from '@shared/utils/model'
 
 import type { DialogistAuthService, FetchLike } from './DialogistAuthService'
+import { type ProvisionedDialogistAgent, provisionDialogistAgentsTx } from './provisionDialogistAgents'
 
 const logger = loggerService.withContext('DialogistProvisioningService')
 const PROVISIONING_TIMEOUT_MS = 30_000
@@ -432,6 +434,7 @@ export class DialogistProvisioningService extends BaseService {
     let providerIsEnabled: boolean | null = null
     let modelIsEnabled: boolean | null = null
     let updatedAgentIds: string[] = []
+    let createdAgents: ProvisionedDialogistAgent[] = []
 
     dbService.withWriteTx((tx) => {
       const [existingProvider] = tx
@@ -563,6 +566,7 @@ export class DialogistProvisioningService extends BaseService {
         // Agents point at their model by row id, so the assistants migration below never
         // reaches them: a seeded `dialogist::qwen-3.8-27b` kept chat asking for a model.
         updatedAgentIds = agentService.repointAgentModelsTx(tx, retiredIds, uniqueModelId, { fillEmpty: true })
+        createdAgents = provisionDialogistAgentsTx(tx, uniqueModelId)
 
         const assistants = tx
           .select({ id: assistantTable.id, modelId: assistantTable.modelId })
@@ -653,5 +657,13 @@ export class DialogistProvisioningService extends BaseService {
       effects.push({ endpoint: '/agents', kind: 'projection', entityIds: updatedAgentIds })
     }
     notifyDataApiDataChange(effects)
+
+    for (const { agent } of createdAgents) {
+      agentService.emitAgentCreated(agent)
+    }
+    agentSessionService.notifyReadModelChange(
+      createdAgents.map(({ sessionId }) => sessionId),
+      'membership'
+    )
   }
 }

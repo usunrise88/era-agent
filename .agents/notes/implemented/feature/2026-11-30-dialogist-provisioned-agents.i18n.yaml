@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-11-30-dialogist-provisioned-agents.md
+2026-11-30-dialogist-provisioned-agents.md: e7ae00c12010794286c04f7f95675bf8b140fdd2
+2026-11-30-dialogist-provisioned-agents.zh.md: b094e46d6384e09079a344df57e7651f66ec7972

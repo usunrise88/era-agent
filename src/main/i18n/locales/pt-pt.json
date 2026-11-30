@@ -44,6 +44,8 @@
   "agent.config_tool.value.none": "Nenhum",
   "agent.config_tool.value.uploaded_image": "Imagem carregada",
   "agent.import.missing_file": "Anexo indisponível na exportação: {{name}}",
+  "agent.provisioned.dialogist.name": "Agente Dialogist",
+  "agent.provisioned.general.name": "Agente geral",
   "agent.session.claude.runtime_unavailable": "O Claude Agent ainda não está pronto. Aguarde a conclusão da transferência ou tente novamente.",
   "agent.session.fork.execution_not_inherited": "A execução não foi herdada por esta ramificação da sessão.",
   "agent.session.new": "Nova tarefa",
