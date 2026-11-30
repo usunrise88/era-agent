@@ -33,6 +33,10 @@ module.exports = async function createEraEditionConfig() {
         repo: 'era-agent'
       }
     ],
+    // latest.yml shows these in the app; without them the base config's Cherry Studio notes ship.
+    releaseInfo: {
+      releaseNotes: fs.readFileSync(path.join(__dirname, 'build/brand/era/release-notes.md'), 'utf-8')
+    },
     extraResources: [
       ...baseExtraResources,
       {
