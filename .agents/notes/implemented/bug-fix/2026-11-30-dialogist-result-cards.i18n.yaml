@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-11-30-dialogist-result-cards.md
+2026-11-30-dialogist-result-cards.md: ceecb385c724b3dab6c551c24e4a134a9a7c40c7
+2026-11-30-dialogist-result-cards.zh.md: 8c31f150a6fef8d8e25787bdd587adab26de8d28

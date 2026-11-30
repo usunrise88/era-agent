@@ -18,6 +18,7 @@ import {
   WEB_SEARCH_TOOL_NAME,
   webSearchOutputSchema
 } from '@shared/ai/builtinTools'
+import { DIALOGIST_CARD_KEY } from '@shared/ai/dialogist'
 import type { LivePartPatch, NonTextPartWrite, PartPlacement } from '@shared/ai/messageProjection'
 import {
   type DeferredToolOutput,
@@ -312,9 +313,11 @@ function projectResult<T extends Extract<CherryMessagePart, { state: 'output-err
       ref.topicId.startsWith('agent-session:') &&
       exceedsToolOutputTransportLimit({ output, resultProviderMetadata: part.resultProviderMetadata })
     ) {
+      // A result card is small and drawn without a fetch, so it stays on the part.
+      const card = part.resultProviderMetadata.cherry?.[DIALOGIST_CARD_KEY]
       return {
         ...part,
-        resultProviderMetadata: undefined,
+        resultProviderMetadata: card === undefined ? undefined : { cherry: { [DIALOGIST_CARD_KEY]: card } },
         output: {
           ...(isDeferredToolOutput(output) ? output : withCitationSkeleton({ $deferredToolResult: ref }, output)),
           archivedProviderMetadata: true

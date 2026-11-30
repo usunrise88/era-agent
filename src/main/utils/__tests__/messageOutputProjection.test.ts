@@ -412,4 +412,26 @@ describe('message tool-output projection', () => {
       DEFER_TOOL_OUTPUT_BYTES
     )
   })
+
+  // Catches a result card vanishing when output and card together exceed the budget: the archive
+  // would take the metadata with it, and an on-demand read returns the output alone.
+  it('keeps a result card on an agent part whose output and metadata are archived', () => {
+    const card = { v: 1, product: 'atlas', view: 'result', blocks: [] }
+    const part: CherryMessagePart = {
+      type: 'dynamic-tool',
+      toolName: 'mcp__server__atlas_search',
+      toolCallId: TOOL_CALL_ID,
+      state: 'output-available',
+      input: {},
+      output: 'x'.repeat(DEFER_TOOL_OUTPUT_BYTES - 512),
+      resultProviderMetadata: { cherry: { dialogistCard: card, tool: { note: 'n'.repeat(1024) } } }
+    }
+
+    const projected = projectMessagePartForRenderer(part, TOPIC_ID, MESSAGE_ID)
+
+    expect(projected).toMatchObject({ output: { archivedProviderMetadata: true } })
+    expect((projected as { resultProviderMetadata?: unknown }).resultProviderMetadata).toEqual({
+      cherry: { dialogistCard: card }
+    })
+  })
 })

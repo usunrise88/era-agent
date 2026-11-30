@@ -1,10 +1,12 @@
 import type { AgentToolResult, ToolDefinition } from '@earendil-works/pi-coding-agent'
+import type { JSONValue } from 'ai'
 import * as z from 'zod'
 
 import { type LivePartInput } from '@cherrystudio/agent-runtime'
 import { CHERRY_MCP_SERVER } from '@main/ai/toolApproval/builtinToolPolicy'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import { REPORT_ARTIFACTS_TOOL_NAME, reportArtifactsInputSchema } from '@shared/ai/builtinTools'
+import { DIALOGIST_CARD_KEY } from '@shared/ai/dialogist'
 import { PI_TOOL_CALL_TOOL_NAME, PI_TOOL_EXEC_TOOL_NAME, PI_TOOL_SEARCH_TOOL_NAME } from '@shared/ai/piBuiltinTools'
 import { parseFunctionCallToolName } from '@shared/ai/tools/mcpToolName'
 import type { McpServer } from '@shared/data/types/mcpServer'
@@ -73,14 +75,17 @@ export class PiMessageMetadata {
       providerExecuted: true,
       callProviderMetadata: { ...metadata, pi: { ...part.callProviderMetadata?.pi, ...metadata.pi } }
     }
-    return part.state === 'output-available'
-      ? {
-          ...part,
-          ...decoration,
-          output: projectPiToolOutput(part.toolName, part.output),
-          resultProviderMetadata: metadata
-        }
-      : { ...part, ...decoration }
+    if (part.state !== 'output-available') return { ...part, ...decoration }
+    // The card travels beside the output: the output is what history replays to a model.
+    const card = dialogistCardOf(part)
+    return {
+      ...part,
+      ...decoration,
+      output: projectPiToolOutput(part.toolName, part.output),
+      resultProviderMetadata: card
+        ? { ...metadata, cherry: { ...metadata.cherry, [DIALOGIST_CARD_KEY]: card } }
+        : metadata
+    }
   }
 
   decorateLive(event: LivePartInput): LivePartInput {
@@ -144,6 +149,14 @@ export class PiMessageMetadata {
       ]
     }
   }
+}
+
+/** The card Main built for a managed Dialogist result; a part decorated before keeps the one it has. */
+function dialogistCardOf(part: Extract<CherryMessagePart, { type: 'dynamic-tool'; state: 'output-available' }>) {
+  const details = (part.output as { details?: Record<string, unknown> } | null | undefined)?.details
+  return (details?.[DIALOGIST_CARD_KEY] ?? part.resultProviderMetadata?.cherry?.[DIALOGIST_CARD_KEY]) as
+    | JSONValue
+    | undefined
 }
 
 type PiToolContent = AgentToolResult<unknown>['content'][number]

@@ -124,7 +124,13 @@ export class PiDurableRuntimeConnection implements AgentRuntimeConnection {
     (id) => this.childOrigin(id),
     (event) => this.events.push(event)
   )
-  private readonly adapter = new PiMessageMetadata((name) => this.desktop?.mcp.metadata.get(name))
+  private readonly adapter = new PiMessageMetadata((name) => {
+    const tool = this.desktop?.mcp.metadata.get(name)
+    // Policy lookups keep the runtime key; people see the server's name rather than its id.
+    return (
+      tool && { type: tool.type, name: tool.name, serverId: tool.serverId, serverName: tool.label ?? tool.serverName }
+    )
+  })
   private retryUpdates: Promise<void> = Promise.resolve()
   private publishedBackground?: DurableObservation['backgroundResults']
   private publishedFollowups?: readonly DurableFollowup[]

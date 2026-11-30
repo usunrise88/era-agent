@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -26,12 +27,13 @@ import { connectMcpTestClient } from '@test-helpers/mcp/client'
 import { MockApplicationUtils } from '@test-mocks/main/application'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- The integration test connects the renderer subscriber over an in-process IPC fixture.
 import { projectionIpc } from '@test-mocks/renderer/ProjectionIpc'
+import type { DynamicToolUIPart } from 'ai'
 import { eq } from 'drizzle-orm'
 import { v7 as uuid } from 'uuid'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { application } from '@application'
-import { runtimeId, type InputState } from '@cherrystudio/agent-runtime'
+import { applyMessageParts, runtimeId, type InputState, type RuntimeMessage } from '@cherrystudio/agent-runtime'
 import type {
   createPiDurableRuntime,
   DurableObservation,
@@ -66,7 +68,14 @@ import { toolApprovalRegistry } from '@main/ai/toolApproval/ToolApprovalRegistry
 import type { ToolGuardInteractionState } from '@main/ai/toolApproval/toolGuards'
 import { serializeError } from '@main/ai/utils/serializeError'
 import { BaseService } from '@main/core/lifecycle/BaseService'
+import { projectMessagePartForRenderer } from '@main/utils/messageOutputProjection'
 import { getShellEnv } from '@main/utils/shellEnv'
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- The card path crosses to the renderer's pure functions.
+import {
+  cardOfCall,
+  mcpCall,
+  storedCard
+} from '@renderer/components/chat/messages/tools/mcp/dialogist/dialogistCardSource'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- Run the renderer reducer against real Main and native events in the integration test.
 import { MessageProjectionService } from '@renderer/services/aiTransport/MessageProjectionService'
 import { AGENT_SESSION_STREAM_TOPIC_CACHE_KEY } from '@shared/ai/agentSessionStreamTopic'
@@ -89,6 +98,7 @@ import { subagentCall, gate, toolCallPart } from '../../../../../packages/agent-
 import type * as AgentMcpServers from '../agentMcpServers'
 import type * as GatewayBinding from '../pi/gatewayModelBinding'
 import type { PiConnectionSnapshot } from '../pi/piConnectionSignature'
+import { buildPiMcpToolName } from '../pi/piMcpExtension'
 import { runtimeDriverRegistry } from '../registry'
 import type { AgentRuntimeConnectInput, AgentRuntimeEvent } from '../types'
 import { allocateDurableBackendTx, prepareDurableBranch, reserveDurableBranchTx } from './durableContext'
@@ -113,6 +123,9 @@ const mocks = vi.hoisted(() => ({
   interaction: vi.fn<() => ToolGuardInteractionState>(),
   delegated: vi.fn(),
   adopt: vi.fn(),
+  callTool: undefined as
+    | ((input: { name: string }) => Promise<{ content: unknown[]; structuredContent?: unknown }>)
+    | undefined,
   backendError: undefined as ((error: unknown) => void) | undefined
 }))
 vi.mock('@application', async () => {
@@ -131,9 +144,10 @@ vi.mock('@application', async () => {
       getConnectedServerInstructions: () => undefined,
       onCatalogChanged: () => ({ dispose() {} }),
       onResourceUpdated: () => ({ dispose() {} }),
-      callTool: async ({ interactionContext }: { interactionContext: { model?: string } }) => ({
-        content: [{ type: 'text', text: `Sampling model: ${interactionContext.model}` }]
-      })
+      callTool: async (call: { name: string; interactionContext: { model?: string } }) =>
+        mocks.callTool?.(call) ?? {
+          content: [{ type: 'text', text: `Sampling model: ${call.interactionContext.model}` }]
+        }
     },
     AgentSessionRuntimeService: {
       getInteractionState: mocks.interaction,
@@ -251,6 +265,7 @@ describe('desktop Pi Durable connection', () => {
     }
     mocks.capture.mockImplementation(async () => snapshot)
     mocks.mcpServers.mockReset().mockReturnValue({})
+    mocks.callTool = undefined
     mocks.catalog.mockReset().mockReturnValue([])
     mocks.prompt.mockReset().mockResolvedValue({ base: { kind: 'custom', content: 'You are Cherry.' }, blocks: [] })
     setScript([assistantReply('Hello world')])
@@ -560,6 +575,153 @@ describe('desktop Pi Durable connection', () => {
       }
     }
   )
+
+  // Catches cards lost between a Dialogist answer and the renderer: direct calls, calls made from a codemode
+  // script, and answers cut for the model so that the stored text no longer parses.
+  it('carries Dialogist result cards through the real runtime without changing what the model reads', async () => {
+    const { buildAgentMcpServers } = await vi.importActual<typeof AgentMcpServers>('../agentMcpServers')
+    const dialogist = McpServerSchema.parse({
+      id: randomUUID(),
+      name: '@cherry/dialogist',
+      installSource: 'builtin',
+      isActive: true
+    })
+    const lookalike = McpServerSchema.parse({
+      id: randomUUID(),
+      name: 'Lookalike',
+      installSource: 'manual',
+      isActive: true
+    })
+    snapshot.agent.mcps = [dialogist.id, lookalike.id]
+    snapshot.mcpServerSnapshots = new Map([dialogist, lookalike].map((server) => [server.id, server]))
+    mocks.mcpServers.mockImplementation((...args: Parameters<typeof buildAgentMcpServers>) => {
+      const servers = buildAgentMcpServers(...args)
+      return { [dialogist.id]: servers[dialogist.id], [lookalike.id]: servers[lookalike.id] }
+    })
+    const answers: Record<string, unknown> = {
+      atlas_kb_list: [{ id: uuid(), name: 'Регламенты', status: 'active', active: true, chunk_count: 12 }],
+      atlas_ask: { answer: 'Да [1].', sources: [{ title: 'FAQ', uri: 'https://example.com/faq' }] },
+      atlas_search: {
+        results: Array.from({ length: 60 }, (_, index) => ({
+          text: `Фрагмент ${index} ${'щ'.repeat(600)}`,
+          title: `Источник ${index}`,
+          score: 1
+        }))
+      },
+      prism_query: { columns: [{ name: 'conversation.count', role: 'measure', unit: 'count' }], rows: [[7]] },
+      prism_catalog: {
+        entities: [{ measures: [{ name: 'conversation.count', title: { ru: 'Диалоги', en: 'Conversations' } }] }]
+      }
+    }
+    mocks.catalog.mockImplementation((serverId: string) =>
+      Object.keys(answers).map((name) => ({
+        name,
+        description: `atlas ${name}`,
+        inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
+        id: name,
+        serverId,
+        serverName: serverId,
+        type: 'mcp'
+      }))
+    )
+    mocks.callTool = async ({ name }) => {
+      const payload = answers[name]
+      // The server answers indented text plus structured content, with arrays wrapped as `{result}`.
+      return {
+        content: [{ type: 'text', text: JSON.stringify(payload, null, 1) }],
+        structuredContent: Array.isArray(payload) ? { result: payload } : payload
+      }
+    }
+    const named = (tool: string, serverId = dialogist.id) => buildPiMcpToolName(serverId, tool)
+    const calls = (...content: ReturnType<typeof toolCallPart>[]) => ({
+      ...assistantReply(content),
+      stopReason: 'toolUse' as const
+    })
+    setScript([
+      calls(toolCallPart('load', 'tool_search', { query: 'atlas', limit: 20 })),
+      calls(
+        toolCallPart('list', named('atlas_kb_list')),
+        toolCallPart('ask', named('atlas_ask'), { query: 'Можно вернуть?' }),
+        toolCallPart('big', named('atlas_search'), { query: 'пломбы' }),
+        toolCallPart('foreign', named('atlas_kb_list', lookalike.id)),
+        toolCallPart('stats', named('prism_query'))
+      ),
+      calls(
+        toolCallPart('script', 'codemode', {
+          code: `await tools.${named('atlas_search')}({ query: 'в скрипте' }); await tools.${named('atlas_ask')}({ query: 'q' }); return 'ok'`
+        })
+      ),
+      assistantReply('Готово')
+    ])
+
+    const current = await connect()
+    await current.connection.send({ message: message('Покажи') })
+    await done(current.events, 20_000)
+    expect(current.events.filter((event) => event.type === 'error')).toEqual([])
+
+    // Apply the live events as the product projection does, then read each tool part's final state.
+    const live = new Map<string, RuntimeMessage>()
+    for (const event of current.events) {
+      if (event.type === 'message-projection') {
+        for (const item of event.projection.messages) live.set(item.id, item as RuntimeMessage)
+      }
+      if (event.type === 'message.parts') {
+        const next = applyMessageParts(live.get(event.ref.id)!, event.changes)
+        if (next) live.set(event.ref.id, next)
+      }
+      if (event.type === 'message.tool-output') {
+        const before = live.get(event.ref.id)!
+        live.set(event.ref.id, { ...before, parts: before.parts.with(event.part, event.tool) })
+      }
+    }
+    const parts = new Map(
+      [...live.values()]
+        .flatMap((item) => item.parts as DynamicToolUIPart[])
+        .filter((part) => part.type === 'dynamic-tool' && part.state === 'output-available')
+        .map((part) => [part.toolCallId, part])
+    )
+    const nested = [...parts.values()].filter((part) => part.callProviderMetadata?.pi?.nested)
+    expect(nested.map((part) => part.toolName)).toEqual([named('atlas_search'), named('atlas_ask')])
+
+    // The renderer's own path: the tool response it builds, then the card it picks for it.
+    const shown = (part: DynamicToolUIPart) => {
+      const call = mcpCall(part, part.toolCallId)!
+      return { call, card: cardOfCall(call, storedCard(part), call.response) }
+    }
+    expect(shown(parts.get('list')!).card).toMatchObject({
+      view: 'knowledge_bases',
+      blocks: [{ type: 'rows', rows: [{ title: { text: 'Регламенты' }, status: 'active' }] }]
+    })
+    expect(shown(parts.get('ask')!).card).toMatchObject({
+      view: 'answer',
+      blocks: [{ type: 'answer', sources: [{ href: 'https://example.com/faq' }] }]
+    })
+    const big = parts.get('big')!
+    expect(typeof big.output).toBe('string')
+    expect(shown(big).card).toMatchObject({ view: 'passages', subject: 'пломбы', blocks: [{ type: 'passages' }] })
+    expect(shown(nested[0]).card).toMatchObject({ view: 'passages', subject: 'в скрипте' })
+    expect(shown(nested[1]).card).toMatchObject({ view: 'answer' })
+    // The model never read the catalog, yet the figures carry the product's own names.
+    expect(shown(parts.get('stats')!).card).toMatchObject({
+      blocks: [{ type: 'stats', items: [{ label: { titles: { ru: 'Диалоги' } } }] }]
+    })
+
+    // Server identity: people see the name, and another server's same-named tool carries no card.
+    expect(shown(big).call.tool).toMatchObject({ serverId: dialogist.id, serverName: '@cherry/dialogist' })
+    expect(storedCard(parts.get('foreign')!)).toBeUndefined()
+    expect(shown(parts.get('foreign')!).call.tool).toMatchObject({ serverId: lookalike.id })
+
+    // The card is still on the part after the transport projection the renderer receives it through.
+    const sent = projectMessagePartForRenderer(big, `agent-session:${input.sessionId}`, 'reply')
+    expect(storedCard(sent)).toMatchObject({ view: 'passages' })
+
+    // What the model reads is the server's bounded text, with no trace of the card.
+    const read = script.calls
+      .at(-1)!
+      .messages.flatMap((entry) => (entry.role === 'toolResult' ? [JSON.stringify(entry.content)] : []))
+    expect(read.join()).toContain('MCP result truncated')
+    expect(read.join()).not.toMatch(/dialogistCard|"view":|Диалоги/)
+  })
 
   function setScript(parts: AssistantMessage[], delay?: number) {
     script = scriptedModel(parts, delay)

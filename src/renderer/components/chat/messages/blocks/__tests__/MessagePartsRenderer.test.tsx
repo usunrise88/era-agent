@@ -343,6 +343,12 @@ vi.mock('../TranslationBlock', () => ({
 }))
 
 vi.mock('../BlockErrorFallback', () => ({ __esModule: true, default: () => null }))
+// Only where the card lands is under test here; its content has its own tests.
+vi.mock('../../tools/mcp/dialogist/DialogistResultCard', () => ({
+  DialogistResultCard: ({ card }: any) => <div data-testid="mock-dialogist-card">{card.view}</div>,
+  DialogistLoadingCard: () => null,
+  DialogistErrorCard: () => null
+}))
 vi.mock('../PlaceholderBlock', async (importOriginal) => ({
   ...(await importOriginal<typeof PlaceholderBlockModule>()),
   formatPlaceholderElapsed: () => '1 second',
@@ -370,10 +376,12 @@ const renderPartsTree = (
   actions: MessageListProviderValue['actions'] = {},
   renderConfig: MessageListProviderValue['state']['renderConfig'] = defaultMessageRenderConfig,
   history: Array<{ message: MessageListItem; parts: CherryMessagePart[] }> = [],
-  hoistAttachments = false
+  hoistAttachments = false,
+  state: Partial<MessageListProviderValue['state']> = {}
 ) => {
   const value: MessageListProviderValue = {
     state: {
+      ...state,
       topic: { id: message.topicId, name: 'Topic' } as MessageListProviderValue['state']['topic'],
       messages: [...history.map((entry) => entry.message), message],
       partsByMessageId: Object.fromEntries([
@@ -485,6 +493,53 @@ describe('MessagePartsRenderer', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('shows Dialogist cards above the answer while the tool history stays folded, for that server only', () => {
+    const call = (toolCallId: string, serverId: string) =>
+      ({
+        type: 'dynamic-tool',
+        toolCallId,
+        toolName: `mcp__${serverId}__atlas_kb_list`,
+        state: 'output-available',
+        input: {},
+        output: 'cut off',
+        providerExecuted: true,
+        callProviderMetadata: {
+          cherry: {
+            transport: 'pi-agent',
+            tool: { type: 'mcp', name: 'atlas_kb_list', serverId, serverName: serverId }
+          }
+        },
+        resultProviderMetadata: {
+          cherry: {
+            dialogistCard: {
+              v: 1,
+              product: 'atlas',
+              view: 'knowledge_bases',
+              blocks: [{ type: 'message', message: 'empty' }]
+            }
+          }
+        }
+      }) as unknown as CherryMessagePart
+    const parts = [
+      call('dialogist-call', 'dialogist'),
+      call('foreign-call', 'lookalike'),
+      { type: 'text', text: 'The answer' } as CherryMessagePart
+    ]
+
+    render(
+      renderPartsTree(parts, msg(), {}, defaultMessageRenderConfig, [], false, {
+        isDialogistServer: (serverId) => serverId === 'dialogist'
+      })
+    )
+
+    const card = screen.getByTestId('mock-dialogist-card')
+    expect(screen.getAllByTestId('mock-dialogist-card')).toHaveLength(1)
+    expect(card).toBeVisible()
+    expectNodeBefore(card, screen.getByText('The answer'))
+    // The calls themselves, with their arguments and raw answers, are not opened for the card to show.
+    expect(mockMessageToolsRender).not.toHaveBeenCalled()
   })
 
   describe('leaf rendering', () => {

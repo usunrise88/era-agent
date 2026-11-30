@@ -21,18 +21,9 @@ export function getInitials(name?: string | null, email?: string | null): string
   return source.slice(0, 2).toUpperCase()
 }
 
-export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAuth) {
-  const { t } = useTranslation()
-  const invalidateCache = useInvalidateCache()
-  const [pendingAction, setPendingAction] = useState<DialogistPendingAction>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
-
-  const {
-    data: state,
-    error,
-    isLoading,
-    mutate
-  } = useSWR<DialogistAuthState>(
+/** The sign-in state for readers: no event subscription, and no request while disabled. */
+export function useDialogistAuthState(enabled: boolean) {
+  return useSWR<DialogistAuthState>(
     enabled ? DIALOGIST_AUTH_STATE_KEY : null,
     () => ipcApi.request('dialogist.auth.get_state'),
     {
@@ -41,6 +32,15 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
       revalidateOnReconnect: false
     }
   )
+}
+
+export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAuth) {
+  const { t } = useTranslation()
+  const invalidateCache = useInvalidateCache()
+  const [pendingAction, setPendingAction] = useState<DialogistPendingAction>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const { data: state, error, isLoading, mutate } = useDialogistAuthState(enabled)
 
   const invalidateProvisionedCaches = useCallback(() => {
     void invalidateCache(['/providers', '/models', '/assistants'])

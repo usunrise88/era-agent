@@ -4,10 +4,14 @@ import type { ToolRegistration } from '@earendil-works/pi-durable'
 import type { Schema } from '@earendil-works/pi-schema'
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 
+import { loggerService } from '@logger'
 import { MCP_FORWARDING_TIMEOUT_MS } from '@main/ai/mcp/mcpRequestOptions'
+import { buildDialogistCard, DIALOGIST_CARD_KEY, type PrismTitles, readPrismTitles } from '@shared/ai/dialogist'
 
 import type { AgentMcpServer } from '../agentMcpServers'
 import { buildPiMcpToolName } from '../pi/piMcpExtension'
+
+const logger = loggerService.withContext('durableMcp')
 
 /** A single MCP answer can otherwise pour tens of thousands of tokens into the next full-context request. */
 export const MAX_MCP_TEXT_BYTES = 16 * 1024
@@ -52,7 +56,10 @@ export function boundMcpContent(content: Array<TextContent | ImageContent>): Arr
 export async function createDurableMcp(servers: Record<string, AgentMcpServer>) {
   const { defineTool, defineExtension } = await import('@earendil-works/pi-durable')
   const clients: Client[] = []
-  const metadata = new Map<string, { type: 'mcp'; name: string; serverId: string; serverName: string }>()
+  const metadata = new Map<
+    string,
+    { type: 'mcp'; name: string; serverId: string; serverName: string; label?: string }
+  >()
   const close = () => Promise.all(clients.map((client) => client.close())).then(() => undefined)
   const tools: ToolRegistration[] = []
   try {
@@ -74,10 +81,25 @@ export async function createDurableMcp(servers: Record<string, AgentMcpServer>) 
       } while (cursor)
       const serverId = server.id ?? server.name
       const names = catalog.map((tool) => buildPiMcpToolName(serverId, tool.name))
+      // Prism answers a query with column ids only; their names for people come from its catalog. It is
+      // taken from the model's own catalog call when there was one, else asked once for the cards.
+      const canReadCatalog = server.dialogist && catalog.some((tool) => tool.name === 'prism_catalog')
+      let prismTitles: PrismTitles | undefined
+      const readTitles = async (signal: AbortSignal | undefined) => {
+        if (!canReadCatalog || prismTitles) return prismTitles
+        try {
+          const answer = await client.callTool({ name: 'prism_catalog', arguments: {} }, { signal, timeout: 5000 })
+          if ('content' in answer && answer.isError !== true)
+            prismTitles = readPrismTitles(answer.structuredContent ?? {})
+        } catch (error) {
+          logger.warn('Statistics card keeps the column ids: the catalog did not answer', error as Error)
+        }
+        return prismTitles
+      }
       for (const tool of catalog) {
         const raw = buildPiMcpToolName(serverId, tool.name)
         const name = buildPiMcpToolName(serverId, tool.name, names.indexOf(raw) !== names.lastIndexOf(raw))
-        metadata.set(name, { type: 'mcp', name: tool.name, serverId, serverName: server.name })
+        metadata.set(name, { type: 'mcp', name: tool.name, serverId, serverName: server.name, label: server.label })
         const parameters: Schema<Record<string, unknown>> = tool.inputSchema
         tools.push(
           defineTool({
@@ -103,16 +125,25 @@ export async function createDurableMcp(servers: Record<string, AgentMcpServer>) 
                 if (part.type === 'image') return [{ type: 'image' as const, data: part.data, mimeType: part.mimeType }]
                 return [{ type: 'text' as const, text: JSON.stringify(part) }]
               })
+              const structured = result.structuredContent as JsonValue | undefined
+              const answered = server.dialogist && result.isError !== true
+              if (answered && tool.name === 'prism_catalog') prismTitles = readPrismTitles(structured)
+              // Built here, from the whole answer: the model's text is cut at 16 KB and no longer parses.
+              const card = answered
+                ? buildDialogistCard(
+                    tool.name,
+                    structured ?? content,
+                    args,
+                    tool.name === 'prism_query' ? await readTitles(context.abortSignal) : undefined
+                  )
+                : null
+              const details = card ? { [DIALOGIST_CARD_KEY]: card as JsonValue } : structured
               // The model reads `output` only: details and structuredOutput are UI and program contracts, not context.
               return {
                 output: boundMcpContent(content),
                 isError: result.isError === true,
-                ...(result.structuredContent !== undefined
-                  ? {
-                      details: result.structuredContent as JsonValue,
-                      ...(tool.outputSchema && { structuredOutput: result.structuredContent as JsonValue })
-                    }
-                  : {})
+                ...(details !== undefined && { details }),
+                ...(structured !== undefined && tool.outputSchema && { structuredOutput: structured })
               }
             }
           })
