@@ -562,7 +562,7 @@ export class DialogistProvisioningService extends BaseService {
 
         // Agents point at their model by row id, so the assistants migration below never
         // reaches them: a seeded `dialogist::qwen-3.8-27b` kept chat asking for a model.
-        updatedAgentIds = agentService.repointAgentModelsTx(tx, retiredIds, uniqueModelId)
+        updatedAgentIds = agentService.repointAgentModelsTx(tx, retiredIds, uniqueModelId, { fillEmpty: true })
 
         const assistants = tx
           .select({ id: assistantTable.id, modelId: assistantTable.modelId })
