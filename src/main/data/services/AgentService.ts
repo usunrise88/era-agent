@@ -510,6 +510,25 @@ export class AgentService {
     return { agent, modelName }
   }
 
+  /** Create an ordinary, user-owned Agent and its MCP bindings inside the caller's transaction. */
+  createAgentWithMcpsTx(
+    tx: DbOrTx,
+    insertData: Omit<InsertAgentRow, 'id' | 'orderKey'>,
+    mcpServerIds: readonly string[]
+  ): AgentEntity {
+    const id = uuidv4()
+    const created = this.createAgentTx(tx, id, { ...insertData, id })
+    if (!created) {
+      throw DataApiErrorFactory.invalidOperation('create agent', 'insert succeeded but select returned no row')
+    }
+    if (mcpServerIds.length > 0) {
+      tx.insert(agentMcpServerTable)
+        .values(mcpServerIds.map((mcpServerId) => ({ agentId: id, mcpServerId })))
+        .run()
+    }
+    return rowToAgent(created.agent, created.modelName, [...mcpServerIds], [])
+  }
+
   /**
    * Find a built-in Agent by its server-owned capability identity.
    *

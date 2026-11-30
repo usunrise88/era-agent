@@ -1,6 +1,6 @@
 import { app } from 'electron'
 
-import { parseBuiltinAgentDefaults } from '@data/services/builtinAgentDefaults'
+import { brandBuiltinAgentName, parseBuiltinAgentDefaults } from '@data/services/builtinAgentDefaults'
 import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
 import { DEFAULT_NEUTRAL_ASSISTANT_ICON, DEFAULT_NEUTRAL_SUPPORT_ICON } from '@shared/utils/avatarIcon'
 import { getActiveBrand } from '@shared/utils/brand'
@@ -35,8 +35,10 @@ export function loadBuiltinAgentSeedDefaults(role: keyof typeof seedDefinitions,
     disabled_tools?: string[]
   } = seedDefinitions[role]
   const brand = getActiveBrand()
+  // Seeding precedes preferences, so a branded name uses the brand's startup language.
   const resolvedName =
-    brand.id === 'cherry' ? name[locale] : role === BUILTIN_AGENT_ROLE.SUPPORT ? brand.supportAgentName : brand.name
+    brandBuiltinAgentName(role, brand.defaultLanguage) ??
+    (brand.id === 'cherry' ? name[locale] : role === BUILTIN_AGENT_ROLE.SUPPORT ? brand.supportAgentName : brand.name)
   const resolvedConfiguration =
     brand.id === 'era' && configuration && typeof configuration === 'object'
       ? {

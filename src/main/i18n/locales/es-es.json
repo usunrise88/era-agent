@@ -1,5 +1,6 @@
 {
   "agent.builtin.cherry_assistant.description": "Asesor integrado de {{brandName}}. Diagnostica problemas, guía las operaciones, recopila preguntas frecuentes, envía errores o solicitudes de funciones y busca o crea habilidades",
+  "agent.builtin.cherry_assistant.general_name": "Agente general",
   "agent.builtin.cherry_doctor.description": "Analista integrado del diagnóstico del sistema. Lee el informe de diagnóstico y el estado en tiempo de ejecución, explica la causa raíz y propone correcciones acotadas",
   "agent.builtin.cherry_support.description": "Agente de soporte oficial de {{brandName}} para configuración, diagnóstico, preguntas frecuentes y comentarios",
   "agent.config_tool.field.avatar": "Avatar",
@@ -44,6 +45,7 @@
   "agent.config_tool.value.none": "Ninguno",
   "agent.config_tool.value.uploaded_image": "Imagen subida",
   "agent.import.missing_file": "Archivo adjunto no disponible en la exportación: {{name}}",
+  "agent.provisioned.dialogist.name": "Agente Dialogist",
   "agent.session.claude.runtime_unavailable": "Claude Agent aún no está listo. Espera a que termine la descarga o vuelve a intentarlo.",
   "agent.session.fork.execution_not_inherited": "La ejecución no se heredó en esta bifurcación de la sesión.",
   "agent.session.new": "Nueva tarea",
