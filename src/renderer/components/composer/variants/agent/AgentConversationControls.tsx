@@ -2,8 +2,9 @@ import { Bot, ChevronDown, CircleSlash, Folder, Sparkles, TriangleAlert, X } fro
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, EmojiIcon, NormalTooltip, Tooltip } from '@cherrystudio/ui'
+import { Button, NormalTooltip, Tooltip } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
 import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
 import { type ModelSelectorFilter } from '@renderer/components/ModelSelector'
@@ -112,7 +113,7 @@ function AgentControl({
           alt=""
           size={20}
           className="max-w-none rounded-full object-cover"
-          fallback={<EmojiIcon emoji={getAgentAvatarFromConfiguration(agent.configuration)} size={20} />}
+          fallback={<NeutralEmojiIcon emoji={getAgentAvatarFromConfiguration(agent.configuration)} size={20} />}
         />
       </button>
     ) : null
