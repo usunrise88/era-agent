@@ -1,6 +1,9 @@
 import type { MessageListActions, MessageListState } from '@renderer/components/chat/messages/types'
 
-type MessageLeafStateCapabilities = Pick<MessageListState, 'getFileView' | 'isToolAutoApproved'>
+type MessageLeafStateCapabilities = Pick<
+  MessageListState,
+  'getFileView' | 'isToolAutoApproved' | 'isDialogistServer' | 'getDialogistProductUrl'
+>
 
 type MessageLeafActionCapabilities = Pick<
   MessageListActions,
@@ -31,6 +34,14 @@ export function pickMessageLeafState(
 
   if (capabilities.isToolAutoApproved) {
     state.isToolAutoApproved = capabilities.isToolAutoApproved
+  }
+
+  if (capabilities.isDialogistServer) {
+    state.isDialogistServer = capabilities.isDialogistServer
+  }
+
+  if (capabilities.getDialogistProductUrl) {
+    state.getDialogistProductUrl = capabilities.getDialogistProductUrl
   }
 
   return state

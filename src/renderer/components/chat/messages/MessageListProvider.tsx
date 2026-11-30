@@ -83,6 +83,8 @@ type MessageListUiSelectorsValue = Pick<
   | 'isMessageTranslating'
   | 'getFileView'
   | 'isToolAutoApproved'
+  | 'isDialogistServer'
+  | 'getDialogistProductUrl'
   | 'getTranslationLanguageLabel'
 >
 
@@ -191,6 +193,8 @@ export const MessageListProvider = ({
       isMessageTranslating: state.isMessageTranslating,
       getFileView: state.getFileView,
       isToolAutoApproved: state.isToolAutoApproved,
+      isDialogistServer: state.isDialogistServer,
+      getDialogistProductUrl: state.getDialogistProductUrl,
       getTranslationLanguageLabel: state.getTranslationLanguageLabel
     }),
     [
@@ -199,6 +203,8 @@ export const MessageListProvider = ({
       state.isMessageTranslating,
       state.getFileView,
       state.isToolAutoApproved,
+      state.isDialogistServer,
+      state.getDialogistProductUrl,
       state.getTranslationLanguageLabel
     ]
   )

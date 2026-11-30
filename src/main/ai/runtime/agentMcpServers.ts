@@ -21,6 +21,7 @@ import { createSkillsServer } from '@main/ai/mcp/servers/skills'
 import { CHERRY_MCP_SERVER } from '@main/ai/toolApproval/builtinToolPolicy'
 import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
 import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
+import { isManagedDialogistServer } from '@shared/ai/dialogist'
 import type { AgentChannelEntity } from '@shared/data/api/schemas/agentChannels'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
@@ -34,6 +35,10 @@ const logger = loggerService.withContext('AgentMcpServers')
 export interface AgentMcpServer {
   id?: string
   name: string
+  /** The server's own name, for people; `name` is the key runtimes address it by. */
+  label?: string
+  /** The managed Dialogist server, whose results get cards. */
+  dialogist?: true
   /** Serves this server over `transport`; closing the transport ends it. */
   connect(transport: Transport): Promise<unknown>
 }
@@ -99,6 +104,8 @@ export function buildAgentMcpServers(
       servers[mcpId] = {
         id: legacyServer.id,
         name: mcpId,
+        label: legacyServer.name,
+        ...(isManagedDialogistServer(legacyServer) && { dialogist: true }),
         connect: serveAgentMcpServer(() =>
           createMcpBridgeServer(mcpId, legacyServer, { interactionContext, audience: 'model' })
         )

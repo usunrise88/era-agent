@@ -10,6 +10,7 @@ import type {
   MessageListState,
   MessageStreamingLayers
 } from '@renderer/components/chat/messages/types'
+import { useDialogistAuthState } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { ipcApi } from '@renderer/ipc'
 import { popup } from '@renderer/services/popup'
 import { openExternalWebsite } from '@renderer/services/website'
@@ -17,9 +18,11 @@ import { type FileMetadata } from '@renderer/types/file'
 import type { McpTool } from '@renderer/types/tool'
 import { safeOpen } from '@renderer/utils/file/safeOpen'
 import { type MessagePartRows, messagePartsAt, messagePartEntries } from '@renderer/utils/message/messagePartRows'
+import { isManagedDialogistServer } from '@shared/ai/dialogist'
 import type { FileHandle } from '@shared/data/types/file'
 import type { CherryMessagePart } from '@shared/data/types/message'
 import { type AbsoluteFilePath, FILE_TYPE } from '@shared/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 import { resolveSafeExternalUrl } from '@shared/utils/externalUrlSafety'
 import { getFileTypeByExt, isFilePathHandle } from '@shared/utils/file'
 
@@ -33,7 +36,10 @@ type MessageLeafActions = Pick<
   'previewFile' | 'openFile' | 'subscribeToolProgress' | 'openExternalUrl'
 > &
   MessagePlatformActions
-type MessageLeafState = Pick<MessageListState, 'getFileView' | 'isToolAutoApproved'>
+type MessageLeafState = Pick<
+  MessageListState,
+  'getFileView' | 'isToolAutoApproved' | 'isDialogistServer' | 'getDialogistProductUrl'
+>
 
 interface MessageLeafCapabilitiesParams {
   partsByMessageId: MessagePartRows
@@ -124,6 +130,26 @@ export function useMessageLeafCapabilities({
   const { data: mcpServersData } = useQuery('/mcp-servers', { enabled: hasMcpToolParts })
   const mcpServers = useMemo(() => mcpServersData?.items ?? [], [mcpServersData])
 
+  // A reply recovered after a crash names its server by the runtime key, which has no hyphens.
+  const dialogistServerIds = useMemo(
+    () =>
+      new Set(
+        mcpServers
+          .filter(isManagedDialogistServer)
+          .flatMap((server) => [server.id, server.id.replace(/[^A-Za-z0-9_]/g, '_')])
+      ),
+    [mcpServers]
+  )
+  const isDialogistServer = useCallback((serverId: string) => dialogistServerIds.has(serverId), [dialogistServerIds])
+  const { data: dialogistState } = useDialogistAuthState(
+    dialogistServerIds.size > 0 && getActiveBrand().features.dialogistAuth
+  )
+  const dialogistProducts = dialogistState?.provisioning?.products
+  const getDialogistProductUrl = useCallback(
+    (product: string) => dialogistProducts?.find((item) => item.id === product)?.url,
+    [dialogistProducts]
+  )
+
   const previewFile = useCallback<NonNullable<MessageListActions['previewFile']>>(
     async (target) => {
       if (getFileTypeByExt(target.ext) === FILE_TYPE.TEXT) {
@@ -192,8 +218,20 @@ export function useMessageLeafCapabilities({
       openExternalUrl,
       ...platformActions,
       getFileView,
-      isToolAutoApproved
+      isToolAutoApproved,
+      isDialogistServer,
+      getDialogistProductUrl
     }),
-    [getFileView, isToolAutoApproved, openExternalUrl, openFile, platformActions, previewFile, subscribeToolProgress]
+    [
+      getDialogistProductUrl,
+      getFileView,
+      isDialogistServer,
+      isToolAutoApproved,
+      openExternalUrl,
+      openFile,
+      platformActions,
+      previewFile,
+      subscribeToolProgress
+    ]
   )
 }

@@ -33,6 +33,7 @@ import {
 } from '@renderer/services/messageUiStateCache'
 import type { InputFilePreview } from '@renderer/types/inputFilePreview'
 import type { Citation, ProjectionRowReader, ProjectionPartReader } from '@renderer/types/message'
+import type { McpTool } from '@renderer/types/tool'
 import { fileHandleFromPart } from '@renderer/utils/file/fileHandle'
 import {
   isCitationSourcePart,
@@ -64,7 +65,8 @@ import {
   useMessageListActiveTurnStatus,
   useMessageListItemActivityState,
   useMessagePriorCitationParts,
-  useMessageRenderConfig
+  useMessageRenderConfig,
+  useOptionalMessageListUi
 } from '../MessageListProvider'
 import {
   isCherrySessionToolResponse,
@@ -72,6 +74,7 @@ import {
   MessageReportArtifacts,
   SessionResultCards
 } from '../tools/agent'
+import { DialogistCards } from '../tools/mcp/dialogist/DialogistCards'
 import { McpAppResultCards } from '../tools/mcp/McpAppResultCards'
 import MessageTools, { canRenderMessageTool } from '../tools/MessageTools'
 import { AgentToolsType, isAskUserQuestionToolName } from '../tools/shared/agentToolTypes'
@@ -1597,6 +1600,7 @@ const MessageProcessLayout = React.memo(function MessageProcessLayout({
           )
         })
       )}
+      <DialogistCards key="dialogist-cards" messageId={message.id} entries={entries} isActive={isActive} />
       <MessageResultParts
         key="results"
         addressed={liveLayout?.tail}
@@ -2290,6 +2294,7 @@ function useAddressedMessageParts(
   hoistAttachments?: boolean
 ) {
   const { openAgentToolFlow, openFile, previewInputFile, previewFile } = useMessageListActions()
+  const isDialogistServer = useOptionalMessageListUi()?.isDialogistServer
   const { t } = useTranslation()
   const hoistFiles = !!(openFile || previewInputFile || previewFile)
   const hasTaskList = !!openAgentToolFlow
@@ -2332,7 +2337,9 @@ function useAddressedMessageParts(
           tool,
           tool && hasToolIntent(tool) ? getToolFoldTitle(tool, t) : undefined
         )
-        if (source || report || (part.type === 'text' && (part.text.includes('[') || part.text.includes('【'))))
+        // Dialogist result cards are drawn outside the history, so their parts travel alongside it.
+        const card = response?.tool.type === 'mcp' && isDialogistServer?.((response.tool as McpTool).serverId)
+        if (source || report || card || (part.type === 'text' && (part.text.includes('[') || part.text.includes('【'))))
           result.side = single(partId, entry)
         result.status = cached
           ? 'usingTools'
@@ -2353,7 +2360,7 @@ function useAddressedMessageParts(
         const meaningful = part.type === 'reasoning' || isToolUIPart(part) ? 'process' : 'content'
         return { layout: result, first: meaningful, last: meaningful }
       }),
-    [hasTaskList, hoistAttachments, hoistFiles, keepIntermediateAssistantText, reader, t]
+    [hasTaskList, hoistAttachments, hoistFiles, isDialogistServer, keepIntermediateAssistantText, reader, t]
   )
   const tree = React.useSyncExternalStore(row?.subscribe ?? noSubscription, row?.getSnapshot ?? noLayout)
   const layout = tree && project(tree)

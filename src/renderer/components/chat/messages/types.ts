@@ -378,6 +378,10 @@ export interface MessageListState {
   isMessageTranslating?: (messageId: string) => boolean
   getFileView?: (file: Pick<FileMetadata, 'origin_name' | 'ext' | 'created_at'>) => MessageFileView
   isToolAutoApproved?: (tool: McpTool, allowedTools?: string[]) => boolean
+  /** Whether an MCP server id is the managed Dialogist server, whose results are shown as cards. */
+  isDialogistServer?: (serverId: string) => boolean
+  /** The web address of a Dialogist product, when provisioning gave one. */
+  getDialogistProductUrl?: (product: string) => string | undefined
   getTranslationLanguageLabel?: (
     language: TranslateLangCode | TranslateLanguage | null,
     withEmoji?: boolean
