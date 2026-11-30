@@ -70,6 +70,11 @@ jobs:
             VERSION="$(node -p "require('./package.json').version")"
           fi
 
+          # A pre-release version must not become the release that stable installs treat as latest.
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"

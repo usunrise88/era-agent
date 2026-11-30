@@ -66,6 +66,25 @@ describe.skipIf(process.platform === 'win32')('Era release workflow', () => {
     rmSync(workspace, { recursive: true, force: true })
   })
 
+  it.each([
+    ['era-v9.2.0', 'false'],
+    ['era-v9.3.0-rc.1', 'true']
+  ])('publishes a pushed %s tag as prerelease=%s, so stable installs only see stable', (tag, prerelease) => {
+    const output = path.join(workspace, 'github-output')
+    writeFileSync(output, '')
+
+    // The step also names workflow inputs, which only a manual run substitutes.
+    const result = runStep('Resolve release metadata', workspace, {
+      GITHUB_REF_TYPE: 'tag',
+      GITHUB_REF_NAME: tag,
+      GITHUB_OUTPUT: output
+    })
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(readFileSync(output, 'utf8')).toContain(`prerelease=${prerelease}\n`)
+    expect(readFileSync(output, 'utf8')).toContain(`version=${tag.slice('era-v'.length)}\n`)
+  })
+
   it('stops a release whose notes were left from another version', () => {
     const check = (version: string) =>
       runStep('Check that the release notes describe this version', workspace, { VERSION: version }).status
