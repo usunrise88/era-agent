@@ -4,6 +4,7 @@ import {
   Database,
   EditPencil,
   Globe,
+  Link,
   Lock,
   Notes,
   OpenNewWindow,
@@ -43,6 +44,7 @@ import type {
   AtlasSourceType
 } from '@shared/ipc/schemas/atlas'
 
+import { AtlasAgentsDialog } from './AtlasAgentsDialog'
 import { AtlasKbDialog, AtlasNoteDialog, AtlasUrlDialog } from './AtlasDialogs'
 import { useAtlasKnowledge } from './useAtlasKnowledge'
 
@@ -130,6 +132,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
   const [kbDialogOpen, setKbDialogOpen] = useState(false)
   const [editingBase, setEditingBase] = useState<AtlasKnowledgeBaseSummary | null>(null)
   const [urlDialogOpen, setUrlDialogOpen] = useState(false)
+  const [agentsDialogOpen, setAgentsDialogOpen] = useState(false)
   const [noteDialogOpen, setNoteDialogOpen] = useState(false)
   const [editingNote, setEditingNote] = useState<{ sourceId: string; title: string; text: string } | null>(null)
   const [confirmDeleteBase, setConfirmDeleteBase] = useState<AtlasKnowledgeBaseSummary | null>(null)
@@ -433,6 +436,10 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <Button type="button" size="sm" onClick={() => setAgentsDialogOpen(true)}>
+                      <Link className="size-3.5" aria-hidden />
+                      {t('atlas.actions.connect_agent')}
+                    </Button>
                     <Button type="button" variant="outline" size="sm" onClick={() => void openWebUi(selectedBase.id)}>
                       <OpenNewWindow className="size-3.5" aria-hidden />
                       {t('atlas.actions.open_webui')}
@@ -643,6 +650,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
 
       {selectedBase ? (
         <>
+          <AtlasAgentsDialog open={agentsDialogOpen} base={selectedBase} onOpenChange={setAgentsDialogOpen} />
           <AtlasUrlDialog
             open={urlDialogOpen}
             submitting={mutating}
