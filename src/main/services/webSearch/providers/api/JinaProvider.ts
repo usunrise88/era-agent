@@ -1,3 +1,4 @@
+import { isWebSearchError } from '@cherrystudio/web-search'
 import { getJinaHostCandidates, jina, JINA_MIRROR_HOSTS } from '@cherrystudio/web-search/providers/jina'
 import { loggerService } from '@logger'
 import { regionService } from '@main/services/RegionService'
@@ -46,6 +47,8 @@ export class JinaProvider extends RemoteWebSearchProvider {
       return await this.executeRemote('fetchUrls', query, config, httpOptions, { apiHost, credentials })
     } catch (error) {
       if (!alternate || httpOptions?.signal?.aborted || isAbortError(error)) throw error
+      // A missing page is the site's answer; the other Jina host would only receive the URL again.
+      if (isWebSearchError(error) && error.code === 'page_not_found') throw error
       logger.warn('Jina Reader preferred host failed; retrying alternate built-in host', {
         providerId: this.provider.id,
         error: error instanceof Error ? error.message : String(error)

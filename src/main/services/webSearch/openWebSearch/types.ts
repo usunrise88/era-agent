@@ -15,6 +15,9 @@ export type OpenWebSearchEngine = (typeof SUPPORTED_OPEN_WEBSEARCH_ENGINES)[numb
 
 export const DEFAULT_OPEN_WEBSEARCH_ENGINES: readonly OpenWebSearchEngine[] = ['bing', 'duckduckgo', 'brave']
 
+/** `code` on the error for a URL the site itself answers with 404/410; it survives the process boundary. */
+export const OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE = 'OPEN_WEBSEARCH_PAGE_NOT_FOUND'
+
 export interface OpenWebSearchItem {
   title: string
   url: string
@@ -40,7 +43,6 @@ export interface OpenWebSearchExecutionInput {
   query: string
   engines?: readonly string[]
   limit: number
-  proxyUrl?: string
   timeoutMs?: number
   fakeIpCidrs?: readonly string[]
 }

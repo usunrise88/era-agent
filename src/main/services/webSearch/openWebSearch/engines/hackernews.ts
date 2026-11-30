@@ -155,7 +155,6 @@ export async function searchHackerNews(
     HACKER_NEWS_SEARCH_URL,
     buildAxiosRequestOptions({
       trustedStaticHost: true,
-      proxyUrl: context.proxyUrl,
       signal: context.signal,
       fakeIpCidrs: context.fakeIpCidrs,
       headers: {

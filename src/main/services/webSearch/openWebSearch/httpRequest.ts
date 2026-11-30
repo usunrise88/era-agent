@@ -1,9 +1,8 @@
 /**
  * Derived from Aas-ee/open-webSearch `src/utils/httpRequest.ts` (Apache-2.0).
  * Adapted to accept per-request proxy URL, AbortSignal, and fake-IP CIDRs without global env state.
+ * Trusted static hosts go through Electron's Chromium network stack instead of Node's.
  */
-import https from 'node:https'
-
 import axios, {
   AxiosError,
   type AxiosRequestConfig,
@@ -11,6 +10,7 @@ import axios, {
   type RawAxiosRequestHeaders,
   type ResponseType
 } from 'axios'
+import { net } from 'electron'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import { RequestFilteringHttpAgent, RequestFilteringHttpsAgent } from 'request-filtering-agent'
 
@@ -20,6 +20,7 @@ export type BuildAxiosRequestOptions = {
   allowInsecureTls?: boolean
   decompress?: boolean
   fakeIpCidrs?: readonly string[]
+  followRedirects?: boolean
   headers?: RawAxiosRequestHeaders
   maxBodyLength?: number
   maxContentLength?: number
@@ -29,7 +30,6 @@ export type BuildAxiosRequestOptions = {
   responseType?: ResponseType
   signal?: AbortSignal
   timeout?: number
-  tlsMaxVersion?: https.AgentOptions['maxVersion']
   trustedStaticHost?: boolean
   validateStatus?: AxiosRequestConfig['validateStatus']
 }
@@ -95,6 +95,7 @@ export function buildAxiosRequestOptions(options: BuildAxiosRequestOptions = {})
     allowInsecureTls = false,
     decompress,
     fakeIpCidrs,
+    followRedirects = false,
     headers,
     maxBodyLength,
     maxContentLength,
@@ -104,7 +105,6 @@ export function buildAxiosRequestOptions(options: BuildAxiosRequestOptions = {})
     responseType,
     signal,
     timeout,
-    tlsMaxVersion,
     trustedStaticHost = false,
     validateStatus
   } = options
@@ -115,7 +115,7 @@ export function buildAxiosRequestOptions(options: BuildAxiosRequestOptions = {})
 
   if (headers) requestOptions.headers = headers
   if (timeout !== undefined) requestOptions.timeout = timeout
-  const effectiveMaxRedirects = trustedStaticHost ? 0 : maxRedirects
+  const effectiveMaxRedirects = trustedStaticHost && !followRedirects ? 0 : maxRedirects
   if (effectiveMaxRedirects !== undefined) requestOptions.maxRedirects = effectiveMaxRedirects
   if (responseType !== undefined) requestOptions.responseType = responseType
   if (maxContentLength !== undefined) requestOptions.maxContentLength = maxContentLength
@@ -133,17 +133,14 @@ export function buildAxiosRequestOptions(options: BuildAxiosRequestOptions = {})
   }
 
   const normalizedProxy = proxyUrl?.trim()
-  if (normalizedProxy) {
+  if (trustedStaticHost) {
+    // Search engines treat Node's HTTP stack as a bot; Chromium's also applies the app proxy on its own.
+    requestOptions.adapter = 'fetch'
+    requestOptions.env = { fetch: net.fetch as typeof fetch }
+  } else if (normalizedProxy) {
     const proxyAgent = getProxyAgent(normalizedProxy, allowInsecureTls)
     requestOptions.httpAgent = proxyAgent
     requestOptions.httpsAgent = proxyAgent
-  } else if (trustedStaticHost) {
-    if (tlsMaxVersion || allowInsecureTls) {
-      requestOptions.httpsAgent = new https.Agent({
-        ...(tlsMaxVersion ? { maxVersion: tlsMaxVersion } : {}),
-        rejectUnauthorized: !allowInsecureTls
-      })
-    }
   } else {
     requestOptions.httpAgent = getFilteringHttpAgent(fakeIpCidrs)
     requestOptions.httpsAgent = getFilteringHttpsAgent(allowInsecureTls, fakeIpCidrs)

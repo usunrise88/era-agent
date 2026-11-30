@@ -82,7 +82,6 @@ async function getScCode(context: OpenWebSearchRequestContext): Promise<string> 
     `${STARTPAGE_BASE_URL}/`,
     buildAxiosRequestOptions({
       trustedStaticHost: true,
-      proxyUrl: context.proxyUrl,
       signal: context.signal,
       fakeIpCidrs: context.fakeIpCidrs,
       headers: {
@@ -173,7 +172,6 @@ async function searchStartpagePage(
     formData.toString(),
     buildAxiosRequestOptions({
       trustedStaticHost: true,
-      proxyUrl: context.proxyUrl,
       signal: context.signal,
       fakeIpCidrs: context.fakeIpCidrs,
       headers: {
@@ -195,7 +193,6 @@ async function searchStartpagePage(
       new URLSearchParams(interstitialPayload).toString(),
       buildAxiosRequestOptions({
         trustedStaticHost: true,
-        proxyUrl: context.proxyUrl,
         signal: context.signal,
         fakeIpCidrs: context.fakeIpCidrs,
         headers: {

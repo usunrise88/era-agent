@@ -3,6 +3,7 @@ import * as z from 'zod'
 import { WEB_SEARCH_PROVIDER_CATALOG } from '../catalog'
 import { bearer, invalidResponse, requestJson } from '../protocols/http'
 import type { WebSearchProviderModule } from '../types'
+import { WebSearchError } from '../WebSearchError'
 
 export const JINA_MIRROR_HOSTS: Readonly<Record<string, string>> = Object.freeze({
   'https://s.jina.ai': 'https://s.jinaai.cn',
@@ -59,6 +60,16 @@ export const jina: WebSearchProviderModule = {
       readerSchema
     )
     const data = payload.data || payload
+    // Reader answers 200 even when the page is gone, and its "content" is then the site's error page.
+    if (data.httpStatus === 404 || data.httpStatus === 410) {
+      throw new WebSearchError({
+        ...call,
+        kind: 'provider',
+        code: 'page_not_found',
+        status: data.httpStatus,
+        message: `Jina Reader: the site returned HTTP ${data.httpStatus}`
+      })
+    }
     const content = data.content?.trim() || data.text?.trim()
     if (!content) throw invalidResponse(context, 'empty_content', 'Jina Reader returned empty content')
     return [{ title: data.title?.trim() || call.input, content, url: data.url || call.input, sourceInput: call.input }]

@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { WEB_SEARCH_PROVIDER_CATALOG } from '@cherrystudio/web-search/catalog'
+import { UtilityProcessError } from '@main/core/utilityProcess/UtilityProcessError'
 import { DefaultPreferences } from '@shared/data/preference/preferenceSchemas'
 import type { WebSearchProvider } from '@shared/data/preference/preferenceTypes'
 import { WEB_SEARCH_PROVIDER_PRESET_MAP } from '@shared/data/presets/webSearchProviders'
 import type { WebSearchExecutionConfig } from '@shared/data/types/webSearch'
 
 import { ApiKeyRotationState } from '../../utils/provider'
+import { WebPageNotFoundError } from '../../WebPageNotFoundError'
 import { OpenWebSearchProvider, type OpenWebSearchExecutor, parseProxyRuleToUrl } from '../api/OpenWebSearchProvider'
 import { WEB_SEARCH_PROVIDER_REGISTRY } from '../registry'
 
@@ -46,7 +48,23 @@ describe('OpenWebSearchProvider', () => {
     expect(DefaultPreferences.default['chat.web_search.default_fetch_urls_provider']).toBe('open-websearch')
   })
 
-  it('proxies searchKeywords with default engines and corporate proxy URL', async () => {
+  it('turns the child process report of a 404 into a missing-page error', async () => {
+    const message = 'Page not found: the site returned HTTP 404'
+    const childError = new UtilityProcessError('PROCESS_REMOTE_ERROR', message, {
+      processId: 'websearch.openwebsearch',
+      remote: { name: 'Error', message, code: 'OPEN_WEBSEARCH_PAGE_NOT_FOUND' }
+    })
+    const provider = new OpenWebSearchProvider(baseProvider, new ApiKeyRotationState(), {
+      executor: { search: vi.fn(), fetchUrl: vi.fn().mockRejectedValue(childError) },
+      resolveProxy: async () => undefined
+    })
+
+    await expect(provider.fetchUrls('https://example.com/gone', runtimeConfig)).rejects.toBeInstanceOf(
+      WebPageNotFoundError
+    )
+  })
+
+  it('searches with the default engines and maps results', async () => {
     const searchMock = vi.fn(async () => ({
       query: 'era agent',
       enginesTried: ['bing', 'duckduckgo'],
@@ -68,10 +86,7 @@ describe('OpenWebSearchProvider', () => {
       fetchUrl: vi.fn()
     }
 
-    const provider = new OpenWebSearchProvider(baseProvider, new ApiKeyRotationState(), {
-      executor,
-      resolveProxy: async () => 'http://corp-proxy.local:8080'
-    })
+    const provider = new OpenWebSearchProvider(baseProvider, new ApiKeyRotationState(), { executor })
 
     const response = await provider.searchKeywords('era agent', runtimeConfig)
 
@@ -79,8 +94,7 @@ describe('OpenWebSearchProvider', () => {
       {
         query: 'era agent',
         engines: ['bing', 'duckduckgo', 'brave'],
-        limit: 5,
-        proxyUrl: 'http://corp-proxy.local:8080'
+        limit: 5
       },
       undefined
     )

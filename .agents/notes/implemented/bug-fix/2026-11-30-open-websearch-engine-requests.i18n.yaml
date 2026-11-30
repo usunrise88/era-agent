@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-11-30-open-websearch-engine-requests.md
+2026-11-30-open-websearch-engine-requests.md: a04636a8f46f512035e7aeabd2df56d02693dfd2
+2026-11-30-open-websearch-engine-requests.zh.md: 8577f480e94154bcabeeb28f59618cc5271fb446

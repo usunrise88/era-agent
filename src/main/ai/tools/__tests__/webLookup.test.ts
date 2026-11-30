@@ -4,19 +4,22 @@ vi.mock('@logger', () => ({
   loggerService: { withContext: () => ({ debug: vi.fn(), warn: vi.fn(), info: vi.fn(), error: vi.fn() }) }
 }))
 
-const { searchKeywordsMock } = vi.hoisted(() => ({
-  searchKeywordsMock: vi.fn<() => Promise<{ results: Array<{ title: string; url: string; content: string }> }>>()
+const { searchKeywordsMock, fetchUrlsMock } = vi.hoisted(() => ({
+  searchKeywordsMock: vi.fn<() => Promise<{ results: Array<{ title: string; url: string; content: string }> }>>(),
+  fetchUrlsMock: vi.fn()
 }))
 vi.mock('@application', () => ({
   application: {
     get: (name: string) => {
-      if (name === 'WebSearchService') return { searchKeywords: searchKeywordsMock }
+      if (name === 'WebSearchService') return { searchKeywords: searchKeywordsMock, fetchUrls: fetchUrlsMock }
       throw new Error(`Unexpected application.get(${name})`)
     }
   }
 }))
 
-import { searchWeb } from '../webLookup'
+import { WebPageNotFoundError } from '@main/services/webSearch'
+
+import { fetchWeb, searchWeb, webLookupModelOutput } from '../webLookup'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -32,5 +35,19 @@ describe('searchWeb', () => {
   it('keeps the error shape on lookup failure', async () => {
     searchKeywordsMock.mockRejectedValueOnce(new Error('provider down'))
     expect(await searchWeb('query')).toEqual({ error: 'provider down', retryable: true })
+  })
+})
+
+describe('fetchWeb', () => {
+  it('tells the model a page does not exist instead of asking it to retry', async () => {
+    fetchUrlsMock.mockRejectedValueOnce(new WebPageNotFoundError('Page not found: the site returned HTTP 404'))
+
+    const output = await fetchWeb(['https://example.com/gone'])
+
+    expect(output).toMatchObject({ error: 'Page not found: the site returned HTTP 404', retryable: false })
+    expect(webLookupModelOutput(output)).toEqual({
+      type: 'text',
+      value: expect.stringMatching(/does not exist.*Do not retry/)
+    })
   })
 })

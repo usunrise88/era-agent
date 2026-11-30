@@ -18,7 +18,11 @@ import * as z from 'zod'
 import { application } from '@application'
 import { loggerService } from '@logger'
 import { citeId, newCitePrefix } from '@main/ai/utils/citationIds'
-import { isPermanentWebSearchConfigError, type WebSearchConfigErrorCode } from '@main/services/webSearch'
+import {
+  isPermanentWebSearchConfigError,
+  WebPageNotFoundError,
+  type WebSearchConfigErrorCode
+} from '@main/services/webSearch'
 import { isAbortError } from '@main/utils/error'
 import type { WebSearchOutput } from '@shared/ai/builtinTools'
 import type { WebSearchResponse } from '@shared/data/types/webSearch'
@@ -38,6 +42,7 @@ export const webLookupErrorSchema = z.object({
   error: z.string(),
   retryable: z.boolean().optional(),
   terminal: z.literal(true).optional(),
+  pageNotFound: z.literal(true).optional(),
   userMessage: z.string().optional(),
   i18nKey: z.string().optional()
 })
@@ -46,6 +51,9 @@ export type WebLookupResult = WebSearchOutput | WebLookupError
 
 /** Transient failure (network/provider hiccup) — a retry can succeed. Covers web_search and web_fetch. */
 export const WEB_LOOKUP_ERROR_NOTE = 'Web lookup failed (network/provider error); retry or inform the user.'
+
+export const WEB_PAGE_NOT_FOUND_NOTE =
+  'The page does not exist: the site itself answered 404/410. Do not retry this URL; search for the current address or tell the user.'
 
 /**
  * Permanent failure: no usable web-search provider for the requested capability. Retrying can never
@@ -119,6 +127,10 @@ function classifyWebLookupError(error: unknown): WebLookupError {
     }
   }
 
+  if (error instanceof WebPageNotFoundError) {
+    return { error: message, retryable: false, pageNotFound: true }
+  }
+
   if (isProxyFakeIpError(message)) {
     return {
       error: WEB_NETWORK_ERROR_MESSAGE,
@@ -134,6 +146,9 @@ function classifyWebLookupError(error: unknown): WebLookupError {
 
 /** Branch the model-facing note: permanent failures must not trigger a retry loop. */
 function webLookupNote(error: WebLookupError): string {
+  if (error.pageNotFound) {
+    return WEB_PAGE_NOT_FOUND_NOTE
+  }
   if (error.i18nKey === 'web_lookup_network_error' || isProxyFakeIpError(error.error)) {
     return WEB_NETWORK_ERROR_NOTE
   }
