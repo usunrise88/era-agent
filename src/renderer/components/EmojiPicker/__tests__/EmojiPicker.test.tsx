@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NeutralAvatarGlyph, NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import { isEmoji } from '@renderer/utils/naming'
-import { AvatarEmojiSchema, NEUTRAL_ICON_CATALOG, NEUTRAL_SYMBOL_CATALOG } from '@shared/utils/avatarIcon'
+import { AvatarEmojiSchema, NEUTRAL_SYMBOL_CATALOG } from '@shared/utils/avatarIcon'
 import { toAvatarEmoji } from '@shared/utils/emoji'
 
 import { EmojiPicker } from '..'
@@ -12,6 +12,17 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, defaultValue?: string) => (typeof defaultValue === 'string' ? defaultValue : key),
     i18n: { language: 'en-US' }
+  })
+}))
+
+// jsdom has no layout, so the virtualizer would see an empty viewport: render every row instead.
+vi.mock('@tanstack/react-virtual', () => ({
+  defaultRangeExtractor: () => [],
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, key: index, start: 0, size: 44 })),
+    getTotalSize: () => count * 44,
+    measureElement: () => {},
+    measure: () => {}
   })
 }))
 
@@ -32,7 +43,10 @@ describe('Neutral EmojiPicker & backward compatibility', () => {
     return { view, onEmojiClick }
   }
 
-  it('opens by default on the neutral monochrome Iconoir icon set with 8 categories', async () => {
+  const searchFor = (value: string) =>
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search' }), { target: { value } })
+
+  it('opens on the icon tab with the old and the new categories', async () => {
     await renderPicker()
 
     const picker = screen.getByTestId('neutral-emoji-picker')
@@ -40,33 +54,45 @@ describe('Neutral EmojiPicker & backward compatibility', () => {
     expect(screen.getByTestId('picker-tab-icons')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('picker-tab-symbols')).toHaveAttribute('aria-selected', 'false')
 
-    for (const category of [
-      'work',
-      'analytics',
-      'code',
-      'documents',
-      'communications',
-      'security',
-      'tools',
-      'organization'
-    ]) {
+    for (const category of ['work', 'security', 'organization', 'design', 'finance', 'travel', 'home']) {
       expect(picker.querySelector(`[data-icon-category="${category}"]`)).not.toBeNull()
     }
-    expect(NEUTRAL_ICON_CATALOG.length).toBe(72)
   })
 
-  it('filters icons by English or Russian search query and category chips', async () => {
+  it('shows one category from its chip', async () => {
     await renderPicker()
 
-    const searchInput = screen.getByRole('textbox', { name: 'Search' })
-    fireEvent.change(searchInput, { target: { value: 'безопасность' } })
-    expect(screen.getByTestId('neutral-icon-shield')).toBeInTheDocument()
-    expect(screen.queryByTestId('neutral-icon-code')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     fireEvent.click(document.querySelector('[data-category-filter="code"]')!)
+
     expect(screen.getByTestId('neutral-icon-code')).toBeInTheDocument()
     expect(screen.queryByTestId('neutral-icon-shield')).not.toBeInTheDocument()
+  })
+
+  it('searches the whole set from inside a category, and a chip ends the search', async () => {
+    const handleClick = vi.fn()
+    await renderPicker(handleClick)
+    fireEvent.click(document.querySelector('[data-category-filter="code"]')!)
+
+    searchFor('телеграм')
+    fireEvent.click(await screen.findByTestId('neutral-icon-telegram'))
+    expect(handleClick).toHaveBeenCalledWith('iconoir:telegram')
+
+    searchFor('йцукенгшщз')
+    expect(await screen.findByText('emoji_picker.empty')).toBeInTheDocument()
+
+    fireEvent.click(document.querySelector('[data-category-filter="code"]')!)
+    expect(screen.getByRole('textbox', { name: 'Search' })).toHaveValue('')
+    expect(await screen.findByTestId('neutral-icon-code')).toBeInTheDocument()
+  })
+
+  it('offers a recently picked icon again, even one no category lists', async () => {
+    const { MockUseCacheUtils } = await import('../../../../../tests/__mocks__/renderer/useCache')
+    MockUseCacheUtils.setPersistCacheValue('ui.emoji.recently_used', ['iconoir:telegram', 'iconoir:gone-icon', '🦊'])
+
+    await renderPicker()
+
+    expect(screen.getByTestId('neutral-icon-telegram')).toBeInTheDocument()
+    expect(screen.queryByTestId('neutral-icon-gone-icon')).not.toBeInTheDocument()
   })
 
   it('emits an iconoir token and updates recent icons when an Iconoir icon is clicked', async () => {
