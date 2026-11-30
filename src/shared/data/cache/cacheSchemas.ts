@@ -6,6 +6,7 @@ import type { ChannelStatus } from '@shared/data/types/channel'
 import type { FileProcessingTask } from '@shared/data/types/fileProcessing'
 import type { MiniAppRegion, TransientMiniApp } from '@shared/data/types/miniApp'
 import type { Currency } from '@shared/data/types/model'
+import type { ComposerMessageToken } from '@shared/data/types/uiParts'
 import type { CherryCloudPlanModel } from '@shared/ipc/schemas/cherryCloud'
 import type { AutoBackupEvent, AutoBackupType } from '@shared/types/backup'
 import type { AbsoluteFilePath } from '@shared/types/file'
@@ -474,6 +475,8 @@ export type RendererPersistCacheSchema = {
   'ui.chat.profile_pane.hidden_starters': string[]
   // Recent composer inputs shared by chat and agent surfaces (MRU order, capped by the consumer)
   'ui.composer.input_history': string[]
+  // Chips an input-history entry carries besides its text (Dialogist mentions), keyed by that text.
+  'ui.composer.input_history_tokens': Record<string, ComposerMessageToken[]>
   'ui.chat.last_used_assistant_id': string | null
   'ui.chat.last_used_topic_id': string | null
   // Per-surface classic-layout right-pane override. Null delegates to the page's position-derived
@@ -558,6 +561,7 @@ export const DefaultRendererPersistCache: RendererPersistCacheSchema = {
   'ui.chat.profile_pane.starters': {},
   'ui.chat.profile_pane.hidden_starters': [],
   'ui.composer.input_history': [],
+  'ui.composer.input_history_tokens': {},
   'ui.chat.last_used_assistant_id': null,
   'ui.chat.last_used_topic_id': null,
   'ui.chat.right_pane_open_override': null,

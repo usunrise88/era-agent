@@ -1,7 +1,13 @@
 import type { Editor, Range } from '@tiptap/core'
 import { Extension } from '@tiptap/core'
 import { type EditorState, PluginKey } from '@tiptap/pm/state'
-import { exitSuggestion, Suggestion, type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion'
+import {
+  exitSuggestion,
+  Suggestion,
+  type SuggestionKeyDownProps,
+  type SuggestionOptions,
+  type SuggestionProps
+} from '@tiptap/suggestion'
 import { t } from 'i18next'
 import type { ReactNode } from 'react'
 
@@ -33,6 +39,10 @@ export interface ComposerSuggestionSource {
   pluginKey: string
   char: string
   allowSpaces?: boolean
+  /** Replaces the default matching, for a source whose query may contain spaces only sometimes. */
+  findSuggestionMatch?: SuggestionOptions['findSuggestionMatch']
+  /** Keeps the quick panel open for such a query; must agree with `findSuggestionMatch`. */
+  allowQueryWhitespace?: (query: string) => boolean
   allowedPrefixes?: string[] | null
   startOfLine?: boolean
   renderMode?: 'headless'
@@ -155,6 +165,7 @@ export function createComposerSuggestionExtension(sources: readonly ComposerSugg
           pluginKey,
           char: source.char,
           allowSpaces: source.allowSpaces,
+          findSuggestionMatch: source.findSuggestionMatch,
           allowedPrefixes: source.allowedPrefixes,
           startOfLine: source.startOfLine,
           allow: ({ state, range }) =>

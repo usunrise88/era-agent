@@ -40,6 +40,7 @@ export const QuickPanelProvider: React.FC<React.PropsWithChildren> = ({ children
   const [parentPanel, setParentPanel] = useState<QuickPanelOpenOptions | undefined>()
   const [filterFn, setFilterFn] = useState<QuickPanelFilterFn | undefined>()
   const [sortFn, setSortFn] = useState<QuickPanelSortFn | undefined>()
+  const [allowQueryWhitespace, setAllowQueryWhitespace] = useState<((query: string) => boolean) | undefined>()
   const [onClose, setOnClose] = useState<((Options: Partial<QuickPanelCallBackOptions>) => void) | undefined>()
   const [beforeAction, setBeforeAction] = useState<((Options: QuickPanelCallBackOptions) => void) | undefined>()
   const [afterAction, setAfterAction] = useState<((Options: QuickPanelCallBackOptions) => void) | undefined>()
@@ -113,6 +114,7 @@ export const QuickPanelProvider: React.FC<React.PropsWithChildren> = ({ children
     setAfterAction(undefined)
     setFilterFn(undefined)
     setSortFn(undefined)
+    setAllowQueryWhitespace(undefined)
     setTitle(undefined)
     setSymbol('')
     setDefaultIndex(-1)
@@ -157,6 +159,7 @@ export const QuickPanelProvider: React.FC<React.PropsWithChildren> = ({ children
       setAfterAction(() => options.afterAction)
       setFilterFn(() => options.filterFn)
       setSortFn(() => options.sortFn)
+      setAllowQueryWhitespace(() => options.allowQueryWhitespace)
 
       // dispatchKeyDown is imperative and can run before React commits this state update.
       isVisibleRef.current = true
@@ -247,6 +250,7 @@ export const QuickPanelProvider: React.FC<React.PropsWithChildren> = ({ children
       lastCloseAction,
       filterFn,
       sortFn,
+      allowQueryWhitespace,
       fillToAvailableHeight,
       setFillToAvailableHeight,
       dispatchKeyDown,
@@ -284,6 +288,7 @@ export const QuickPanelProvider: React.FC<React.PropsWithChildren> = ({ children
       lastCloseAction,
       filterFn,
       sortFn,
+      allowQueryWhitespace,
       fillToAvailableHeight,
       onClose,
       beforeAction,

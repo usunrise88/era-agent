@@ -38,6 +38,7 @@ import { collectFileAttachments, prepareChatMessages } from '@main/ai/messages/a
 import { materializeNativeFilePart } from '@main/ai/messages/fileProcessor'
 import {
   appendAgentAttachmentPaths,
+  appendDialogistMentions,
   withAgentContext,
   wrapAgentSessionDeliveryContent
 } from '@main/ai/runtime/agentUserContent'
@@ -1188,7 +1189,7 @@ async function materializeUserContent(
 
   const resolvedPaths = await extractAttachmentPaths(fallbackParts)
   unavailableParts.push(...resolvedPaths.unavailable)
-  let textContent = appendAgentAttachmentPaths(text, resolvedPaths.files)
+  let textContent = appendAgentAttachmentPaths(appendDialogistMentions(text, parts), resolvedPaths.files)
   if (supportsAttachmentReads) textContent = appendAttachmentManifest(textContent, turnAttachments)
   if (unavailableParts.length > 0) {
     const names = unavailableParts.map((part) => part.filename || 'attachment')

@@ -42,10 +42,12 @@ import { COMPOSER_FILE_KIND, type ComposerFileKind } from '@renderer/types/file'
 import { formatFileSize } from '@renderer/utils/file'
 import { normalizeFilePreviewPath } from '@renderer/utils/filePreview'
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
+import { parseDialogistMentionTokenId } from '@shared/ai/dialogist'
 import { type AbsoluteFilePath, FILE_TYPE, type FileUrlString } from '@shared/types/file'
 import { fileUrlToPath } from '@shared/utils/file'
 
 import type { ChatInputTokenKind, ChatTokenView } from '../chatTokenView'
+import { DIALOGIST_MENTION_ICONS } from '../dialogistMentionIcons'
 import type { ComposerInputFilePreviewAction } from '../filePreview'
 import { parseComposerLink } from '../linkToken'
 import { type FileTokenPresentation, getFileTokenPresentation } from './fileTokenPresentation'
@@ -1088,9 +1090,11 @@ export function KnowledgeComposerToken(props: ComposerTokenProps) {
 }
 
 export function ReferenceComposerToken(props: ComposerTokenProps) {
+  const mention = parseDialogistMentionTokenId(props.token.id)
+  const MentionIcon = mention && DIALOGIST_MENTION_ICONS[mention.type]
   return renderActiveComposerTokenElement({
     ...props,
-    icon: tokenIconByKind.reference
+    icon: MentionIcon ? <MentionIcon className={tokenIconClassName} /> : tokenIconByKind.reference
   })
 }
 

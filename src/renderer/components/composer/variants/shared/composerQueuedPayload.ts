@@ -1,7 +1,9 @@
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
 import { getComposerTextFromParts } from '@renderer/utils/message/composerTokens'
+import { parseDialogistMentionTokenId } from '@shared/ai/dialogist'
 import type { ComposerQueuedMessagePayload } from '@shared/ai/transport'
 import type { CherryMessagePart } from '@shared/data/types/message'
+import { type ComposerMessageToken, readCherryMeta } from '@shared/data/types/uiParts'
 
 import { createComposerUserMessageParts, trimComposerDraftBoundaryBlankLines } from '../../composerDraft'
 import type { ComposerSerializedDraft } from '../../tokens'
@@ -66,6 +68,27 @@ export function getComposerHistoryText(userMessageParts: CherryMessagePart[]): s
   return getComposerTextFromParts(userMessageParts, (token) =>
     token.kind === 'knowledge' ? '' : (token.promptText ?? '')
   )
+}
+
+/**
+ * A mention's id lives in its chip, so a history entry records those chips beside its text.
+ * `historyText` is the entry from `getComposerHistoryText`, which keeps each mention's label.
+ */
+export function getComposerHistoryMentions(
+  userMessageParts: CherryMessagePart[],
+  historyText: string
+): ComposerMessageToken[] {
+  const content = historyText.trim()
+  let cursor = 0
+  return userMessageParts
+    .flatMap((part) => (part.type === 'text' ? (readCherryMeta(part)?.composer?.tokens ?? []) : []))
+    .filter((token) => parseDialogistMentionTokenId(token.id))
+    .flatMap((token) => {
+      const textOffset = content.indexOf(token.label, cursor)
+      if (textOffset < 0) return []
+      cursor = textOffset + token.label.length
+      return [{ ...token, textOffset }]
+    })
 }
 
 export function hasUnsyncedComposerAttachments(files: ComposerAttachment[], attachedFiles: ComposerAttachment[]) {

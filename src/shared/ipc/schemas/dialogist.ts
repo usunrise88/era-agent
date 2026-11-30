@@ -1,5 +1,7 @@
 import * as z from 'zod'
 
+import { DIALOGIST_MENTION_TYPES, dialogistEntityListSchema } from '@shared/ai/dialogist'
+
 import { defineRoute } from '../define'
 
 export const dialogistOrgSchema = z.object({
@@ -124,6 +126,11 @@ export const dialogistRequestSchemas = {
       orgId: z.string().min(1)
     }),
     output: dialogistAuthStateSchema
+  }),
+  /** The objects of one type the `@` menu offers. Read-only and cached; never opens a sign-in. */
+  'dialogist.entities.list': defineRoute({
+    input: z.strictObject({ type: z.enum(DIALOGIST_MENTION_TYPES) }),
+    output: dialogistEntityListSchema
   }),
   /** Loads a product address in the caller's own Dialogist webview, signed in when the server allows it. */
   'dialogist.product.open': defineRoute({

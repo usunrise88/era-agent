@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 import { defangSystemReminderTags } from '@main/ai/untrustedContent'
+import { describeDialogistMentions } from '@shared/ai/dialogist'
 import type { AgentSessionMessageEntity } from '@shared/data/api/schemas/agentSessionMessages'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
@@ -23,9 +24,15 @@ export function withAgentContext(
  */
 export function buildAgentUserContent(message: AgentSessionMessageEntity, context?: CherryMessagePart[]): string {
   message = withAgentContext(message, context)
-  const text = extractMessageText(message)
+  const text = appendDialogistMentions(extractMessageText(message), message.data?.parts)
   const content = appendAgentAttachmentPaths(text, extractAttachments(message))
   return wrapAgentSessionDeliveryContent(message, content)
+}
+
+/** The chips of a message name objects; the model also gets their ids and the tools that read them. */
+export function appendDialogistMentions(text: string, parts: readonly CherryMessagePart[] = []): string {
+  const section = describeDialogistMentions(parts)
+  return section ? `${text}\n\n${section}` : text
 }
 
 /** Append original filenames beside managed paths so agents can distinguish opaque storage names. */

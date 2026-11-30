@@ -1,4 +1,5 @@
 import { application } from '@application'
+import { dialogistEntityService } from '@main/enterprise/dialogist/DialogistEntityService'
 import { DIALOGIST_DEFAULT_ISSUER_URL } from '@shared/data/presets/dialogist'
 import { IpcError, IpcErrorCode } from '@shared/ipc/errors/IpcError'
 import type { dialogistRequestSchemas } from '@shared/ipc/schemas/dialogist'
@@ -52,6 +53,7 @@ export const dialogistHandlers: IpcHandlersFor<typeof dialogistRequestSchemas> =
     }
     return authService.switchOrg(input.orgId)
   },
+  'dialogist.entities.list': async ({ type }) => dialogistEntityService.list(type),
   'dialogist.product.open': async ({ webviewId, url }, { senderId }) => {
     await application.getOptional('DialogistWebSessionService')?.openInGuest(webviewId, url, senderId)
   },

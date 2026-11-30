@@ -47,6 +47,7 @@ import {
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { usePreference } from '@renderer/data/hooks/usePreference'
 import { DialogistAuthNotice } from '@renderer/enterprise/dialogist/DialogistAuthNotice'
+import { useDialogistMentions } from '@renderer/enterprise/dialogist/useDialogistMentions'
 import { useUpdateAgent } from '@renderer/hooks/agent/useAgent'
 import { useAgentModelFilter } from '@renderer/hooks/agent/useAgentModelFilter'
 import { useAgentSessionCompaction } from '@renderer/hooks/agent/useAgentSessionCompaction'
@@ -142,7 +143,11 @@ import {
 import { createEditableMessageDraft } from './chat/messageEditingDraft'
 import { ComposerDictationButton } from './shared/ComposerDictationButton'
 import { emptyActions, type ProviderActionHandlers } from './shared/composerProviderActions'
-import { buildComposerQueuedPayload, getComposerHistoryText } from './shared/composerQueuedPayload'
+import {
+  buildComposerQueuedPayload,
+  getComposerHistoryMentions,
+  getComposerHistoryText
+} from './shared/composerQueuedPayload'
 import { useComposerQuoteInsertion } from './shared/composerQuote'
 import { type ComposerToolbarCustomTool, ComposerToolbarShortcuts } from './shared/ComposerToolbarShortcuts'
 import { useComposerFileCapabilities } from './shared/useComposerFileCapabilities'
@@ -1404,7 +1409,8 @@ const AgentComposerInner = ({
         )
         if (sent === false) return false
         void EventEmitter.emit(EVENT_NAMES.SEND_MESSAGE, { topicId: sessionTopicId })
-        saveHistory(getComposerHistoryText(payload.userMessageParts))
+        const historyText = getComposerHistoryText(payload.userMessageParts)
+        saveHistory(historyText, getComposerHistoryMentions(payload.userMessageParts, historyText))
         launchOptions?.onSent?.()
         return true
       } catch (error: unknown) {
@@ -1621,12 +1627,14 @@ const AgentComposerInner = ({
     entityType: 'session',
     excludeId: sessionId
   })
+  const dialogistMentions = useDialogistMentions(agent?.mcps)
   const resourceMentionSources = useAgentResourceMentionSource({
     accessiblePaths,
     files,
     setFiles,
     enabled: enableResourceMention,
-    getAdditionalItems: getEntityReferenceItems
+    getAdditionalItems: getEntityReferenceItems,
+    dialogist: dialogistMentions
   })
 
   const mcpToolbarActive = isMcpToolbarActive({ scope: TopicType.Session, agent })

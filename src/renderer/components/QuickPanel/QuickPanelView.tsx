@@ -42,8 +42,9 @@ function isInputQueryAnchorAllowed(text: string, queryAnchor: number) {
   return /\s/.test(text.slice(queryAnchor - 1, queryAnchor))
 }
 
-function isInputQueryTerminated(searchText: string) {
-  return INPUT_QUERY_TERMINATOR_REGEX.test(searchText.slice(1))
+function isInputQueryTerminated(searchText: string, allowsWhitespace?: (query: string) => boolean) {
+  const query = searchText.slice(1)
+  return INPUT_QUERY_TERMINATOR_REGEX.test(query) && !allowsWhitespace?.(query)
 }
 
 function isInputQueryRestarted(searchText: string, triggerSymbol?: string) {
@@ -544,7 +545,7 @@ export const QuickPanelView: React.FC<Props> = ({ inputAdapter }) => {
       closePanel('input_session_invalid')
       return
     }
-    if (ctx.triggerInfo?.type === 'input' && isInputQueryTerminated(nextSearchText)) {
+    if (ctx.triggerInfo?.type === 'input' && isInputQueryTerminated(nextSearchText, ctx.allowQueryWhitespace)) {
       closePanel('input_query_terminated')
       return
     }
@@ -568,6 +569,7 @@ export const QuickPanelView: React.FC<Props> = ({ inputAdapter }) => {
     )
   }, [
     closePanel,
+    ctx.allowQueryWhitespace,
     ctx.consumeQueryOnDismiss,
     ctx.initialSearchText,
     ctx.triggerInfo?.type,
@@ -631,7 +633,7 @@ export const QuickPanelView: React.FC<Props> = ({ inputAdapter }) => {
           ? ''
           : (getButtonTrackedSearchText(text, queryAnchor, cursorOffset, leftoverSuffixRef.current) ?? '')
         : text.slice(queryAnchor, cursorOffset)
-    if (ctx.triggerInfo?.type === 'input' && isInputQueryTerminated(nextSearchText)) {
+    if (ctx.triggerInfo?.type === 'input' && isInputQueryTerminated(nextSearchText, ctx.allowQueryWhitespace)) {
       closePanel('input_query_terminated')
       return
     }
@@ -670,6 +672,7 @@ export const QuickPanelView: React.FC<Props> = ({ inputAdapter }) => {
     ctx.triggerInfo?.type,
     ctx.trackInputQuery,
     ctx.consumeQueryOnDismiss,
+    ctx.allowQueryWhitespace,
     closePanel,
     inputAdapter,
     inputTriggerSymbol,

@@ -33,6 +33,31 @@ describe('buildAgentUserContent', () => {
     expect(content).toContain(fileURLToPath(secondUrl))
   })
 
+  it('gives the model the id behind a mention chip after the text the person sees', () => {
+    const label = '@agent:Продажник'
+    const content = buildAgentUserContent(
+      message([
+        {
+          type: 'text',
+          text: `Проверь ${label}`,
+          providerMetadata: {
+            cherry: {
+              composer: {
+                version: 1,
+                tokens: [
+                  { id: 'dialogist:agent:sales', kind: 'reference', label, index: 0, textOffset: 8, promptText: label }
+                ]
+              }
+            }
+          }
+        } as unknown as CherryMessagePart
+      ])
+    )
+
+    expect(content.startsWith(`Проверь ${label}\n\n`)).toBe(true)
+    expect(content).toContain('forge_agent_get(agent="sales")')
+  })
+
   it('keeps path-only output for legacy file parts without a filename', () => {
     const url = 'file:///C:/managed/uuid-legacy'
     const content = buildAgentUserContent(message([filePart(url)]))
