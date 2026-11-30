@@ -8,6 +8,8 @@ import { loggerService } from '@logger'
 import { WebviewHost } from '@renderer/components/WebviewHost'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
+import { miniAppPartition } from '@renderer/utils/miniAppDescriptor'
+import { isDialogistMiniAppId } from '@shared/data/presets/dialogist'
 import type { MiniAppKind } from '@shared/data/types/miniApp'
 
 const logger = loggerService.withContext('WebviewContainer')
@@ -54,6 +56,40 @@ function useMiniAppPrepared(appid: string, kind: MiniAppKind): PrepareState {
   return state
 }
 
+/**
+ * A Dialogist product guest attaches blank: main navigates it, handing Era's sign-in over first.
+ * The returned check takes a guest that fired a load event and says whether main is still at it.
+ */
+function useDialogistProductLoad(url: string, onLoaded: () => void): (webview: WebviewTag) => boolean {
+  const [webviewId, setWebviewId] = useState<number | null>(null)
+  const pendingRef = useRef(true)
+
+  useEffect(() => {
+    if (webviewId === null) return
+    let cancelled = false
+    pendingRef.current = true
+    ipcApi
+      .request('dialogist.product.open', { webviewId, url })
+      .catch((error) => logger.error('Failed to open a Dialogist product', error as Error))
+      // The settled request ends the loading mask: the toolbar reads history only after main trimmed
+      // it, and an in-page address change fires no load event at all.
+      .finally(() => {
+        if (cancelled) return
+        pendingRef.current = false
+        onLoaded()
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [webviewId, url, onLoaded])
+
+  return useCallback((webview: WebviewTag) => {
+    if (webview.getURL() !== 'about:blank') return pendingRef.current
+    setWebviewId((current) => current ?? webview.getWebContentsId())
+    return true
+  }, [])
+}
+
 /** MiniApp preparation and product callbacks around the shared guest host. */
 const MiniAppWebview = memo(
   ({
@@ -85,6 +121,13 @@ const MiniAppWebview = memo(
     )
 
     const prepareState = useMiniAppPrepared(appid, kind)
+    const isDialogist = isDialogistMiniAppId(appid)
+    const reportLoaded = useCallback(() => onLoadedCallback(appid), [appid, onLoadedCallback])
+    const isDialogistOpening = useDialogistProductLoad(url, reportLoaded)
+    const isHeldByMain = useCallback(
+      () => isDialogist && !!webviewRef.current && isDialogistOpening(webviewRef.current),
+      [isDialogist, isDialogistOpening]
+    )
 
     const loadedRef = useRef(false)
     const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -96,18 +139,18 @@ const MiniAppWebview = memo(
     useEffect(() => clearLoadTimer, [clearLoadTimer])
 
     const handleLoaded = useCallback(() => {
-      if (loadedRef.current) return
+      if (isHeldByMain() || loadedRef.current) return
       loadedRef.current = true
       loadTimerRef.current = setTimeout(() => {
         loadTimerRef.current = null
         onLoadedCallback(appid)
       }, 100)
-    }, [appid, onLoadedCallback])
+    }, [appid, isHeldByMain, onLoadedCallback])
     const handleReady = useCallback(() => {
-      if (loadedRef.current) return
+      if (isHeldByMain() || loadedRef.current) return
       loadedRef.current = true
       onLoadedCallback(appid)
-    }, [appid, onLoadedCallback])
+    }, [appid, isHeldByMain, onLoadedCallback])
     const handleStartNavigation = useCallback(
       (event: DidStartNavigationEvent) => {
         if (!event.isMainFrame || event.isInPlace) return
@@ -176,7 +219,7 @@ const MiniAppWebview = memo(
     return (
       <WebviewHost
         id={appid}
-        src={url}
+        src={isDialogist ? 'about:blank' : url}
         onWebviewChange={handleRef}
         onDomReady={handleReady}
         onReadyToShow={handleReady}
@@ -185,9 +228,9 @@ const MiniAppWebview = memo(
         onFocusChange={handleFocusChange}
         elementAttributes={{ 'data-mini-app-id': appid }}
         allowPopups={kind === 'site'}
-        openLinksExternal={kind === 'site' ? openLinkExternal : undefined}
+        openLinksExternal={kind === 'site' && !isDialogist ? openLinkExternal : undefined}
         style={WebviewStyle}
-        partition={kind === 'app' ? `persist:miniapp:${appid}` : 'persist:webview'}
+        partition={miniAppPartition(appid, kind)}
         userAgent={
           kind === 'site' && appid === 'google'
             ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)  Safari/537.36'

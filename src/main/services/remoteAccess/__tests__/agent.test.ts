@@ -1393,6 +1393,15 @@ describe('remote agent access', () => {
     expect(agentSessionService.getById(receipt.sessionId).model).toBe(`${providerId}::${modelId}`)
   })
 
+  it('gives the phone a drawable emoji for an agent whose avatar is a desktop icon token', async () => {
+    await dbh.db
+      .update(agentTable)
+      .set({ configuration: { avatar: 'iconoir:telegram' } })
+      .where(eq(agentTable.id, 'agent-1'))
+
+    expect((await call('agent.agents.list', {})).items[0].emoji).toBe('🤖')
+  })
+
   it('lists the current agent model display name and represents no configured model explicitly', async () => {
     expect((await call('agent.agents.list', {})).items[0].model).toBeNull()
     seedModel('remote-model-provider', 'model', 'Configured model')

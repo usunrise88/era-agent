@@ -13,6 +13,7 @@ const SERVER = 'server-dialogist'
 const ID = '0197a1b2-3c4d-7e5f-8a9b-0c1d2e3f4a5b'
 
 const openExternalUrl = vi.fn()
+const openDialogistProductUrl = vi.fn((url: string) => url.startsWith('https://atlas.example.com'))
 const getResult = vi.fn()
 
 vi.mock('@renderer/components/chat/messages/MessageListProvider', () => ({
@@ -20,7 +21,7 @@ vi.mock('@renderer/components/chat/messages/MessageListProvider', () => ({
     isDialogistServer: (serverId: string) => serverId === SERVER,
     getDialogistProductUrl: (product: string) => (product === 'atlas' ? 'https://atlas.example.com' : undefined)
   }),
-  useOptionalMessageListActions: () => ({ openExternalUrl }),
+  useOptionalMessageListActions: () => ({ openExternalUrl, openDialogistProductUrl }),
   useOptionalMessageListTopicId: () => 'agent-session:s',
   useMessageRenderConfig: () => ({})
 }))
@@ -152,7 +153,7 @@ describe('DialogistCards', () => {
     view.unmount()
   })
 
-  it('opens sources and the product through the app, not the window', async () => {
+  it('opens a product address as its mini app and any other link outside', async () => {
     renderCards([
       part(
         'atlas_ask',
@@ -164,7 +165,8 @@ describe('DialogistCards', () => {
     expect(openExternalUrl).toHaveBeenLastCalledWith('https://example.com/r')
 
     await userEvent.click(screen.getByRole('link', { name: 'Open in Atlas' }))
-    expect(openExternalUrl).toHaveBeenLastCalledWith('https://atlas.example.com')
+    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://atlas.example.com')
+    expect(openExternalUrl).toHaveBeenCalledTimes(1)
   })
 
   it('gives a tool of another server no card, whatever it is called', () => {

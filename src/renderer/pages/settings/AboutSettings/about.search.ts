@@ -2,9 +2,9 @@ import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 export const route = '/settings/about'
 
-// Actionable rows only: version info lines stay out per D8. The update rows
-// sit inside `!isPortable` (portable builds hide them) — acceptable declared
-// exception: normal builds always render them, portable jumps degrade silently.
+// Actionable rows only: version info lines stay out per D8. Cherry's portable build
+// hides the update rows — acceptable declared exception: other builds always render
+// them, and a portable jump degrades silently.
 export const entries: SettingsSearchEntry[] = [
   {
     anchorId: 'auto-check-update',

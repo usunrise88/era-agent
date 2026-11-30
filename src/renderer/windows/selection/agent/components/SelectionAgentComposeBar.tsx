@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, NormalTooltip, Tooltip } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import ComposerSurface, { type ComposerSurfaceActions } from '@renderer/components/composer/ComposerSurface'
 import { ComposerToolRuntimeProvider } from '@renderer/components/composer/ComposerToolRuntime'
 import {
@@ -131,7 +132,7 @@ export const SelectionAgentComposeBar: FC<SelectionAgentComposeBarProps> = ({
                 alt=""
                 size={18}
                 className="rounded-sm object-cover"
-                fallback={getAgentAvatarFromConfiguration(agent.configuration)}
+                fallback={<NeutralAvatarGlyph value={getAgentAvatarFromConfiguration(agent.configuration)} size={12} />}
               />
             </span>
           ) : (

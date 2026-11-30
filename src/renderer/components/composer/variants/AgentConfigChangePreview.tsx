@@ -2,6 +2,7 @@ import { ChevronRight, Loader2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { drawIconoirTokens } from '@renderer/components/Avatar/AvatarGlyph'
 import { ResourceIdentityRow } from '@renderer/components/chat/messages/tools/agent'
 import { cn } from '@renderer/utils/style'
 import type { AgentConfigChangePreview as ConfigPreview } from '@shared/ai/agentConfigToolOutput'
@@ -60,7 +61,7 @@ export function AgentConfigChangePreview({
           <ul className="mt-1 space-y-1">
             {summary.map((line) => (
               <li key={line} className="break-words text-foreground text-xs leading-4">
-                {line}
+                {drawIconoirTokens(line)}
               </li>
             ))}
           </ul>

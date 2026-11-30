@@ -65,6 +65,7 @@ vi.mock('@renderer/components/UpdateDialogPopup', () => ({
 vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof ReactI18nextModule>()),
   useTranslation: () => ({
+    i18n: { language: 'en-US', resolvedLanguage: 'en-US' },
     t: (key: string) =>
       key === 'settings.about.repository.button' ||
       key === 'settings.about.repository.title' ||

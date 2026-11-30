@@ -1,9 +1,11 @@
 import type { Editor } from '@tiptap/core'
+import { findSuggestionMatch } from '@tiptap/suggestion'
 import { Folder } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { FileIcon } from '@renderer/components/icons/FileIcon'
+import type { DialogistMentionProvider } from '@renderer/enterprise/dialogist/useDialogistMentions'
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
 import { createComposerFileTokenSourceId } from '@renderer/utils/message/composerFileTokenSource'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema, type DirectoryEntry, FILE_TYPE } from '@shared/types/file'
@@ -86,6 +88,8 @@ interface AgentResourceMentionOptions {
   enabled: boolean
   /** Extra items appended after the workspace resources, sharing the same `@` panel. */
   getAdditionalItems?: (options: { query: string; editor: Editor }) => Promise<ComposerSuggestionItem[]>
+  /** `@type:name` mentions of Dialogist objects, sharing the same `@` panel. */
+  dialogist?: DialogistMentionProvider
 }
 
 /**
@@ -99,7 +103,8 @@ export function useAgentResourceMentionSource({
   files,
   setFiles,
   enabled,
-  getAdditionalItems
+  getAdditionalItems,
+  dialogist
 }: AgentResourceMentionOptions): ComposerSuggestionSource[] {
   const { t } = useTranslation()
   const pendingResourceSearchRef = useRef<PendingResourceSearch | undefined>(undefined)
@@ -111,6 +116,7 @@ export function useAgentResourceMentionSource({
     files,
     setFiles,
     getAdditionalItems,
+    dialogist,
     t
   })
   resourceMentionStateRef.current = {
@@ -119,6 +125,7 @@ export function useAgentResourceMentionSource({
     files,
     setFiles,
     getAdditionalItems,
+    dialogist,
     t
   }
 
@@ -187,13 +194,26 @@ export function useAgentResourceMentionSource({
       char: '@',
       title: t('chat.input.resource_panel.title'),
       allowedPrefixes: [' ', '\n'],
+      // A mention that names its type may go on past spaces while some name still matches.
+      findSuggestionMatch: (trigger) => {
+        const spaced = findSuggestionMatch({ ...trigger, allowSpaces: true })
+        const allows = spaced && resourceMentionStateRef.current.dialogist?.allowsSpaces(spaced.query)
+        return allows ? spaced : findSuggestionMatch(trigger)
+      },
+      allowQueryWhitespace: (query) => resourceMentionStateRef.current.dialogist?.allowsSpaces(query) ?? false,
       onExit: () => {
         invalidateResourceSearch()
       },
       items: async ({ query, editor }) => {
-        const { accessiblePaths, accessiblePathsKey, files, setFiles, getAdditionalItems, t } =
+        const { accessiblePaths, accessiblePathsKey, files, setFiles, getAdditionalItems, dialogist, t } =
           resourceMentionStateRef.current
+        const typedItems = dialogist?.getTypedItems(query)
+        if (typedItems) {
+          invalidateResourceSearch()
+          return typedItems
+        }
         const normalizedQuery = query.trim()
+        const typeItems = dialogist?.getTypeItems(normalizedQuery) ?? []
         // Settled here, not at the await below: a rejection there would reject the whole source
         // and the suggestion wrapper would replace the loaded file results with a single error row.
         const additionalItemsPromise = getAdditionalItems?.({ query, editor }).catch((): ComposerSuggestionItem[] => [
@@ -300,7 +320,8 @@ export function useAgentResourceMentionSource({
         }
 
         const additionalItems = additionalItemsPromise ? await additionalItemsPromise : []
-        if (resourceItems.length === 0 && additionalItems.length === 0 && accessiblePaths.length === 0) {
+        const found = resourceItems.length + additionalItems.length + typeItems.length
+        if (found === 0 && accessiblePaths.length === 0) {
           return [
             {
               id: 'agent-resource:no-paths',
@@ -314,10 +335,16 @@ export function useAgentResourceMentionSource({
         }
 
         // With no query, an uncapped resource list buries the appended items below the fold,
-        // so group both under header rows and keep only the first few resources; typing
-        // searches both sides in full.
-        if (!normalizedQuery && additionalItems.length > 0) {
+        // so group them under header rows and keep only the first few resources; typing
+        // searches every side in full.
+        if (!normalizedQuery && (additionalItems.length > 0 || typeItems.length > 0)) {
           const grouped: ComposerSuggestionItem[] = []
+          if (typeItems.length > 0) {
+            grouped.push(
+              createGroupHeaderItem('agent-resource:dialogist-header', t('chat.input.dialogist_mention.title')),
+              ...typeItems
+            )
+          }
           if (resourceItems.length > 0) {
             grouped.push(
               createGroupHeaderItem(
@@ -327,13 +354,15 @@ export function useAgentResourceMentionSource({
               ...resourceItems.slice(0, EMPTY_QUERY_RESOURCE_LIMIT)
             )
           }
-          grouped.push(
-            createGroupHeaderItem('agent-resource:sessions-header', t('chat.input.reference_panel.session.title')),
-            ...additionalItems
-          )
+          if (additionalItems.length > 0) {
+            grouped.push(
+              createGroupHeaderItem('agent-resource:sessions-header', t('chat.input.reference_panel.session.title')),
+              ...additionalItems
+            )
+          }
           return grouped
         }
-        return [...resourceItems, ...additionalItems]
+        return [...typeItems, ...resourceItems, ...additionalItems]
       }
     }),
     [invalidateResourceSearch, queryWorkspaceResources, t]

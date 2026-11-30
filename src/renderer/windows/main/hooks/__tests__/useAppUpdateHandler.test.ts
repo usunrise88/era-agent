@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppEventSchemas } from '@shared/ipc/schemas/app'
 
-const GITHUB_RELEASES_URL = 'https://github.com/CherryHQ/cherry-studio/releases'
+const RELEASES_URL = 'https://github.com/usunrise88/era-agent/releases'
 
 const currentPayload: AppEventSchemas['app.updater.not_available'] = { isCurrent: true }
 
@@ -118,9 +118,12 @@ describe('useAppUpdateHandler', () => {
       available: true,
       lastErrorKey: null
     })
+    // The last byte is not a finished download: Era stays busy until the verified file is reported.
     expect(mocks.updateAppUpdateState).toHaveBeenNthCalledWith(2, {
-      downloading: false,
-      downloadProgress: 100
+      downloading: true,
+      downloadProgress: 100,
+      downloadedBytes: 2048,
+      totalBytes: 2048
     })
   })
 
@@ -167,7 +170,7 @@ describe('useAppUpdateHandler', () => {
       })
     )
     await waitFor(() =>
-      expect(mocks.ipcRequest).toHaveBeenCalledExactlyOnceWith('system.shell.open_website', GITHUB_RELEASES_URL)
+      expect(mocks.ipcRequest).toHaveBeenCalledExactlyOnceWith('system.shell.open_website', RELEASES_URL)
     )
   })
 
@@ -190,7 +193,61 @@ describe('useAppUpdateHandler', () => {
 
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
     expect(mocks.popupConfirm).not.toHaveBeenCalled()
+    // No `checkedAt`: a withheld feed must not read as "up to date".
     expect(mocks.updateAppUpdateState).toHaveBeenCalledWith({ checking: false, manualCheck: false, lastErrorKey: null })
+  })
+
+  it('records when a check found the app up to date', () => {
+    renderHook(() => useAppUpdateHandler())
+
+    emit('app.updater.not_available', currentPayload)
+
+    expect(mocks.updateAppUpdateState).toHaveBeenCalledWith(expect.objectContaining({ checkedAt: expect.any(Number) }))
+  })
+
+  it('offers a portable update without marking it as downloading, and opens it for a manual check', async () => {
+    mocks.appUpdateState.manualCheck = true
+    renderHook(() => useAppUpdateHandler())
+
+    emit('app.updater.available', { ...releaseInfo, downloadsAutomatically: false })
+
+    expect(mocks.updateAppUpdateState).toHaveBeenNthCalledWith(1, {
+      checking: false,
+      info: releaseInfo,
+      available: true,
+      lastErrorKey: null,
+      downloading: false,
+      downloaded: false,
+      downloadProgress: 0
+    })
+    await waitFor(() => expect(mocks.updateDialogShow).toHaveBeenCalledExactlyOnceWith({ releaseInfo }))
+  })
+
+  it.each([
+    ['downloading', { downloading: true, downloaded: false }],
+    ['downloaded', { downloading: false, downloaded: true }]
+  ])('keeps a %s portable version through the next check', (_label, progress) => {
+    Object.assign(mocks.appUpdateState, { info: releaseInfo, ...progress })
+    renderHook(() => useAppUpdateHandler())
+
+    emit('app.updater.available', { ...releaseInfo, downloadsAutomatically: false })
+
+    const patch = mocks.updateAppUpdateState.mock.calls[0][0]
+    expect(patch).not.toHaveProperty('downloading')
+    expect(patch).not.toHaveProperty('downloaded')
+    Object.assign(mocks.appUpdateState, { info: undefined, downloading: undefined, downloaded: undefined })
+  })
+
+  it('forgets a finished download when a different version is offered', () => {
+    Object.assign(mocks.appUpdateState, { info: { ...releaseInfo, version: '2.0.5' }, downloaded: true })
+    renderHook(() => useAppUpdateHandler())
+
+    emit('app.updater.available', releaseInfo)
+
+    expect(mocks.updateAppUpdateState).toHaveBeenCalledWith(
+      expect.objectContaining({ downloaded: false, downloadProgress: 0, downloading: true })
+    )
+    Object.assign(mocks.appUpdateState, { info: undefined, downloaded: undefined })
   })
 
   it('fails closed to the up-to-date toast on a version-skewed void payload', () => {

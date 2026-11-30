@@ -1,7 +1,10 @@
 ---
-description: How clients check for updates through the managed release service, with channels and the release history feed
+description: How clients check for updates through the managed release service, with channels and the release history feed, and how the Era build updates from GitHub releases instead
 sources:
   - src/main/services/AppUpdaterService.ts
+  - src/main/services/eraUpdate
+  - electron-builder.era.config.cjs
+  - .github/workflows/release-era-win.yml
   - resources/cherry-studio/release-history.json
   - electron-builder.yml
   - electron-builder.cn.config.cjs
@@ -12,6 +15,8 @@ sources:
 # App Update Architecture
 
 ## Overview
+
+The sections up to [Era Agent](#era-agent) describe the Cherry Studio build. Era Agent shares the service but asks only GitHub.
 
 Cherry Studio clients check for updates through the managed release service at `https://releases.cherry-ai.com`. The client selects an edition-specific update channel and sends application, edition, client, platform, and region metadata. The release service owns target-version selection, regional mirrors, rollout policy, and required upgrade gateways.
 
@@ -76,3 +81,34 @@ For stable upgrades from x to y, About settings and the installation dialog requ
 With multiple available versions, both surfaces show a descending version timeline with every release collapsed initially. A single available version shows its full notes directly, without range/count metadata, a timeline, or a version toggle. Loading/failure status and retry remain available in either layout. Each row expands independently to show its complete localized Markdown, preserving headings, notices, code, links, and footnotes in the originating release's scope. The installed version marks the end of the timeline. There is no cross-version entry deduplication, category overview, or original-notes toggle. Retry and language changes preserve expanded rows; changing the target resets them.
 
 History loading and failure never disable installation. Available target notes remain visible during loading and serve as fallback when managed history is unavailable or lacks the target. A failed request offers retry; a missing target without fallback is reported separately. The interface omits separate range summaries and loaded-version counts and does not promise publisher completeness. The standalone history page keeps its existing latest-release and bundled fallback behavior.
+
+## Era Agent
+
+Era publishes to the GitHub releases of `usunrise88/era-agent` and never asks `releases.cherry-ai.com`. Its update requests carry only `User-Agent`, `Cache-Control` and a nil `x-user-staging-id` (electron-updater would otherwise send a per-install UUID); there is no `Client-Id`, region lookup or update analytics event.
+
+### Release layout
+
+Installed builds read this layout, so it does not change:
+
+- Tags are `era-vX.Y.Z[-rc.N]`.
+- Assets are `Era-Agent-<version>-win-x64-setup.exe` with its `.blockmap`, `Era-Agent-<version>-win-x64-portable.exe` and `latest.yml`.
+- `release-era-win.yml` marks a version with a pre-release suffix as a GitHub pre-release, which keeps it out of `releases/latest`.
+- The release text up to `### Возможности` or `### Артефакты` is the version's notes.
+
+### Channels
+
+The stable channel uses electron-updater's built-in GitHub provider. That provider reads pre-releases only from semver tags and cannot read `era-v…`, so the pre-release channel uses `EraReleaseProvider`, which takes the highest version with a `latest.yml` from the releases API. Builds up to 0.4.0 still have the built-in provider: their pre-release channel finds nothing until they update through the stable one.
+
+### Downloading and applying
+
+A version is offered from the update check or picked in About, newer or older; the update window confirms it before anything is downloaded by hand.
+
+- **Installed:** electron-updater downloads to disk, verifies the SHA-512 of `latest.yml` and runs the installer on restart. A found update still downloads by itself. A picked version points the updater at that release alone, and scheduled checks wait until the user checks again.
+- **Portable:** nothing is downloaded until asked. The published executable is streamed next to the running one, verified against the SHA-256 digest GitHub reports for the asset, and given its real name only then. Restarting quits gracefully and starts the new file (`application.quitAndStart`).
+
+The portable restart relies on how electron-builder builds the target: the launcher extracts each start into a new temporary folder (`unpackDirName: true`), `data` is resolved from the launcher's folder rather than its file name, and Electron's relauncher starts the new launcher only after the old process has exited and released the single-instance lock. The old file stays, so a new build that does not start is recoverable. Autostart and the protocol handler are registered again at every start; shortcuts and taskbar pins the user made keep pointing at the old file.
+
+### Release history
+
+"What's new", upgrade notes and the version list come from the releases API (30 newest). The built-in fallback is `build/brand/era/release-notes.md`; Era bundles carry no Cherry Studio history.
+

@@ -558,6 +558,21 @@ describe('ExportService', () => {
       expect(markdown).toContain('## 🎯 My Assistant')
     })
 
+    it('heads a reply by an icon-avatar author with the generic mark, not the icon token', async () => {
+      const message = createExportView([{ type: 'text', text: 'reply' }])
+      message.messageSnapshot = {
+        id: 'a1',
+        name: 'Icon Assistant',
+        emoji: 'iconoir:telegram',
+        model: { id: 'gpt-5', name: 'GPT-5', provider: 'openai' }
+      }
+
+      const markdown = await messageToMarkdown(message)
+
+      expect(markdown).toContain('## 🤖 Icon Assistant')
+      expect(markdown).not.toContain('iconoir:')
+    })
+
     it('should format composer skill tokens as pasteable markers instead of hidden prompt text', async () => {
       const message = createExportView(
         [

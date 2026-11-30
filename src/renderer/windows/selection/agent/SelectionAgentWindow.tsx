@@ -7,6 +7,7 @@ import { Button } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import { trimComposerDraftBoundaryBlankLines } from '@renderer/components/composer/composerDraft'
 import type { ComposerSerializedDraft } from '@renderer/components/composer/tokens'
 import { QuickPanelProvider } from '@renderer/components/QuickPanel'
@@ -214,7 +215,9 @@ const SelectionAgentContent: FC<{ action: AgentSelectionAction }> = ({ action })
                   alt=""
                   size={22}
                   className="rounded-sm object-cover"
-                  fallback={getAgentAvatarFromConfiguration(boundAgent.configuration)}
+                  fallback={
+                    <NeutralAvatarGlyph value={getAgentAvatarFromConfiguration(boundAgent.configuration)} size={14} />
+                  }
                 />
               ) : undefined
             }

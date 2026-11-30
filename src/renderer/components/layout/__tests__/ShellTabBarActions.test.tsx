@@ -98,6 +98,7 @@ describe('ShellTabBarActions', () => {
   })
 
   it('shows a ready update and opens its dialog directly', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     const user = userEvent.setup()
     updateState.available = true
     updateState.downloaded = true
@@ -112,15 +113,27 @@ describe('ShellTabBarActions', () => {
     await waitFor(() => {
       expect(mocks.showUpdatePopup).toHaveBeenCalledWith({ releaseInfo: updateState.info })
     })
+    vi.unstubAllGlobals()
   })
 
   it('keeps the update action hidden until the update is ready to install', () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     updateState.available = true
     updateState.info = { version: '2.0.0' }
 
     render(<AppUpdateButton />)
 
     expect(screen.queryByRole('button', { name: 'Found new version' })).not.toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('offers an Era update before it is downloaded, since its dialog handles the download', () => {
+    updateState.available = true
+    updateState.info = { version: '2.0.0' }
+
+    render(<AppUpdateButton />)
+
+    expect(screen.getByRole('button', { name: 'Found new version' })).toBeInTheDocument()
   })
 
   it('keeps the ready update out of the tab bar when the full sidebar owns it', () => {

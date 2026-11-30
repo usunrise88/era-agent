@@ -53,7 +53,7 @@ import {
   VIEW_KEYS
 } from './dialogistLabels'
 
-const PRODUCT_ICONS: Record<DialogistProduct, LucideIcon> = {
+export const PRODUCT_ICONS: Record<DialogistProduct, LucideIcon> = {
   atlas: BookOpen,
   forge: Bot,
   platform: CircleUserRound,
@@ -82,7 +82,7 @@ interface Scope {
 }
 
 const CardLink: FC<{ href: string; children: ReactNode; className?: string }> = ({ href, children, className }) => {
-  const openExternalUrl = useOptionalMessageListActions()?.openExternalUrl
+  const actions = useOptionalMessageListActions()
   return (
     <a
       href={href}
@@ -90,9 +90,13 @@ const CardLink: FC<{ href: string; children: ReactNode; className?: string }> = 
       rel="noreferrer"
       className={cn('text-link underline-offset-2 hover:underline focus-visible:underline', className)}
       onClick={(event) => {
-        if (!openExternalUrl) return
+        if (actions?.openDialogistProductUrl?.(href)) {
+          event.preventDefault()
+          return
+        }
+        if (!actions?.openExternalUrl) return
         event.preventDefault()
-        void openExternalUrl(href)
+        void actions.openExternalUrl(href)
       }}>
       {children}
     </a>

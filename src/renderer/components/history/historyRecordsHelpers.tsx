@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import { Bot } from 'lucide-react'
 
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
-import { NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
+import { NeutralAvatarGlyph, NeutralEmojiIcon } from '@renderer/components/Avatar/AvatarGlyph'
 import type { AgentSessionStreamState } from '@renderer/hooks/agent/useAgentSessionStreamStatuses'
 import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
@@ -111,7 +111,11 @@ export function buildAssistantSources(
       .map((assistant) => ({
         id: assistant.id,
         label: assistant.name,
-        icon: assistant.emoji ? <span className="text-sm leading-none">{assistant.emoji}</span> : <Bot size={15} />
+        icon: assistant.emoji ? (
+          <NeutralAvatarGlyph value={assistant.emoji} size={15} className="text-sm" />
+        ) : (
+          <Bot size={15} />
+        )
       })),
     ...(hasUnlinkedAssistant
       ? [

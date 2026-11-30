@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
 
+import { application } from '@application'
 import { appStateTable } from '@data/db/schemas/appState'
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import type { DbOrTx } from '@data/db/types'
@@ -14,6 +15,18 @@ import type { UniqueModelId } from '@shared/data/types/model'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
 const MARKER_KEY = 'dialogist:provisionedAgent'
+
+/** The Agent provisioning created, whatever it has been renamed to since. */
+export function readProvisionedDialogistAgentId(): string | undefined {
+  const marker = application
+    .get('DbService')
+    .getDb()
+    .select({ value: appStateTable.value })
+    .from(appStateTable)
+    .where(eq(appStateTable.key, MARKER_KEY))
+    .get()
+  return (marker?.value as { agentId?: string } | undefined)?.agentId
+}
 
 export interface ProvisionedDialogistAgent {
   agent: AgentEntity

@@ -6,6 +6,7 @@ import type { ChannelStatus } from '@shared/data/types/channel'
 import type { FileProcessingTask } from '@shared/data/types/fileProcessing'
 import type { MiniAppRegion, TransientMiniApp } from '@shared/data/types/miniApp'
 import type { Currency } from '@shared/data/types/model'
+import type { ComposerMessageToken } from '@shared/data/types/uiParts'
 import type { CherryCloudPlanModel } from '@shared/ipc/schemas/cherryCloud'
 import type { AutoBackupEvent, AutoBackupType } from '@shared/types/backup'
 import type { AbsoluteFilePath } from '@shared/types/file'
@@ -126,7 +127,7 @@ export type ProcessKey<K extends string> = IsTemplateKey<K> extends true ? Expan
 
 export type UseCacheSchema = {
   // App state
-  'app.dist.update_state': Pick<CacheValueTypes.CacheAppUpdateState, 'ignore' | 'manualCheck'>
+  'app.dist.update_state': Pick<CacheValueTypes.CacheAppUpdateState, 'ignore' | 'manualCheck' | 'dismissedVersion'>
 
   'app.path.resources': string
 
@@ -176,6 +177,8 @@ export type UseCacheSchema = {
   'agent.composer_draft.${sessionId}': CacheValueTypes.CacheAgentComposerDraft
   // Unsubmitted AskUserQuestion answers. Renderer memory only; cleared on submit/dismiss.
   'agent.ask_user_question_draft.${approvalId}': CacheValueTypes.CacheAskUserQuestionDraft
+  // Chat files being added to a knowledge base from this session. Renderer memory only.
+  'agent.knowledge_upload.${sessionId}': CacheValueTypes.CacheKnowledgeUpload[]
 
   // Translate page state management
   /** Input text */
@@ -276,6 +279,7 @@ export const DefaultUseCache: UseCacheSchema = {
     customAnswers: {},
     currentIndex: 0
   },
+  'agent.knowledge_upload.${sessionId}': [],
 
   // Translate page state management
   'translate.input': '',
@@ -306,7 +310,7 @@ export const DefaultUseCache: UseCacheSchema = {
  * Use shared cache schema for renderer hook
  */
 export type SharedCacheSchema = {
-  'app.dist.update_status': Omit<CacheValueTypes.CacheAppUpdateState, 'ignore' | 'manualCheck'>
+  'app.dist.update_status': Omit<CacheValueTypes.CacheAppUpdateState, 'ignore' | 'manualCheck' | 'dismissedVersion'>
   'chat.web_search.active_searches': CacheValueTypes.CacheActiveSearches
   'mcp.tools.${serverId}': CacheValueTypes.CacheMcpTool[]
   'mcp.status.${serverId}': CacheValueTypes.McpRuntimeStatus
@@ -450,6 +454,8 @@ export type RendererPersistCacheSchema = {
   'ui.browser.import_prompt_hidden': boolean
   // Set by the composer's "don't ask again" when another surface replaces a non-empty draft.
   'ui.composer.prefill_confirm_hidden': boolean
+  // Whether the Mini Apps page shows the apps shipped with the app.
+  'ui.mini_app.standard_expanded': boolean
   'ui.browser.last_urls': Record<string, string>
   'ui.tab.pinned_tabs': CacheValueTypes.Tab[]
   // Open (unpinned) tabs and the active tab id, persisted so the tab session is restored on
@@ -472,6 +478,8 @@ export type RendererPersistCacheSchema = {
   'ui.chat.profile_pane.hidden_starters': string[]
   // Recent composer inputs shared by chat and agent surfaces (MRU order, capped by the consumer)
   'ui.composer.input_history': string[]
+  // Chips an input-history entry carries besides its text (Dialogist mentions), keyed by that text.
+  'ui.composer.input_history_tokens': Record<string, ComposerMessageToken[]>
   'ui.chat.last_used_assistant_id': string | null
   'ui.chat.last_used_topic_id': string | null
   // Per-surface classic-layout right-pane override. Null delegates to the page's position-derived
@@ -541,6 +549,7 @@ export const DefaultRendererPersistCache: RendererPersistCacheSchema = {
   'ui.model_selector.cherryai_pinned': true,
   'ui.browser.import_prompt_hidden': false,
   'ui.composer.prefill_confirm_hidden': false,
+  'ui.mini_app.standard_expanded': false,
   'ui.browser.last_urls': {},
   'ui.tab.pinned_tabs': [],
   'ui.tab.normal_tabs': [],
@@ -555,6 +564,7 @@ export const DefaultRendererPersistCache: RendererPersistCacheSchema = {
   'ui.chat.profile_pane.starters': {},
   'ui.chat.profile_pane.hidden_starters': [],
   'ui.composer.input_history': [],
+  'ui.composer.input_history_tokens': {},
   'ui.chat.last_used_assistant_id': null,
   'ui.chat.last_used_topic_id': null,
   'ui.chat.right_pane_open_override': null,

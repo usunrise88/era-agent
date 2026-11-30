@@ -6,6 +6,8 @@ import {
   mergeReleaseHistory,
   mergeReleaseNotes,
   parseReleaseHistory,
+  stripReleaseNotesHeading,
+  summarizeReleaseNotes,
   validateCurrentReleaseHistory
 } from '../releaseNotes'
 
@@ -115,5 +117,20 @@ describe('releaseNotes', () => {
 
   it('does not require prereleases in stable release history', () => {
     expect(() => validateCurrentReleaseHistory({ releaseNotes, version: '2.0.3-rc.1' }, [])).not.toThrow()
+  })
+})
+
+describe('Era release note helpers', () => {
+  const notes = '### Что изменилось в 9.2.0\n\n- Invented first change\n- Second'
+
+  it('drops only a leading heading', () => {
+    expect(stripReleaseNotesHeading(notes)).toBe('- Invented first change\n- Second')
+    expect(stripReleaseNotesHeading('- Item\n\n### Later heading')).toBe('- Item\n\n### Later heading')
+  })
+
+  it('summarizes with the first line that says something', () => {
+    expect(summarizeReleaseNotes(notes)).toBe('Invented first change')
+    expect(summarizeReleaseNotes('### Only a heading')).toBeUndefined()
+    expect(summarizeReleaseNotes(`- ${'x'.repeat(300)}`)).toHaveLength(240)
   })
 })

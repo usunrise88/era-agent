@@ -3,7 +3,7 @@
   "documents": [
     {
       "path": "docs/dev/contrib/app-upgrade.md",
-      "sources": ["dev-app-update.yml","electron-builder.cn.config.cjs","electron-builder.yml","package.json","resources/cherry-studio/release-history.json","src/main/services/AppUpdaterService.ts"]
+      "sources": [".github/workflows/release-era-win.yml","dev-app-update.yml","electron-builder.cn.config.cjs","electron-builder.era.config.cjs","electron-builder.yml","package.json","resources/cherry-studio/release-history.json","src/main/services/AppUpdaterService.ts","src/main/services/eraUpdate"]
     },
     {
       "path": "docs/dev/contrib/feishu-notify.md",

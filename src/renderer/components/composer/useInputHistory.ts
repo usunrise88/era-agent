@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { usePersistCache } from '@renderer/data/hooks/useCache'
+import type { ComposerMessageToken } from '@shared/data/types/uiParts'
 
 import { getNextInputHistoryIndex, type InputHistoryDirection } from './inputHistoryNavigation'
 import type { ComposerSerializedDraft } from './tokens'
@@ -20,6 +21,7 @@ export function useInputHistory({ applyDraft }: UseInputHistoryOptions) {
   const draftBeforeHistoryRef = useRef<ComposerSerializedDraft | null>(null)
   const navigationHistoryRef = useRef<string[] | null>(null)
   const [history, setHistory] = usePersistCache('ui.composer.input_history')
+  const [historyTokens, setHistoryTokens] = usePersistCache('ui.composer.input_history_tokens')
 
   const applyHistoryIndex = useCallback(
     (nextIndex: number) => {
@@ -41,9 +43,10 @@ export function useInputHistory({ applyDraft }: UseInputHistoryOptions) {
         return
       }
 
-      applyDraft({ text: historyItem, tokens: [] }, { source: 'history' })
+      const tokens = Object.hasOwn(historyTokens, historyItem) ? historyTokens[historyItem] : []
+      applyDraft({ text: historyItem, tokens }, { source: 'history' })
     },
-    [applyDraft, history]
+    [applyDraft, history, historyTokens]
   )
 
   const navigateHistory = useCallback(
@@ -86,7 +89,7 @@ export function useInputHistory({ applyDraft }: UseInputHistoryOptions) {
   }, [])
 
   const saveHistory = useCallback(
-    (content: string) => {
+    (content: string, tokens: ComposerMessageToken[] = []) => {
       const normalizedContent = content.trim()
       if (!normalizedContent) {
         return
@@ -95,8 +98,13 @@ export function useInputHistory({ applyDraft }: UseInputHistoryOptions) {
       setHistory((prev) =>
         [normalizedContent, ...prev.filter((item) => item !== normalizedContent)].slice(0, INPUT_HISTORY_LIMIT)
       )
+      setHistoryTokens((prev) => {
+        const others = Object.entries(prev).filter(([key]) => key !== normalizedContent)
+        if (tokens.length) others.unshift([normalizedContent, tokens])
+        return Object.fromEntries(others.slice(0, INPUT_HISTORY_LIMIT))
+      })
     },
-    [setHistory]
+    [setHistory, setHistoryTokens]
   )
 
   return {

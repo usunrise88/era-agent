@@ -1,4 +1,4 @@
-import { Menu, PackagePlus, Plus } from 'lucide-react'
+import { ChevronRight, Menu, PackagePlus, Plus } from 'lucide-react'
 import type { FC } from 'react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,18 +6,19 @@ import BeatLoader from 'react-spinners/BeatLoader'
 
 import { ScrollArea } from '@cherrystudio/ui'
 import { Button, EmptyState, SearchInput, Tooltip, useDropzone } from '@cherrystudio/ui'
+import { cn } from '@cherrystudio/ui/lib/utils'
+import { usePersistCache } from '@data/hooks/useCache'
 import { InstallConsentDialog } from '@renderer/components/MiniApp/InstallConsentDialog'
 import App from '@renderer/components/MiniApp/MiniApp'
 import { Navbar, NavbarCenter } from '@renderer/components/Navbar'
 import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
+import { dialogistProductName, useOpenDialogistProduct } from '@renderer/enterprise/dialogist/useOpenDialogistProduct'
 import { useTabs } from '@renderer/hooks/tab'
 import { useExitPresence } from '@renderer/hooks/useExitPresence'
 import { useMiniAppInstallPreview } from '@renderer/hooks/useMiniAppInstallPreview'
 import { useMiniApps } from '@renderer/hooks/useMiniApps'
 import { useSidebarShortcuts } from '@renderer/hooks/useSidebarShortcuts'
-import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
-import { openExternalWebsite } from '@renderer/services/website'
 import { createSidebarShortcutTarget, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
 import { isDataApiError } from '@shared/data/api/errors'
 import type { MiniApp } from '@shared/data/types/miniApp'
@@ -58,24 +59,8 @@ const MiniAppsPage: FC = () => {
   // Era generates its app tiles from the Dialogist manifest instead of a static list.
   const { state: dialogistState } = useDialogistAuth()
   const dialogistProducts = dialogistState?.provisioning?.products ?? []
-
-  // A product signs in through Dialogist ID only when its own `/dialogist.json` names an
-  // issuer. The OIDC login already ran in the system browser, so an SSO-capable product
-  // opens signed in; a product without SSO would drop the user on a password form, which is
-  // worth saying before the browser jumps away.
-  const openProduct = async (product: { id: string; name: Record<string, string>; url: string }) => {
-    const label = product.name[i18n.language] ?? product.name.en ?? product.id
-    try {
-      const available = await ipcApi.request('dialogist.product.sso_available', { url: product.url })
-      if (!available) {
-        toast.warning(t('miniApp.products.sso_unavailable', { name: label }))
-        return
-      }
-    } catch {
-      // A probe failure must not block opening the product.
-    }
-    void openExternalWebsite(product.url)
-  }
+  const openDialogistProduct = useOpenDialogistProduct()
+  const [standardExpanded, setStandardExpanded] = usePersistCache('ui.mini_app.standard_expanded')
 
   const { shortcuts, setPinned } = useSidebarShortcuts()
   const { openTab } = useTabs()
@@ -139,6 +124,12 @@ const MiniAppsPage: FC = () => {
   const filteredBuiltins = search
     ? builtinApps.filter((entry) => entry.name.toLowerCase().includes(search.toLowerCase()))
     : builtinApps
+  // Everything shipped with the app folds away; the user's own apps stay in view.
+  const ownApps = filteredApps.filter((app) => app.presetMiniAppId === null)
+  const standardApps = filteredApps.filter((app) => app.presetMiniAppId !== null)
+  const standardCount = standardApps.length + filteredBuiltins.length
+  // A search shows its matches wherever they are, without changing the remembered state.
+  const standardOpen = !!search || standardExpanded
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -164,6 +155,27 @@ const MiniAppsPage: FC = () => {
       toast.error(t(droppedInstall.error.key, droppedInstall.error.params))
     }
   }, [droppedInstall.error, t])
+
+  const appGridClassName =
+    'grid w-full grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-8 sm:gap-x-5 md:gap-x-6'
+  const renderTile = (app: MiniApp) => (
+    <App
+      key={app.appId}
+      app={app}
+      size={56}
+      variant="launchpad"
+      onOpen={openMiniApp}
+      onEditCustom={editCustomApp}
+      onUpdateStatus={updateAppStatus}
+      onHide={hideMiniApp}
+      onRemoveCustom={removeCustomMiniApp}
+      onToggleSidebarFavorite={toggleMiniApp}
+      isPinned={pinnedIds.has(app.appId)}
+      isSidebarFavorite={sidebarFavoriteIds.has(app.appId)}
+      isOpened={openedIds.has(app.appId)}
+      isActive={miniAppShow && currentMiniAppId === app.appId}
+    />
+  )
 
   return (
     <div
@@ -253,7 +265,7 @@ const MiniAppsPage: FC = () => {
                     <p className="mb-3 text-center text-muted-foreground text-xs">{t('miniApp.products.title')}</p>
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-6">
                       {dialogistProducts.map((product) => {
-                        const label = product.name[i18n.language] ?? product.name.en ?? product.id
+                        const label = dialogistProductName(product, i18n.language)
                         // The manifest names the launcher state: only `ready` opens, the rest say why.
                         const available = product.state === 'ready'
                         return (
@@ -262,7 +274,7 @@ const MiniAppsPage: FC = () => {
                             type="button"
                             disabled={!available}
                             title={available ? label : t('miniApp.products.unavailable')}
-                            onClick={() => void openProduct(product)}
+                            onClick={() => openDialogistProduct(product)}
                             className="flex flex-col items-center gap-2 rounded-lg p-1 disabled:cursor-not-allowed disabled:opacity-50">
                             <span className="flex size-14 items-center justify-center rounded-2xl border border-border bg-card font-medium text-foreground text-sm uppercase">
                               {label.slice(0, 2)}
@@ -275,26 +287,9 @@ const MiniAppsPage: FC = () => {
                   </div>
                 )}
 
-                {filteredApps.length > 0 && (
-                  <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-8 px-2 pt-12 pb-8 sm:gap-x-5 md:gap-x-6">
-                    {filteredApps.map((app) => (
-                      <App
-                        key={app.appId}
-                        app={app}
-                        size={56}
-                        variant="launchpad"
-                        onOpen={openMiniApp}
-                        onEditCustom={editCustomApp}
-                        onUpdateStatus={updateAppStatus}
-                        onHide={hideMiniApp}
-                        onRemoveCustom={removeCustomMiniApp}
-                        onToggleSidebarFavorite={toggleMiniApp}
-                        isPinned={pinnedIds.has(app.appId)}
-                        isSidebarFavorite={sidebarFavoriteIds.has(app.appId)}
-                        isOpened={openedIds.has(app.appId)}
-                        isActive={miniAppShow && currentMiniAppId === app.appId}
-                      />
-                    ))}
+                {(ownApps.length > 0 || (!search && filteredApps.length > 0)) && (
+                  <div className={cn(appGridClassName, 'px-2 pt-12 pb-8')}>
+                    {ownApps.map(renderTile)}
                     <Button
                       type="button"
                       variant="ghost"
@@ -310,28 +305,56 @@ const MiniAppsPage: FC = () => {
                     </Button>
                   </div>
                 )}
-                {/* Shipped but not installed: a click opens consent, never a tab (no files on disk yet). */}
-                {filteredBuiltins.length > 0 && (
-                  <section className="flex flex-col gap-6 px-2 pt-8 pb-8">
-                    <h2 className="text-center font-medium text-muted-foreground text-xs">
-                      {t('miniApp.builtin.not_installed')}
-                    </h2>
-                    <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(84px,92px))] justify-center gap-x-4 gap-y-8 sm:gap-x-5 md:gap-x-6">
-                      {filteredBuiltins.map((entry) => (
-                        <button
-                          key={entry.appId}
-                          type="button"
-                          className="flex min-h-[104px] w-[92px] cursor-pointer flex-col items-center pt-1 outline-none hover:[&_.mini-app-icon-frame]:bg-accent focus-visible:[&_.mini-app-icon-frame]:border-ring focus-visible:[&_.mini-app-icon-frame]:bg-accent"
-                          onClick={() => setInstall({ builtinAppId: entry.appId })}>
-                          <span className="mini-app-icon-frame relative flex size-14 items-center justify-center overflow-hidden rounded-2xl border-border-subtle after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-inherit transition-[border-color,background-color] duration-[160ms] ease-in-out motion-reduce:transition-none">
-                            <img src={entry.iconUrl} alt="" className="size-14 rounded-[inherit]" />
-                          </span>
-                          <span className="mt-2 min-h-9 w-full max-w-[92px] select-none truncate text-center text-[13px] text-muted-foreground leading-[18px]">
-                            {entry.name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                {standardCount > 0 && (
+                  <section className="flex flex-col items-center gap-6 px-2 pt-2 pb-8">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={standardOpen}
+                      disabled={!!search}
+                      onClick={() => setStandardExpanded(!standardExpanded)}
+                      className="text-muted-foreground disabled:opacity-100">
+                      <ChevronRight
+                        aria-hidden
+                        className={cn(
+                          'size-3.5 transition-transform motion-reduce:transition-none',
+                          standardOpen && 'rotate-90'
+                        )}
+                      />
+                      {t('miniApp.standard.title', { total: standardCount })}
+                    </Button>
+                    {standardOpen && (
+                      <>
+                        {standardApps.length > 0 && (
+                          <div className={cn(appGridClassName, 'px-2')}>{standardApps.map(renderTile)}</div>
+                        )}
+                        {/* Shipped but not installed: a click opens consent, never a tab (no files on disk yet). */}
+                        {filteredBuiltins.length > 0 && (
+                          <div className="flex w-full flex-col gap-6">
+                            <h2 className="text-center font-medium text-muted-foreground text-xs">
+                              {t('miniApp.builtin.not_installed')}
+                            </h2>
+                            <div className={appGridClassName}>
+                              {filteredBuiltins.map((entry) => (
+                                <button
+                                  key={entry.appId}
+                                  type="button"
+                                  className="flex min-h-[104px] w-[92px] cursor-pointer flex-col items-center pt-1 outline-none hover:[&_.mini-app-icon-frame]:bg-accent focus-visible:[&_.mini-app-icon-frame]:border-ring focus-visible:[&_.mini-app-icon-frame]:bg-accent"
+                                  onClick={() => setInstall({ builtinAppId: entry.appId })}>
+                                  <span className="mini-app-icon-frame relative flex size-14 items-center justify-center overflow-hidden rounded-2xl border-border-subtle after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-inherit transition-[border-color,background-color] duration-[160ms] ease-in-out motion-reduce:transition-none">
+                                    <img src={entry.iconUrl} alt="" className="size-14 rounded-[inherit]" />
+                                  </span>
+                                  <span className="mt-2 min-h-9 w-full max-w-[92px] select-none truncate text-center text-[13px] text-muted-foreground leading-[18px]">
+                                    {entry.name}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </section>
                 )}
               </>

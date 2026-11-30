@@ -11,6 +11,7 @@ import type {
   MessageStreamingLayers
 } from '@renderer/components/chat/messages/types'
 import { useDialogistAuthState } from '@renderer/enterprise/dialogist/useDialogistAuth'
+import { useOpenDialogistProduct } from '@renderer/enterprise/dialogist/useOpenDialogistProduct'
 import { ipcApi } from '@renderer/ipc'
 import { popup } from '@renderer/services/popup'
 import { openExternalWebsite } from '@renderer/services/website'
@@ -19,6 +20,7 @@ import type { McpTool } from '@renderer/types/tool'
 import { safeOpen } from '@renderer/utils/file/safeOpen'
 import { type MessagePartRows, messagePartsAt, messagePartEntries } from '@renderer/utils/message/messagePartRows'
 import { isManagedDialogistServer } from '@shared/ai/dialogist'
+import { findDialogistProductByUrl } from '@shared/data/presets/dialogist'
 import type { FileHandle } from '@shared/data/types/file'
 import type { CherryMessagePart } from '@shared/data/types/message'
 import { type AbsoluteFilePath, FILE_TYPE } from '@shared/types/file'
@@ -33,7 +35,7 @@ const logger = loggerService.withContext('useMessageLeafCapabilities')
 
 type MessageLeafActions = Pick<
   MessageListActions,
-  'previewFile' | 'openFile' | 'subscribeToolProgress' | 'openExternalUrl'
+  'previewFile' | 'openFile' | 'subscribeToolProgress' | 'openExternalUrl' | 'openDialogistProductUrl'
 > &
   MessagePlatformActions
 type MessageLeafState = Pick<
@@ -149,6 +151,15 @@ export function useMessageLeafCapabilities({
     (product: string) => dialogistProducts?.find((item) => item.id === product)?.url,
     [dialogistProducts]
   )
+  const openDialogistProduct = useOpenDialogistProduct()
+  const openDialogistProductUrl = useCallback(
+    (url: string) => {
+      const product = findDialogistProductByUrl(dialogistProducts ?? [], url)
+      if (product) openDialogistProduct(product, url)
+      return !!product
+    },
+    [dialogistProducts, openDialogistProduct]
+  )
 
   const previewFile = useCallback<NonNullable<MessageListActions['previewFile']>>(
     async (target) => {
@@ -216,6 +227,7 @@ export function useMessageLeafCapabilities({
       openFile,
       subscribeToolProgress,
       openExternalUrl,
+      openDialogistProductUrl,
       ...platformActions,
       getFileView,
       isToolAutoApproved,
@@ -227,6 +239,7 @@ export function useMessageLeafCapabilities({
       getFileView,
       isDialogistServer,
       isToolAutoApproved,
+      openDialogistProductUrl,
       openExternalUrl,
       openFile,
       platformActions,

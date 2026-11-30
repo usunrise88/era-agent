@@ -129,6 +129,7 @@ function PanelHarness({
   defaultIndex,
   openNonce = 0,
   onClose,
+  allowQueryWhitespace,
   fill = false
 }: {
   captureDispatch: (dispatch: QuickPanelContextType['dispatchKeyDown']) => void
@@ -149,6 +150,7 @@ function PanelHarness({
   /** Bumping re-calls open() with the same symbol, like a reopen inside the cleanup window. */
   openNonce?: number
   onClose?: QuickPanelOpenOptions['onClose']
+  allowQueryWhitespace?: QuickPanelOpenOptions['allowQueryWhitespace']
   /** Drives the ambient fill flag the composer would push for home placement. */
   fill?: boolean
 }) {
@@ -182,9 +184,11 @@ function PanelHarness({
       trackInputQuery: trackInputQuery ?? Boolean(inputAdapter),
       consumeQueryOnDismiss,
       initialSearchText,
-      onClose
+      onClose,
+      allowQueryWhitespace
     })
   }, [
+    allowQueryWhitespace,
     consumeQueryOnDismiss,
     footerActions,
     inputAdapter,
@@ -459,6 +463,49 @@ describe('QuickPanelView', () => {
 
     await screen.findByText(item.label)
 
+    expect(screen.getByTestId('quick-panel')).toHaveClass('visible')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  function renderSpacedQuery(allowQueryWhitespace?: QuickPanelOpenOptions['allowQueryWhitespace']) {
+    const text = '@robot:Тестовый для'
+    const onClose = vi.fn()
+    const inputAdapter: QuickPanelInputAdapter = {
+      getText: () => text,
+      getCursorOffset: () => text.length,
+      insertText: vi.fn(),
+      deleteTriggerRange: vi.fn(),
+      focus: vi.fn()
+    }
+
+    render(
+      <QuickPanelProvider>
+        <PanelHarness
+          captureDispatch={vi.fn()}
+          inputAdapter={inputAdapter}
+          items={[{ id: 'one', label: 'Тестовый для склада', icon: null, action: vi.fn() }]}
+          manageListExternally
+          symbol="@"
+          allowQueryWhitespace={allowQueryWhitespace}
+          onClose={onClose}
+        />
+      </QuickPanelProvider>
+    )
+    return onClose
+  }
+
+  it('ends a typed query at a space', async () => {
+    const onClose = renderSpacedQuery()
+
+    await waitFor(() =>
+      expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ action: 'input_query_terminated' }))
+    )
+  })
+
+  it('keeps a typed query going past a space the panel allows', async () => {
+    const onClose = renderSpacedQuery((query) => query === 'robot:Тестовый для')
+
+    await screen.findByText('Тестовый для склада')
     expect(screen.getByTestId('quick-panel')).toHaveClass('visible')
     expect(onClose).not.toHaveBeenCalled()
   })

@@ -14,6 +14,19 @@ export type {
   DialogistView
 } from './card'
 export { dialogistCardSchema } from './card'
+export type { DialogistEntity, DialogistEntityList, DialogistMentionType } from './mention'
+export {
+  describeDialogistMentions,
+  DIALOGIST_MENTION_TYPES,
+  dialogistEntityListSchema,
+  dialogistMentionLabel,
+  dialogistMentionTokenId,
+  parseDialogistMentionQuery,
+  parseDialogistMentionTokenId,
+  readDialogistEntities
+} from './mention'
 export { readPrismTitles } from './prism'
 export type { PrismTitles } from './views'
 export { DIALOGIST_CARD_KEY, isManagedDialogistServer } from './server'
+export type { DialogistStarter, DialogistStarterId, DialogistStarterProduct } from './starters'
+export { DIALOGIST_STARTER_LIMIT, DIALOGIST_STARTERS, pickDialogistStarters } from './starters'

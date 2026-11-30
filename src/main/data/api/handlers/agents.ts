@@ -86,11 +86,14 @@ export const agentHandlers: HandlersFor<AgentSchemas> = {
     PATCH: async ({ params, body }) => {
       const parsed = UpdateAgentSchema.safeParse(body)
       if (!parsed.success) throw toDataApiError(parsed.error)
-      // Same pre-check as create: name a base the organization cannot read instead of letting
-      // the local FK/validation report a bare id.
-      await application
-        .getOptional('AtlasKnowledgeService')
-        ?.assertKnowledgeBasesReadable(parsed.data.knowledgeBaseIds ?? [])
+      // Same pre-check as create, for the bases being added only: a bound one that was since
+      // deleted or belongs to another organization must not block unbinding it or the others.
+      if (parsed.data.knowledgeBaseIds?.length) {
+        const bound = new Set(agentService.getAgent(params.agentId)?.knowledgeBaseIds)
+        await application
+          .getOptional('AtlasKnowledgeService')
+          ?.assertKnowledgeBasesReadable(parsed.data.knowledgeBaseIds.filter((id) => !bound.has(id)))
+      }
       const agent = agentService.updateAgent(params.agentId, parsed.data)
       if (!agent) throw DataApiErrorFactory.notFound('Agent', params.agentId)
       return agent

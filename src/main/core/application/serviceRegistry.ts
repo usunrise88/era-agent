@@ -40,6 +40,7 @@ import { AtlasKnowledgeService } from '@main/enterprise/atlas/AtlasKnowledgeServ
 import { DialogistAuthService } from '@main/enterprise/dialogist/DialogistAuthService'
 import { DialogistMcpAuthorizationService } from '@main/enterprise/dialogist/DialogistMcpAuthorizationService'
 import { DialogistProvisioningService } from '@main/enterprise/dialogist/DialogistProvisioningService'
+import { DialogistWebSessionService } from '@main/enterprise/dialogist/DialogistWebSessionService'
 import { ApiGatewayService } from '@main/features/apiGateway/ApiGatewayService'
 import { BrowserSessionService } from '@main/features/browser'
 import { FileProcessingService, TesseractRuntimeService } from '@main/features/fileProcessing'
@@ -157,6 +158,7 @@ export const services = {
   DialogistAuthService,
   DialogistProvisioningService,
   DialogistMcpAuthorizationService,
+  DialogistWebSessionService,
   AtlasKnowledgeService,
   HermesDashboardService,
   FileManager,

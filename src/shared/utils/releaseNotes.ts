@@ -17,6 +17,21 @@ export type ReleaseNotesEntry = {
   version: string
 }
 
+/** Drops a leading Markdown heading, which only repeats the version already shown beside the notes. */
+export function stripReleaseNotesHeading(releaseNotes: string): string {
+  return releaseNotes.trim().replace(/^#{1,6} [^\n]*\n*/, '')
+}
+
+/** First line of the notes that is not a heading, for a one-line summary. */
+export function summarizeReleaseNotes(releaseNotes: string): string | undefined {
+  return releaseNotes
+    .split('\n')
+    .find((line) => line.trim() && !/^\s*#/.test(line))
+    ?.replace(/^\s*[-*>]\s*/, '')
+    .trim()
+    .slice(0, 240)
+}
+
 function hasCompleteLanguageMarkers(releaseNotes: string): boolean {
   const englishMarker = releaseNotes.indexOf(RELEASE_NOTE_MARKERS.english)
   const chineseMarker = releaseNotes.indexOf(RELEASE_NOTE_MARKERS.chinese, englishMarker + 1)

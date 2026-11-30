@@ -8,6 +8,7 @@ import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { DefaultSharedCache } from '@shared/data/cache/cacheSchemas'
 import type { CacheAppUpdateState } from '@shared/data/cache/cacheValueTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('useAppUpdateState')
 
@@ -21,12 +22,13 @@ export const useAppUpdateState = (
 
   const updateAppUpdateState = useCallback(
     (state: Partial<CacheAppUpdateState>) => {
-      const { manualCheck, ignore, ...statusPatch } = state
+      const { manualCheck, ignore, dismissedVersion, ...statusPatch } = state
       if (statusPatch.checking) statusPatch.lastErrorKey = null
-      if (manualCheck !== undefined || ignore !== undefined) {
+      if (manualCheck !== undefined || ignore !== undefined || dismissedVersion !== undefined) {
         setIntent((previous) => ({
           manualCheck: manualCheck ?? previous.manualCheck,
-          ignore: ignore ?? previous.ignore
+          ignore: ignore ?? previous.ignore,
+          dismissedVersion: dismissedVersion ?? previous.dismissedVersion
         }))
       }
       if (Object.keys(statusPatch).length > 0) {
@@ -40,8 +42,10 @@ export const useAppUpdateState = (
 
   const checkForUpdate = useCallback(async (): Promise<void> => {
     const current = cacheService.getShared('app.dist.update_status') ?? DefaultSharedCache['app.dist.update_status']
-    if (current.checking || current.downloading) return
-    if (current.downloaded) {
+    // Era's update window shows every stage of a download, so it opens as soon as there is an offer.
+    const offered = getActiveBrand().id === 'era' && current.available
+    if (current.checking || (current.downloading && !offered)) return
+    if (current.downloaded || offered) {
       try {
         await showDownloadedUpdate?.(current.info)
       } catch (error) {

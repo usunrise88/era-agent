@@ -36,10 +36,14 @@ import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { openExternalWebsite } from '@renderer/services/website'
+import { CLEARED_UPDATE_STATE } from '@renderer/utils/eraUpdate'
 import { cn } from '@renderer/utils/style'
 import { UpgradeChannel } from '@shared/data/preference/preferenceTypes'
 import { getActiveBrand } from '@shared/utils/brand'
 import { DOCTOR_OPEN_QUERY_PARAM, type DoctorPanel } from '@shared/utils/doctor'
+
+import { EraReleaseList } from './EraReleaseList'
+import { EraUpdateStatus } from './EraUpdateStatus'
 
 const activeBrand = getActiveBrand()
 const brandAssets = getBrandAssets(activeBrand.id)
@@ -85,33 +89,6 @@ const AboutSettings: FC = () => {
     })
     void DoctorPopup.show({ initialPanel })
   }, [location.pathname, navigate, search])
-
-  const [releases, setReleases] = useState<
-    Array<{ version: string; publishedAt: string; prerelease: boolean; sizeBytes: number }>
-  >([])
-  const [releasesLoading, setReleasesLoading] = useState(false)
-  const [releaseError, setReleaseError] = useState<string | null>(null)
-
-  const loadReleases = async () => {
-    setReleasesLoading(true)
-    setReleaseError(null)
-    try {
-      const list = await ipcApi.request('app.updater.releases.list')
-      setReleases(list)
-    } catch {
-      setReleaseError(t('settings.about.versions.error'))
-    } finally {
-      setReleasesLoading(false)
-    }
-  }
-
-  const installRelease = async (version: string) => {
-    try {
-      await ipcApi.request('app.updater.release.install', { version })
-    } catch {
-      toast.error(t('settings.about.versions.install_failed'))
-    }
-  }
 
   const onCheckUpdate = debounce(checkForUpdate, 2000, { leading: true, trailing: false })
 
@@ -163,6 +140,14 @@ const AboutSettings: FC = () => {
     ]
   }
 
+  const handleEraChannelChange = async (value: UpgradeChannel) => {
+    // The updater derives the channel from the test-plan pair, so Era drives it here:
+    // "stable" disables the plan, "pre-release" turns it on with RC.
+    await Promise.all([setTestChannel(value), setTestPlan(value !== UpgradeChannel.LATEST)])
+    updateAppUpdateState({ ...CLEARED_UPDATE_STATE, checkedAt: undefined })
+    await checkForUpdate()
+  }
+
   const handleSetTestPlan = (value: boolean) => {
     void setTestPlan(value)
     updateAppUpdateState({
@@ -204,6 +189,9 @@ const AboutSettings: FC = () => {
   }
 
   const testChannels = getAvailableTestChannels()
+  const isEra = activeBrand.id === 'era'
+  // Cherry's portable build does not update itself; Era's does.
+  const showUpdates = !isPortable || isEra
   const isUpdateReady = appUpdateState.available && appUpdateState.downloaded && !appUpdateState.downloading
   return (
     <SettingsContentColumn theme={theme}>
@@ -248,17 +236,18 @@ const AboutSettings: FC = () => {
                   v{version}
                 </Badge>
               </button>
+              {isEra && <EraUpdateStatus state={appUpdateState} />}
             </div>
           </div>
 
-          {!isPortable && (
+          {showUpdates && (
             <div className="flex shrink-0 items-center justify-end">
               <Button
                 size="sm"
                 variant={isUpdateReady ? 'default' : 'outline'}
                 loading={appUpdateState.checking}
                 onClick={onCheckUpdate}
-                disabled={appUpdateState.downloading}
+                disabled={appUpdateState.downloading && !isEra}
                 className={cn(
                   'w-fit! min-w-0! shrink-0',
                   isUpdateReady &&
@@ -274,7 +263,7 @@ const AboutSettings: FC = () => {
           )}
         </div>
 
-        {!isPortable && (
+        {showUpdates && (
           <>
             <Divider className="my-3" />
             <SettingRow id="setting-about-auto-check-update" className="scroll-mt-6 gap-3">
@@ -283,18 +272,16 @@ const AboutSettings: FC = () => {
             </SettingRow>
 
             <Divider className="my-3" />
-            {activeBrand.id === 'era' ? (
+            {isEra ? (
               <>
                 <SettingRow className="flex-nowrap gap-6">
-                  <SettingRowTitle>{t('settings.about.channel.title')}</SettingRowTitle>
+                  <div className="min-w-0">
+                    <SettingRowTitle>{t('settings.about.channel.title')}</SettingRowTitle>
+                    <p className="m-0 mt-1 text-muted-foreground text-xs">{t('settings.about.channel.hint')}</p>
+                  </div>
                   <SegmentedControl<UpgradeChannel>
-                    value={testChannel ?? UpgradeChannel.LATEST}
-                    onValueChange={(value) => {
-                      // The updater derives the channel from the test-plan pair, so Era drives
-                      // it here: "stable" disables the plan, "pre-release" turns it on with RC.
-                      void setTestChannel(value)
-                      void setTestPlan(value !== UpgradeChannel.LATEST)
-                    }}
+                    value={testPlan ? UpgradeChannel.RC : UpgradeChannel.LATEST}
+                    onValueChange={(value) => void handleEraChannelChange(value)}
                     options={[
                       { value: UpgradeChannel.LATEST, label: t('settings.about.channel.stable') },
                       { value: UpgradeChannel.RC, label: t('settings.about.channel.prerelease') }
@@ -303,39 +290,7 @@ const AboutSettings: FC = () => {
                   />
                 </SettingRow>
                 <Divider className="my-3" />
-                <SettingRow className="flex-col items-stretch gap-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <SettingRowTitle>{t('settings.about.versions.title')}</SettingRowTitle>
-                    <Button variant="outline" size="sm" loading={releasesLoading} onClick={() => void loadReleases()}>
-                      {t('settings.about.versions.load')}
-                    </Button>
-                  </div>
-                  {releaseError ? <p className="m-0 text-muted-foreground text-xs">{releaseError}</p> : null}
-                  {releases.map((release) => (
-                    <div key={release.version} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-medium">{release.version}</span>
-                        {release.prerelease ? (
-                          <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                            {t('settings.about.versions.prerelease')}
-                          </span>
-                        ) : null}
-                        <span className="text-muted-foreground text-xs">
-                          {release.publishedAt.slice(0, 10)} · {Math.round(release.sizeBytes / 1048576)} MB
-                        </span>
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={release.version === version}
-                        onClick={() => void installRelease(release.version)}>
-                        {release.version === version
-                          ? t('settings.about.versions.current')
-                          : t('settings.about.versions.install')}
-                      </Button>
-                    </div>
-                  ))}
-                </SettingRow>
+                <EraReleaseList />
               </>
             ) : (
               <SettingRow className="flex-nowrap gap-6">
@@ -368,7 +323,8 @@ const AboutSettings: FC = () => {
         )}
       </SettingGroup>
 
-      {appUpdateState.info && appUpdateState.available && (
+      {/* Era shows what changed in its update window. */}
+      {!isEra && appUpdateState.info && appUpdateState.available && (
         <SettingGroup theme={theme}>
           <SettingRow className="gap-3">
             <SettingRowTitle className="gap-2.5">
@@ -398,7 +354,7 @@ const AboutSettings: FC = () => {
           icon={<RssFeed className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.releases.title')}
           actionLabel={t('settings.about.releases.button')}
-          onAction={() => (activeBrand.id === 'cherry' ? showReleases() : onOpenWebsite(activeBrand.releasesUrl))}
+          onAction={showReleases}
         />
         <Divider className="my-3" />
         <AboutActionRow

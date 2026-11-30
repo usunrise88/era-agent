@@ -28,6 +28,7 @@ import {
 import { getAppEdition } from '@main/utils/appEdition'
 import { isAllowedHtmlArtifactRequest } from '@main/utils/htmlArtifactRequest'
 import { resolveWindowBackgroundMaterial, replaceDevtoolsFont } from '@main/utils/windowUtil'
+import { DIALOGIST_WEB_PARTITION } from '@shared/data/presets/dialogist'
 import { IpcChannel } from '@shared/IpcChannel'
 import type { MainWindowInitData } from '@shared/types/mainWindow'
 import { getActiveBrand } from '@shared/utils/brand'
@@ -508,6 +509,8 @@ export class MainWindowService extends BaseService {
     mainWindow.webContents.on('will-attach-webview', (event, webPreferences, params) => {
       // MCP App attachments are authorized by McpAppViewService for every host.
       if (params.partition?.startsWith(MCP_APP_PARTITION_PREFIX)) return
+      // Dialogist product attachments are gated by DialogistWebSessionService for every host.
+      if (params.partition === DIALOGIST_WEB_PARTITION && activeBrand.features.dialogistAuth) return
       const securityProfile = getWebviewSecurityProfile(params.partition ?? '')
       // Mini app partitions carry their own gate (installMiniAppWebviewHost) and the
       // shared `persist:webview` lockdown lives in WebviewService.attachWebviewPreload.

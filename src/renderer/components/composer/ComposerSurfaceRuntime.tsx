@@ -1492,6 +1492,7 @@ export default function ComposerSurfaceRuntime({
             },
             trackInputQuery: true,
             manageListExternally: true,
+            allowQueryWhitespace: source.allowQueryWhitespace,
             // Panel dismissal does not move the editor selection out of the suggestion.
             onClose: () => options.exit()
           })

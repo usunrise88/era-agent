@@ -75,6 +75,7 @@ If a `fail-fast` service throws during bootstrap, a dialog is shown offering Exi
 | Data reset | `dataReset.ts` calls `application.shutdown()` directly |
 | System shutdown | `PowerService` gets us *into* this path; the OS does not wait for it to finish |
 | `forceExit()` / `relaunch()` | **deliberately** bypass it — `app.exit()` straight away, no teardown |
+| `quitAndStart(execPath)` | `app.relaunch({ execPath })` then `app.quit()`: full teardown, then the other executable starts |
 | `kill -9`, crash, power loss | bypassed entirely — services self-heal on next start |
 
 ```
@@ -202,6 +203,8 @@ application.relaunch()
 // With custom options (forwarded to Electron's app.relaunch)
 application.relaunch({ args: ['--safe-mode'] })
 ```
+
+Use `application.quitAndStart(execPath)` to replace this build with another executable, such as a newly downloaded portable file: it shuts down gracefully and skips user-quit guards, so the caller must already have the user's consent.
 
 ## App Quit
 

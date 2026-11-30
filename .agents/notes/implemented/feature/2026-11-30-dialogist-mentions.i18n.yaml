@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-11-30-dialogist-mentions.md
+2026-11-30-dialogist-mentions.md: 3e172103d07d697787d465ca798f4f25a918e72e
+2026-11-30-dialogist-mentions.zh.md: 41e9fd09ea737a00eede5ec3744077f7004864cc

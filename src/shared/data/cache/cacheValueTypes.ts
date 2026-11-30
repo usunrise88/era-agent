@@ -28,6 +28,12 @@ export type CacheAppUpdateState = {
   //   /** Whether the update check was manually triggered by user clicking the button */
   manualCheck: boolean
   lastErrorKey: 'settings.about.updateError' | 'settings.about.updateNotPublished' | null
+  downloadedBytes?: number
+  totalBytes?: number
+  /** When the last check got an answer. */
+  checkedAt?: number
+  /** Version whose notification card the user dismissed. */
+  dismissedVersion?: string
 }
 
 export type CacheActiveSearches = Record<string, WebSearchStatus>
@@ -183,6 +189,18 @@ export interface CacheAgentComposerDraft extends CacheComposerDraftBase {
   workspaceKey: string
   agentId: string
   shouldValidateSkills?: boolean
+}
+
+/** A chat file being added to an organization knowledge base. */
+export interface CacheKnowledgeUpload {
+  id: string
+  fileName: string
+  baseId: string
+  baseName: string
+  state: 'uploading' | 'indexing' | 'ready' | 'error'
+  /** Set once the base has accepted the file; a zip becomes one source per document. */
+  sourceIds?: string[]
+  error?: string
 }
 
 /** Unsubmitted AskUserQuestion answers, keyed per question index. Survives composer remounts. */

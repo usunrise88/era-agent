@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   DIALOGIST_DEFAULT_MODEL_ID,
   DIALOGIST_DEFAULT_MODEL_NAME,
+  dialogistMiniAppId,
+  findDialogistProductByUrl,
+  isDialogistMiniAppId,
   resolveDialogistModelDisplayName,
   resolveDialogistModelGroup
 } from '../dialogist'
@@ -33,5 +36,33 @@ describe('resolveDialogistModelGroup', () => {
 
   it('uses the caller fallback for an unknown id', () => {
     expect(resolveDialogistModelGroup('unknown-model', 'fallback')).toBe('fallback')
+  })
+})
+
+describe('Dialogist product addresses', () => {
+  const products = [
+    { id: 'forge', url: 'https://apps.example.test/forge/' },
+    { id: 'forge-lab', url: 'https://apps.example.test/forge-lab' },
+    { id: 'atlas', url: 'https://atlas.example.test' }
+  ]
+  const owner = (link: string) => findDialogistProductByUrl(products, link)?.id
+
+  it('picks the product by origin and, where products share one, by the whole path segment', () => {
+    expect(owner('https://atlas.example.test/kb/1?x=2')).toBe('atlas')
+    expect(owner('https://apps.example.test/forge/agents/7')).toBe('forge')
+    expect(owner('https://apps.example.test/forge-lab/runs')).toBe('forge-lab')
+  })
+
+  it('claims no address outside the product origins', () => {
+    expect(owner('https://atlas.example.test.evil.test/')).toBeUndefined()
+    expect(owner('http://atlas.example.test/')).toBeUndefined()
+    expect(owner('not a url')).toBeUndefined()
+  })
+
+  it('names a mini app id the shared cache key template accepts', () => {
+    const id = dialogistMiniAppId('second.chain:v2')
+    expect(id).toMatch(/^[\w-]+$/)
+    expect(isDialogistMiniAppId(id)).toBe(true)
+    expect(isDialogistMiniAppId('chatgpt')).toBe(false)
   })
 })

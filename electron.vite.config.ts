@@ -21,7 +21,11 @@ import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 import { APP_EDITIONS, type AppEdition } from './src/shared/types/appEdition'
 import { isBrandId, resolveBrandId } from './src/shared/utils/brand'
-import { parseReleaseHistory, validateCurrentReleaseHistory } from './src/shared/utils/releaseNotes'
+import {
+  parseReleaseHistory,
+  stripReleaseNotesHeading,
+  validateCurrentReleaseHistory
+} from './src/shared/utils/releaseNotes'
 import { getSentryBuildContext } from './src/shared/utils/sentry'
 
 const { buildSelectionPanel, sourcePath: selectionPanelSource } = createRequire(import.meta.url)(
@@ -54,6 +58,15 @@ if (typeof bundledReleaseNotes !== 'string' || !bundledReleaseNotes.trim()) {
 if (appBrand === 'cherry') {
   validateCurrentReleaseHistory({ releaseNotes: bundledReleaseNotes, version: pkg.version }, bundledReleaseHistory)
 }
+
+// "What's new" falls back to the notes built into the app; Era must not carry Cherry Studio's.
+const rendererReleaseNotes =
+  appBrand === 'era'
+    ? {
+        notes: stripReleaseNotesHeading(readFileSync(resolve(__dirname, 'build/brand/era/release-notes.md'), 'utf8')),
+        history: []
+      }
+    : { notes: bundledReleaseNotes, history: bundledReleaseHistory }
 
 const visualizerPlugin = (type: 'renderer' | 'main') => {
   return process.env[`VISUALIZER_${type.toUpperCase()}`] ? [visualizer({ open: true })] : []
@@ -296,8 +309,8 @@ export default defineConfig({
     define: {
       __APP_EDITION__: JSON.stringify(rendererEdition),
       __APP_BRAND__: JSON.stringify(appBrand),
-      __APP_RELEASE_HISTORY__: JSON.stringify(bundledReleaseHistory),
-      __APP_RELEASE_NOTES__: JSON.stringify(bundledReleaseNotes),
+      __APP_RELEASE_HISTORY__: JSON.stringify(rendererReleaseNotes.history),
+      __APP_RELEASE_NOTES__: JSON.stringify(rendererReleaseNotes.notes),
       __APP_RELEASE_VERSION__: JSON.stringify(pkg.version)
     },
     plugins: [

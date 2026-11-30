@@ -72,7 +72,8 @@ import {
   WarningTriangle,
   Wrench
 } from 'iconoir-react'
-import type { ComponentType, FC, SVGProps } from 'react'
+import type { ComponentType, FC, ReactNode, SVGProps } from 'react'
+import { useEffect, useState } from 'react'
 
 import { EmojiIcon } from '@cherrystudio/ui'
 import { cn } from '@renderer/utils/style'
@@ -163,10 +164,39 @@ export const NEUTRAL_ICONOIR_COMPONENTS: Readonly<Record<string, IconoirIconComp
   bookmark: Bookmark
 }
 
+let allIcons: ReadonlyMap<string, IconoirIconComponent> | undefined
+
+/** Draws once the full set has loaded. Not `lazy()`: Suspense holds its reveals back by 300ms. */
+function LoadedIcon({ slug, ...props }: SVGProps<SVGSVGElement> & { slug: string }) {
+  const [icons, setIcons] = useState(() => allIcons)
+  useEffect(() => {
+    if (icons) return
+    void import('./iconoirRegistry').then(({ ICONOIR_ICONS }) => {
+      allIcons = ICONOIR_ICONS
+      setIcons(ICONOIR_ICONS)
+    })
+  }, [icons])
+  if (!icons) return <svg {...props} />
+  const Icon = icons.get(slug) ?? Sparks
+  return <Icon {...props} />
+}
+
+const deferredIcons = new Map<string, IconoirIconComponent>()
+
+/** Any icon beyond the bundled ones; an unknown slug draws `Sparks`. */
+function deferredIcon(slug: string): IconoirIconComponent {
+  let Icon = deferredIcons.get(slug)
+  if (!Icon) {
+    Icon = (props) => <LoadedIcon {...props} slug={slug} />
+    deferredIcons.set(slug, Icon)
+  }
+  return Icon
+}
+
 export function getNeutralIconComponent(value: string | undefined | null): IconoirIconComponent | null {
   const slug = parseIconoirAvatarSlug(value)
   if (!slug) return null
-  return NEUTRAL_ICONOIR_COMPONENTS[slug] ?? Sparks
+  return Object.hasOwn(NEUTRAL_ICONOIR_COMPONENTS, slug) ? NEUTRAL_ICONOIR_COMPONENTS[slug] : deferredIcon(slug)
 }
 
 export interface NeutralAvatarGlyphProps {
@@ -196,6 +226,15 @@ export const NeutralAvatarGlyph: FC<NeutralAvatarGlyphProps> = ({ value, size = 
   }
 
   return <span className={cn('leading-none', className)}>{value}</span>
+}
+
+/** A line of plain text with every `iconoir:<slug>` token in it drawn as its icon. */
+export function drawIconoirTokens(text: string): ReactNode {
+  const parts = text.split(/(iconoir:[a-z0-9-]+)/)
+  if (parts.length === 1) return text
+  return parts.map((part, index) =>
+    index % 2 ? <NeutralAvatarGlyph key={index} value={part} size={13} className="inline align-text-bottom" /> : part
+  )
 }
 
 export interface NeutralEmojiIconProps {

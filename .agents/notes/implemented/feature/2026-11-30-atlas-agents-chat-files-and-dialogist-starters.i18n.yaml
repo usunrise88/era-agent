@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-11-30-atlas-agents-chat-files-and-dialogist-starters.md
+2026-11-30-atlas-agents-chat-files-and-dialogist-starters.md: 61382076a2fa54062430418819ff1643925ab017
+2026-11-30-atlas-agents-chat-files-and-dialogist-starters.zh.md: bf794be0b420568fa3255bc2a6784a5884ed3fb2

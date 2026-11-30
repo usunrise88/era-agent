@@ -1,34 +1,72 @@
 import { Search, Xmark } from 'iconoir-react'
 import type { FC } from 'react'
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, Input, ScrollArea, Tooltip } from '@cherrystudio/ui'
-import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
+import { ICONOIR_ICONS } from '@renderer/components/Avatar/iconoirRegistry'
+import { DynamicVirtualList } from '@renderer/components/VirtualList'
 import { cn } from '@renderer/utils/style'
 import {
+  ICONOIR_AVATAR_PREFIX,
   isIconoirAvatarToken,
-  NEUTRAL_ICON_CATALOG,
-  NEUTRAL_ICON_CATEGORIES,
   NEUTRAL_SYMBOL_CATALOG,
-  type NeutralIconCatalogItem,
-  type NeutralIconCategoryId
+  parseIconoirAvatarSlug
 } from '@shared/utils/avatarIcon'
 
 import type { EmojiPickerProps } from './EmojiPicker'
+import { ICON_CATEGORIES, type IconCategory, type IconCategoryId } from './iconCatalog'
+import iconKeywords from './iconKeywords.json'
+import { buildIconSearchIndex, searchIcons } from './iconSearch'
 import { useRecentEmojis } from './useRecentEmojis'
 
 type PickerTab = 'icons' | 'symbols'
-type CategoryFilter = 'all' | NeutralIconCategoryId
+type CategoryFilter = 'all' | IconCategoryId
+
+type IconRow =
+  | { readonly kind: 'title'; readonly title: string; readonly category?: IconCategoryId }
+  | { readonly kind: 'icons'; readonly slugs: readonly string[] }
 
 const ALL_CATEGORY = 'all' as const
+// With «All», two rows of nine: every category in sight without scrolling.
+const CATEGORY_FILTERS = [{ id: ALL_CATEGORY, labelKey: 'common.all', icon: 'view-grid' }, ...ICON_CATEGORIES]
+const COLUMNS = 6
+const TITLE_ROW_HEIGHT = 24
+const ICON_ROW_HEIGHT = 44
 
-function matchesIconQuery(item: NeutralIconCatalogItem, normalizedQuery: string): boolean {
-  if (!normalizedQuery) return true
+const CATALOG_SLUGS: ReadonlySet<string> = new Set(ICON_CATEGORIES.flatMap((category) => category.slugs))
+const SEARCH_INDEX = buildIconSearchIndex(ICONOIR_ICONS.keys(), iconKeywords)
+
+function iconRows(slugs: readonly string[]): IconRow[] {
+  return Array.from({ length: Math.ceil(slugs.length / COLUMNS) }, (_, row) => ({
+    kind: 'icons',
+    slugs: slugs.slice(row * COLUMNS, (row + 1) * COLUMNS)
+  }))
+}
+
+/** `chat-bubble` → `Chat bubble`. */
+function iconLabel(slug: string): string {
+  const words = slug.replace(/-/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+function IconButton({ slug, onSelect }: { slug: string; onSelect: (token: string) => void }) {
+  const Icon = ICONOIR_ICONS.get(slug)
+  if (!Icon) return null
+  const token = `${ICONOIR_AVATAR_PREFIX}${slug}`
+  const label = iconLabel(slug)
+
   return (
-    item.label.toLowerCase().includes(normalizedQuery) ||
-    item.slug.toLowerCase().includes(normalizedQuery) ||
-    item.keywords.some((keyword) => keyword.toLowerCase().includes(normalizedQuery))
+    <Tooltip content={label} delay={400}>
+      <button
+        type="button"
+        aria-label={label}
+        data-testid={`neutral-icon-${slug}`}
+        onClick={() => onSelect(token)}
+        className="flex h-10 w-full items-center justify-center rounded-lg border border-transparent text-foreground/85 transition-colors hover:border-border-subtle hover:bg-accent hover:text-foreground">
+        <Icon aria-hidden="true" data-iconoir-token={token} width={18} height={18} strokeWidth={1.7} />
+      </button>
+    </Tooltip>
   )
 }
 
@@ -40,37 +78,33 @@ const EmojiPickerContent: FC<EmojiPickerProps> = ({ onEmojiClick }) => {
   const { recent, pushRecent } = useRecentEmojis()
 
   const normalizedQuery = search.trim().toLowerCase()
-
-  const recentIcons = useMemo(() => {
-    const byToken = new Map(NEUTRAL_ICON_CATALOG.map((item) => [item.token, item]))
-    return recent
-      .filter((entry) => isIconoirAvatarToken(entry))
-      .map((token) => byToken.get(token))
-      .filter((item): item is NeutralIconCatalogItem => Boolean(item))
-      .slice(0, 12)
-  }, [recent])
+  const iconQuery = useDeferredValue(normalizedQuery)
 
   const recentSymbols = useMemo(() => {
     const allowed = new Set(NEUTRAL_SYMBOL_CATALOG.map((item) => item.symbol))
     return recent.filter((entry) => !isIconoirAvatarToken(entry) && allowed.has(entry)).slice(0, 12)
   }, [recent])
 
-  const filteredIcons = useMemo(() => {
-    return NEUTRAL_ICON_CATALOG.filter((item) => {
-      if (activeCategory !== ALL_CATEGORY && item.category !== activeCategory) return false
-      return matchesIconQuery(item, normalizedQuery)
-    })
-  }, [activeCategory, normalizedQuery])
-
-  const groupedIcons = useMemo(() => {
-    if (activeCategory !== ALL_CATEGORY || normalizedQuery) {
-      return null
+  const rows = useMemo<IconRow[]>(() => {
+    // A query searches the whole outline set, whatever category was open.
+    if (iconQuery) return iconRows(searchIcons(SEARCH_INDEX, iconQuery, CATALOG_SLUGS))
+    const sectionRows = (category: IconCategory): IconRow[] => [
+      { kind: 'title', title: t(category.labelKey), category: category.id },
+      ...iconRows(category.slugs)
+    ]
+    if (activeCategory !== ALL_CATEGORY) {
+      // The filter shows icons only, so the heading is what names the open category.
+      return ICON_CATEGORIES.filter((category) => category.id === activeCategory).flatMap(sectionRows)
     }
-    return NEUTRAL_ICON_CATEGORIES.map((category) => ({
-      category,
-      items: NEUTRAL_ICON_CATALOG.filter((item) => item.category === category.id)
-    })).filter((group) => group.items.length > 0)
-  }, [activeCategory, normalizedQuery])
+    const recentSlugs = recent
+      .map((entry) => parseIconoirAvatarSlug(entry))
+      .filter((slug): slug is string => slug !== null && ICONOIR_ICONS.has(slug))
+      .slice(0, 12)
+    const recentRows: IconRow[] = recentSlugs.length
+      ? [{ kind: 'title', title: t('emoji_picker.categories.recent') }, ...iconRows(recentSlugs)]
+      : []
+    return recentRows.concat(ICON_CATEGORIES.flatMap(sectionRows))
+  }, [activeCategory, iconQuery, recent, t])
 
   const filteredSymbols = useMemo(() => {
     if (!normalizedQuery) return NEUTRAL_SYMBOL_CATALOG
@@ -158,110 +192,69 @@ const EmojiPickerContent: FC<EmojiPickerProps> = ({ onEmojiClick }) => {
         </div>
 
         {activeTab === 'icons' ? (
-          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              data-category-filter="all"
-              aria-pressed={activeCategory === ALL_CATEGORY}
-              onClick={() => setActiveCategory(ALL_CATEGORY)}
-              className={cn(
-                'shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
-                activeCategory === ALL_CATEGORY
-                  ? 'bg-accent text-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-              )}>
-              {t('common.all', 'All')}
-            </button>
-            {NEUTRAL_ICON_CATEGORIES.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                data-category-filter={category.id}
-                aria-pressed={activeCategory === category.id}
-                onClick={() => setActiveCategory(category.id)}
-                className={cn(
-                  'shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
-                  activeCategory === category.id
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                )}>
-                {t(category.labelKey, category.defaultLabel)}
-              </button>
-            ))}
+          <div className="grid grid-cols-9 gap-0.5">
+            {CATEGORY_FILTERS.map(({ id, labelKey, icon }) => {
+              const pressed = !normalizedQuery && activeCategory === id
+              const label = t(labelKey)
+              const Icon = ICONOIR_ICONS.get(icon)
+              return (
+                <Tooltip key={id} content={label} delay={400}>
+                  <button
+                    type="button"
+                    aria-label={label}
+                    data-category-filter={id}
+                    aria-pressed={pressed}
+                    onClick={() => {
+                      setSearch('')
+                      setActiveCategory(id)
+                    }}
+                    className={cn(
+                      'flex h-7 w-full items-center justify-center rounded-md transition-colors',
+                      pressed
+                        ? 'bg-accent text-foreground'
+                        : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+                    )}>
+                    {Icon ? <Icon aria-hidden="true" width={16} height={16} strokeWidth={1.7} /> : null}
+                  </button>
+                </Tooltip>
+              )
+            })}
           </div>
         ) : null}
       </div>
 
-      {/* Scrollable grid */}
-      <ScrollArea className="min-h-0 flex-1" contentProps={{ className: 'px-3 pb-3' }}>
-        {activeTab === 'icons' ? (
-          <div className="flex flex-col gap-3">
-            {!normalizedQuery && activeCategory === ALL_CATEGORY && recentIcons.length > 0 ? (
-              <div>
-                <div className="mb-1.5 text-[11px] font-medium text-muted-foreground">
-                  {t('emoji_picker.categories.recent', 'Frequently used')}
-                </div>
-                <div className="grid grid-cols-6 gap-1">
-                  {recentIcons.map((item) => (
-                    <Tooltip key={`recent-${item.token}`} content={item.label} delay={400}>
-                      <button
-                        type="button"
-                        aria-label={item.label}
-                        data-testid={`neutral-icon-${item.slug}`}
-                        onClick={() => handleSelect(item.token)}
-                        className="flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground/85 transition-colors hover:border-border-subtle hover:bg-accent hover:text-foreground">
-                        <NeutralAvatarGlyph value={item.token} size={18} />
-                      </button>
-                    </Tooltip>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {groupedIcons ? (
-              groupedIcons.map(({ category, items }) => (
-                <div key={category.id} data-icon-category={category.id}>
-                  <div className="mb-1.5 text-[11px] font-medium text-muted-foreground">
-                    {t(category.labelKey, category.defaultLabel)}
+      {activeTab === 'icons' ? (
+        <div className="min-h-0 flex-1">
+          {rows.length > 0 ? (
+            <DynamicVirtualList
+              // A new query or category starts from the top.
+              key={`${activeCategory}:${iconQuery}`}
+              list={rows}
+              estimateSize={(index) => (rows[index].kind === 'title' ? TITLE_ROW_HEIGHT : ICON_ROW_HEIGHT)}
+              overscan={4}
+              contentProps={{ className: 'px-3 pb-3' }}>
+              {(row) =>
+                row.kind === 'title' ? (
+                  <div
+                    data-icon-category={row.category}
+                    className="h-6 pt-1 text-[11px] font-medium text-muted-foreground">
+                    {row.title}
                   </div>
-                  <div className="grid grid-cols-6 gap-1">
-                    {items.map((item) => (
-                      <Tooltip key={item.token} content={item.label} delay={400}>
-                        <button
-                          type="button"
-                          aria-label={item.label}
-                          data-testid={`neutral-icon-${item.slug}`}
-                          onClick={() => handleSelect(item.token)}
-                          className="flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground/85 transition-colors hover:border-border-subtle hover:bg-accent hover:text-foreground">
-                          <NeutralAvatarGlyph value={item.token} size={18} />
-                        </button>
-                      </Tooltip>
+                ) : (
+                  <div className="grid h-11 grid-cols-6 items-start gap-1">
+                    {row.slugs.map((slug) => (
+                      <IconButton key={slug} slug={slug} onSelect={handleSelect} />
                     ))}
                   </div>
-                </div>
-              ))
-            ) : filteredIcons.length > 0 ? (
-              <div className="grid grid-cols-6 gap-1">
-                {filteredIcons.map((item) => (
-                  <Tooltip key={item.token} content={item.label} delay={400}>
-                    <button
-                      type="button"
-                      aria-label={item.label}
-                      data-testid={`neutral-icon-${item.slug}`}
-                      onClick={() => handleSelect(item.token)}
-                      className="flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground/85 transition-colors hover:border-border-subtle hover:bg-accent hover:text-foreground">
-                      <NeutralAvatarGlyph value={item.token} size={18} />
-                    </button>
-                  </Tooltip>
-                ))}
-              </div>
-            ) : (
-              <div className="py-10 text-center text-xs text-muted-foreground">
-                {t('emoji_picker.empty', 'No icons found')}
-              </div>
-            )}
-          </div>
-        ) : (
+                )
+              }
+            </DynamicVirtualList>
+          ) : (
+            <div className="py-10 text-center text-xs text-muted-foreground">{t('emoji_picker.empty')}</div>
+          )}
+        </div>
+      ) : (
+        <ScrollArea className="min-h-0 flex-1" contentProps={{ className: 'px-3 pb-3' }}>
           <div className="flex flex-col gap-3">
             {!normalizedQuery && recentSymbols.length > 0 ? (
               <div>
@@ -275,7 +268,7 @@ const EmojiPickerContent: FC<EmojiPickerProps> = ({ onEmojiClick }) => {
                       type="button"
                       aria-label={symbol}
                       onClick={() => handleSelect(symbol)}
-                      className="flex h-10 items-center justify-center rounded-lg border border-transparent text-lg grayscale-[0.65] transition-colors hover:border-border-subtle hover:bg-accent">
+                      className="flex h-10 w-full items-center justify-center rounded-lg border border-transparent text-lg grayscale-[0.65] transition-colors hover:border-border-subtle hover:bg-accent">
                       {symbol}
                     </button>
                   ))}
@@ -292,7 +285,7 @@ const EmojiPickerContent: FC<EmojiPickerProps> = ({ onEmojiClick }) => {
                       aria-label={item.label}
                       data-symbol-value={item.symbol}
                       onClick={() => handleSelect(item.symbol)}
-                      className="flex h-10 items-center justify-center rounded-lg border border-transparent text-lg grayscale-[0.65] transition-colors hover:border-border-subtle hover:bg-accent">
+                      className="flex h-10 w-full items-center justify-center rounded-lg border border-transparent text-lg grayscale-[0.65] transition-colors hover:border-border-subtle hover:bg-accent">
                       {item.symbol}
                     </button>
                   </Tooltip>
@@ -304,8 +297,8 @@ const EmojiPickerContent: FC<EmojiPickerProps> = ({ onEmojiClick }) => {
               </div>
             )}
           </div>
-        )}
-      </ScrollArea>
+        </ScrollArea>
+      )}
     </div>
   )
 }

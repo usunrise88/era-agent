@@ -11,6 +11,7 @@ type MessageLeafActionCapabilities = Pick<
   | 'openFile'
   | 'subscribeToolProgress'
   | 'openExternalUrl'
+  | 'openDialogistProductUrl'
   | 'copyText'
   | 'copyRichContent'
   | 'copyImage'
@@ -56,6 +57,7 @@ export function pickMessageLeafActions(
   if (capabilities.openFile) actions.openFile = capabilities.openFile
   if (capabilities.subscribeToolProgress) actions.subscribeToolProgress = capabilities.subscribeToolProgress
   if (capabilities.openExternalUrl) actions.openExternalUrl = capabilities.openExternalUrl
+  if (capabilities.openDialogistProductUrl) actions.openDialogistProductUrl = capabilities.openDialogistProductUrl
   if (capabilities.copyText) actions.copyText = capabilities.copyText
   if (capabilities.copyRichContent) actions.copyRichContent = capabilities.copyRichContent
   if (capabilities.copyImage) actions.copyImage = capabilities.copyImage

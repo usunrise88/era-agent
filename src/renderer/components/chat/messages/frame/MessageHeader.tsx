@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Checkbox, Tooltip } from '@cherrystudio/ui'
 import { useIcon } from '@cherrystudio/ui/icons'
+import { NeutralAvatarGlyph } from '@renderer/components/Avatar/AvatarGlyph'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
 import { useTheme } from '@renderer/hooks/useTheme'
 import type { Model } from '@renderer/types/model'
@@ -167,7 +168,7 @@ const MessageHeader: FC<Props> = memo(
     const assistantAvatar = authorAvatar ? (
       <MessageAvatar
         avatar={authorAvatar}
-        fallback={authorSnapshot?.emoji || avatarName}
+        fallback={authorSnapshot?.emoji ? <NeutralAvatarGlyph value={authorSnapshot.emoji} size={16} /> : avatarName}
         onErrorCapture={() => setFailedAvatarKey(avatarKey)}
       />
     ) : ModelIcon ? (

@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-11-30-avatar-icon-set-and-search.md
+2026-11-30-avatar-icon-set-and-search.md: d41c2f717e94a6488877c5df6c8f2e6b0a1fa3c8
+2026-11-30-avatar-icon-set-and-search.zh.md: 312a46fccb381bfc6a9907e2e6cc6261475aa91c

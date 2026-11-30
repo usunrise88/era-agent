@@ -9,7 +9,7 @@ import { useMessageLeafCapabilities } from '../useMessageLeafCapabilities'
 // these assertions embed key strings in the expected display names.
 vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: vi.fn() },
-  useTranslation: () => ({ t: (key: string) => key })
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en-US' } })
 }))
 
 const { mockPreview, mockSafeOpen, mockLoggerWarn, mockLoggerDebug } = vi.hoisted(() => ({

@@ -69,6 +69,35 @@ describe('useAppUpdateState', () => {
     })
   })
 
+  it.each([
+    ['an offered update', { downloading: false }],
+    ['a running download', { downloading: true }]
+  ])('opens Era’s update window for %s instead of checking again', async (_label, progress) => {
+    const show = vi.fn()
+    const info = { version: '9.2.0' } as never
+    cacheService.setShared('app.dist.update_status', {
+      ...DefaultSharedCache['app.dist.update_status'],
+      available: true,
+      info,
+      ...progress
+    })
+    const { result } = renderHook(() => useAppUpdateState(show))
+
+    await act(() => result.current.checkForUpdate())
+
+    expect(show).toHaveBeenCalledWith(info)
+    expect(window.api.ipcApi.request).not.toHaveBeenCalled()
+  })
+
+  it('remembers which version’s notification was dismissed', () => {
+    const { result } = renderHook(() => useAppUpdateState())
+
+    act(() => result.current.updateAppUpdateState({ dismissedVersion: '9.2.0' }))
+    act(() => result.current.updateAppUpdateState({ manualCheck: true }))
+
+    expect(result.current.appUpdateState).toMatchObject({ dismissedVersion: '9.2.0', manualCheck: true })
+  })
+
   it('clears shared failure feedback when a new check starts', () => {
     cacheService.setShared('app.dist.update_status', {
       ...DefaultSharedCache['app.dist.update_status'],

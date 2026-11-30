@@ -115,6 +115,8 @@ export type QuickPanelOpenOptions = {
   consumeQueryOnDismiss?: boolean
   /** Initial tracked search text for panels opened from buttons without inserting query text into the input. */
   initialSearchText?: string
+  /** Whether a typed query (without its trigger) may go on past a space; by default a space ends it. */
+  allowQueryWhitespace?: (query: string) => boolean
   beforeAction?: (options: QuickPanelCallBackOptions) => void
   afterAction?: (options: QuickPanelCallBackOptions) => void
   onClose?: (options: QuickPanelCallBackOptions) => void
@@ -196,6 +198,7 @@ export interface QuickPanelContextType {
   readonly trackInputQuery?: boolean
   readonly consumeQueryOnDismiss?: boolean
   readonly initialSearchText?: string
+  readonly allowQueryWhitespace?: (query: string) => boolean
   readonly parentPanel?: QuickPanelOpenOptions
   readonly manageListExternally?: boolean
   readonly lastCloseAction?: QuickPanelCloseAction
