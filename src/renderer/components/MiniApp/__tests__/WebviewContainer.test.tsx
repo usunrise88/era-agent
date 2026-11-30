@@ -468,4 +468,60 @@ describe('WebviewContainer update check on open', () => {
     )
     expect(container.querySelector('webview')).not.toBeNull()
   })
+
+  it('attaches a Dialogist product blank in its own session and has main open the address', async () => {
+    const onLoaded = vi.fn()
+    let settle = () => {}
+    vi.mocked(ipcApi.request).mockImplementation((route: string) =>
+      route === 'dialogist.product.open'
+        ? new Promise<undefined>((resolve) => (settle = () => resolve(undefined)))
+        : Promise.resolve(undefined)
+    )
+    const view = (url: string) => (
+      <WebviewContainer
+        appid="dialogist-product-forge"
+        url={url}
+        kind="site"
+        onSetRefCallback={vi.fn()}
+        onLoadedCallback={onLoaded}
+      />
+    )
+    const { container, rerender } = render(view('https://forge.example.test/'))
+    const webview = attachedWebview(container)
+    expect(webview.getAttribute('partition')).toBe('persist:dialogist')
+    expect(webview.getAttribute('src')).toBe('about:blank')
+    let guestUrl = 'about:blank'
+    Object.defineProperties(webview, {
+      getWebContentsId: { value: () => 42 },
+      getURL: { value: () => guestUrl }
+    })
+
+    act(() => {
+      webview.dispatchEvent(new Event('dom-ready'))
+      webview.dispatchEvent(new Event('did-finish-load'))
+    })
+    expect(ipcApi.request).toHaveBeenCalledWith('dialogist.product.open', {
+      webviewId: 42,
+      url: 'https://forge.example.test/'
+    })
+    expect(onLoaded).not.toHaveBeenCalled()
+
+    // The product page loads before main is done trimming the history behind it.
+    guestUrl = 'https://forge.example.test/'
+    act(() => {
+      webview.dispatchEvent(new Event('dom-ready'))
+    })
+    expect(onLoaded).not.toHaveBeenCalled()
+
+    await act(async () => settle())
+    expect(onLoaded).toHaveBeenCalledWith('dialogist-product-forge')
+
+    rerender(view('https://forge.example.test/agents/7'))
+    expect(ipcApi.request).toHaveBeenCalledWith('dialogist.product.open', {
+      webviewId: 42,
+      url: 'https://forge.example.test/agents/7'
+    })
+    // The guest is never re-pointed from the renderer: a plain `src` load would skip the sign-in.
+    expect(webview.getAttribute('src')).toBe('about:blank')
+  })
 })

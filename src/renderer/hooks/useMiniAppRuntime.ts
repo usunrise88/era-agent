@@ -6,7 +6,7 @@ import { usePreference } from '@renderer/data/hooks/usePreference'
 import { useOptionalTabsContext, useTabs } from '@renderer/hooks/tab'
 import { useIpcOn } from '@renderer/ipc'
 import { webviewRuntimeService } from '@renderer/services/WebviewRuntimeService'
-import { toTransientMiniApp } from '@renderer/utils/miniAppDescriptor'
+import { miniAppPartition, toTransientMiniApp } from '@renderer/utils/miniAppDescriptor'
 import {
   DEFAULT_MAX_KEEP_ALIVE_MINI_APPS,
   miniAppIdFromResourceKey,
@@ -134,9 +134,7 @@ export function useMiniAppRuntimeBinding(): void {
         return [
           {
             key: miniAppResourceKey(appId),
-            source: app
-              ? { src: app.url, partition: app.kind === 'app' ? `persist:miniapp:${appId}` : 'persist:webview' }
-              : undefined,
+            source: app ? { src: app.url, partition: miniAppPartition(appId, app.kind) } : undefined,
             visible,
             protected: owners.some((tab) => !!tab.isPinned),
             lastAccessTime: Math.max(

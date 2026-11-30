@@ -10,6 +10,7 @@ import { loggerService } from '@logger'
 import { SHUTDOWN_TIMEOUT_MS } from '@main/core/lifecycle'
 // Preboot dialogs cannot use PreferenceService-backed translations.
 import { t } from '@main/i18n'
+import { DIALOGIST_WEB_PARTITION } from '@shared/data/presets/dialogist'
 import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('DataReset')
@@ -464,7 +465,8 @@ async function clearChromiumState(): Promise<void> {
     await Promise.race([
       Promise.all([
         clearSession('default', session.defaultSession),
-        clearSession('persist:webview', session.fromPartition('persist:webview'))
+        clearSession('persist:webview', session.fromPartition('persist:webview')),
+        clearSession(DIALOGIST_WEB_PARTITION, session.fromPartition(DIALOGIST_WEB_PARTITION))
       ]),
       new Promise<void>((resolve) => {
         timeout = setTimeout(() => {

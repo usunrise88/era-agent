@@ -48,6 +48,15 @@ export const dialogistProvisioningSchema = z.object({
     url: z.string().nullable(),
     oauth_metadata_url: z.string().nullable()
   }),
+  /** Absent from servers that cannot hand a web session over; an unknown shape counts as absent. */
+  web_session: z
+    .object({
+      enabled: z.boolean(),
+      ticket_endpoint: z.string().nullable(),
+      endpoint: z.string().nullable()
+    })
+    .optional()
+    .catch(undefined),
   products: z.array(
     z.object({
       id: z.string(),
@@ -116,9 +125,10 @@ export const dialogistRequestSchemas = {
     }),
     output: dialogistAuthStateSchema
   }),
-  'dialogist.product.sso_available': defineRoute({
-    input: z.object({ url: z.string().url() }),
-    output: z.boolean()
+  /** Loads a product address in the caller's own Dialogist webview, signed in when the server allows it. */
+  'dialogist.product.open': defineRoute({
+    input: z.strictObject({ webviewId: z.number().int().positive(), url: z.url() }),
+    output: z.void()
   }),
   'dialogist.provisioning.refresh': defineRoute({
     input: z.void(),

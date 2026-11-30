@@ -9,6 +9,37 @@ export const DIALOGIST_OAUTH_SCOPES = 'openid profile email offline_access' as c
 export const DIALOGIST_DEFAULT_CONTEXT_WINDOW = 131_072
 export const DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS = 32_768
 
+/** Session partition every Dialogist product webview shares; it holds nothing but their sign-in. */
+export const DIALOGIST_WEB_PARTITION = 'persist:dialogist'
+
+const DIALOGIST_MINI_APP_ID_PREFIX = 'dialogist-product-'
+
+/** Mini app ids are limited to `[\w-]` by the shared-cache key template. */
+export function dialogistMiniAppId(productId: string): string {
+  return `${DIALOGIST_MINI_APP_ID_PREFIX}${productId.replace(/[^\w-]/g, '-')}`
+}
+
+export function isDialogistMiniAppId(appId: string): boolean {
+  return appId.startsWith(DIALOGIST_MINI_APP_ID_PREFIX)
+}
+
+/** The product a link belongs to: same origin, and the closest path when products share one. */
+export function findDialogistProductByUrl<T extends { url: string }>(
+  products: readonly T[],
+  link: string
+): T | undefined {
+  const target = URL.parse(link)
+  if (!target) return undefined
+  const sameOrigin = products.flatMap((product) => {
+    const url = URL.parse(product.url)
+    return url && url.origin === target.origin ? [{ product, path: url.pathname.replace(/\/+$/, '') }] : []
+  })
+  const underPath = sameOrigin
+    .filter(({ path }) => target.pathname === path || target.pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.path.length - a.path.length)
+  return (underPath[0] ?? sameOrigin[0])?.product
+}
+
 /**
  * Fallback id, used only when provisioning returns no usable
  * `ai_gateway.default_model`. The live default comes from that response.

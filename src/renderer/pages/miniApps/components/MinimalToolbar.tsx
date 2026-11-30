@@ -39,6 +39,7 @@ import { toast } from '@renderer/services/toast'
 import { normalizeWebviewAddress } from '@renderer/utils/normalizeWebviewAddress'
 import { isDev } from '@renderer/utils/platform'
 import { isDataApiError, toDataApiError } from '@shared/data/api/errors'
+import { isDialogistMiniAppId } from '@shared/data/presets/dialogist'
 import type { MiniApp } from '@shared/data/types/miniApp'
 import { isHttpUrl } from '@shared/utils/url'
 
@@ -98,6 +99,8 @@ const MinimalToolbar: FC<Props> = ({
   const canPinned = allApps.some((item) => item.appId === app.appId)
   const isPinned = pinned.some((item) => item.appId === app.appId)
   const canOpenExternalLink = isHttpUrl(currentPageUrl)
+  // A Dialogist product stays on its own addresses, so it offers no address bar and no link switch.
+  const isOpenWeb = app.kind === 'site' && !isDialogistMiniAppId(app.appId)
 
   const addressInputRef = useRef<HTMLInputElement | null>(null)
   const addressLoadGenerationRef = useRef(0)
@@ -260,7 +263,7 @@ const MinimalToolbar: FC<Props> = ({
         </div>
       </div>
 
-      {app.kind === 'site' && (
+      {isOpenWeb && (
         <form className="mx-1 min-w-0 flex-1" onSubmit={handleAddressSubmit}>
           <Input
             ref={addressInputRef}
@@ -332,7 +335,7 @@ const MinimalToolbar: FC<Props> = ({
           )}
 
           {/* Sites only: a local app can open nothing outside itself, so the switch would lie. */}
-          {app.kind === 'site' && (
+          {isOpenWeb && (
             <Tooltip
               content={
                 openLinkExternal ? t('miniApp.popup.open_link_external_on') : t('miniApp.popup.open_link_external_off')

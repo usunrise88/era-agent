@@ -434,6 +434,8 @@ export interface MessageListActions {
   openAgentToolFlow?: (input: OpenAgentToolFlowInput) => void
   openBrowserUrl?: (url: string) => void
   openExternalUrl?: (url: string) => void | Promise<void>
+  /** Opens a Dialogist product address as its mini app; `false` when the address is no product's. */
+  openDialogistProductUrl?: (url: string) => boolean
   navigateToRoute?: (target: { path: string; query?: Record<string, string> }) => void | Promise<void>
   openUserProfile?: () => void | Promise<void>
   /** Opens or closes the profile of the conversation's current Assistant or Agent. */

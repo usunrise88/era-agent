@@ -4,6 +4,7 @@ import type React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryStudioUI from '@cherrystudio/ui'
+import { cacheService } from '@data/CacheService'
 import type * as UseCacheModule from '@data/hooks/useCache'
 import type * as MiniAppPresets from '@shared/data/presets/miniApps'
 import type { MiniApp, SiteMiniApp } from '@shared/data/types/miniApp'
@@ -38,6 +39,8 @@ const mocks = vi.hoisted(() => ({
   openTab: vi.fn(),
   request: vi.fn().mockResolvedValue(null),
   toastError: vi.fn(),
+  standardExpanded: false,
+  products: [] as Array<{ id: string; name: Record<string, string>; url: string; roles: string[]; state: string }>,
   useMiniAppVisibility: vi.fn(() => ({
     visible: [],
     hidden: [],
@@ -71,11 +74,16 @@ vi.mock('@renderer/hooks/useSidebarShortcuts', () => ({
   useSidebarShortcuts: () => ({ shortcuts: [], setPinned: mocks.setMiniAppPinned })
 }))
 
-vi.mock('@renderer/hooks/tab', () => ({
-  useTabs: () => ({
+vi.mock('@renderer/hooks/tab', () => {
+  const tabs = () => ({
     // TabsProvider recreates openTab when its tab list changes.
     openTab: (url: string, options: unknown) => mocks.openTab(url, options)
   })
+  return { useTabs: tabs, useOptionalTabsContext: tabs }
+})
+
+vi.mock('@renderer/enterprise/dialogist/useDialogistAuth', () => ({
+  useDialogistAuth: () => ({ state: { provisioning: { products: mocks.products } } })
 }))
 
 vi.mock('@renderer/ipc', () => ({ ipcApi: { request: mocks.request } }))
@@ -85,10 +93,24 @@ vi.mock('@renderer/services/toast', () => ({
 }))
 
 // Partial: the installed tile reads `useSharedCacheValue` from the same module.
-vi.mock('@data/hooks/useCache', async (importOriginal) => ({
-  ...(await importOriginal<typeof UseCacheModule>()),
-  useCache: () => ['/opt/cherry/resources']
-}))
+vi.mock('@data/hooks/useCache', async (importOriginal) => {
+  const { useState } = await import('react')
+  return {
+    ...(await importOriginal<typeof UseCacheModule>()),
+    useCache: () => ['/opt/cherry/resources', vi.fn()],
+    // Outlives the page, like the persisted value it stands for.
+    usePersistCache: () => {
+      const [value, setValue] = useState(mocks.standardExpanded)
+      return [
+        value,
+        (next: boolean) => {
+          mocks.standardExpanded = next
+          setValue(next)
+        }
+      ]
+    }
+  }
+})
 
 // The shipped catalog is empty this release; the offer section needs entries to render.
 vi.mock('@shared/data/presets/miniApps', async (importOriginal) => ({
@@ -249,6 +271,8 @@ describe('MiniAppsPage', () => {
     mocks.request.mockReset().mockResolvedValue(null)
     mocks.toastError.mockClear()
     mocks.useMiniAppVisibility.mockClear()
+    mocks.standardExpanded = true
+    mocks.products = []
     ;(window as unknown as { toast: { success: () => void; error: () => void; warning: () => void } }).toast = {
       success: vi.fn(),
       error: vi.fn(),
@@ -427,6 +451,63 @@ describe('MiniAppsPage', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(fileApi.getPathForFile).not.toHaveBeenCalled()
     expect(mocks.request).not.toHaveBeenCalledWith('mini_app.install.preview_file', expect.anything())
+  })
+
+  it('folds the shipped apps away and keeps the apps the user added in view', async () => {
+    const user = userEvent.setup()
+    mocks.standardExpanded = false
+    mocks.apps.push(stubApp({ appId: 'mine', name: 'Mine', url: 'https://mine.example.com', presetMiniAppId: null }))
+    const first = render(<MiniAppsPage />)
+
+    expect(screen.getByRole('button', { name: 'Mine' })).toBeInTheDocument()
+    expect(screen.queryByText('ChatGPT')).toBeNull()
+    expect(screen.queryByText('miniApp.builtin.not_installed')).toBeNull()
+
+    const spoiler = screen.getByRole('button', { name: 'miniApp.standard.title' })
+    expect(spoiler).toHaveAttribute('aria-expanded', 'false')
+    await user.click(spoiler)
+    expect(screen.getByText('ChatGPT')).toBeInTheDocument()
+    expect(screen.getByText('miniApp.builtin.not_installed')).toBeInTheDocument()
+
+    first.unmount()
+    render(<MiniAppsPage />)
+    expect(screen.getByText('ChatGPT')).toBeInTheDocument()
+  })
+
+  it('shows a folded app that matches the search without unfolding for good', async () => {
+    const user = userEvent.setup()
+    mocks.standardExpanded = false
+    render(<MiniAppsPage />)
+
+    await user.type(screen.getByPlaceholderText('common.search'), 'gemini')
+    expect(screen.getByText('Gemini')).toBeInTheDocument()
+
+    await user.clear(screen.getByPlaceholderText('common.search'))
+    expect(screen.queryByText('Gemini')).toBeNull()
+    expect(mocks.standardExpanded).toBe(false)
+  })
+
+  it('opens an organization product as a tab inside the app', () => {
+    mocks.products = [
+      { id: 'forge', name: { en: 'Forge' }, url: 'https://forge.example.test', roles: [], state: 'ready' },
+      { id: 'atlas', name: { en: 'Atlas' }, url: 'https://atlas.example.test', roles: [], state: 'no_access' }
+    ]
+    render(<MiniAppsPage />)
+
+    expect(screen.getByRole('button', { name: /Atlas/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Forge/ }))
+
+    expect(cacheService.getShared('mini_app.transient_descriptor.dialogist-product-forge')).toEqual({
+      appId: 'dialogist-product-forge',
+      name: 'Forge',
+      url: 'https://forge.example.test'
+    })
+    expect(mocks.openTab).toHaveBeenCalledWith('/app/mini-app/dialogist-product-forge', {
+      title: 'Forge',
+      icon: undefined,
+      metadata: { transientMiniApp: true }
+    })
+    expect(mocks.request).not.toHaveBeenCalledWith('system.shell.open_external_website', expect.anything())
   })
 
   it('offers an uninstalled builtin, and routes it to consent rather than open', () => {

@@ -143,15 +143,20 @@ const makeSession = () => ({
 })
 let defaultSession = makeSession()
 let webviewSession = makeSession()
+let dialogistSession = makeSession()
 
 function stubElectron() {
   defaultSession = makeSession()
   webviewSession = makeSession()
+  dialogistSession = makeSession()
   vi.doMock('electron', () => ({
     __esModule: true,
     app: { isPackaged: false },
     dialog: { showErrorBox: showErrorBoxMock, showMessageBox: showMessageBoxMock },
-    session: { defaultSession, fromPartition: vi.fn(() => webviewSession) }
+    session: {
+      defaultSession,
+      fromPartition: vi.fn((name: string) => (name === 'persist:dialogist' ? dialogistSession : webviewSession))
+    }
   }))
 }
 
@@ -834,12 +839,12 @@ describe('requestDataReset', () => {
     expect(applicationMock.forceExit).not.toHaveBeenCalled()
   })
 
-  it('clears both Chromium sessions after the marker is durable and before shutdown', async () => {
+  it('clears every signed-in Chromium session after the marker is durable and before shutdown', async () => {
     stubAll(null)
 
     await requestReset()
 
-    for (const target of [defaultSession, webviewSession]) {
+    for (const target of [defaultSession, webviewSession, dialogistSession]) {
       expect(target.clearData).toHaveBeenCalledTimes(1)
       expect(target.clearAuthCache).toHaveBeenCalledTimes(1)
       expect(renameSyncMock.mock.invocationCallOrder[0]).toBeLessThan(target.clearData.mock.invocationCallOrder[0])

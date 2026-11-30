@@ -52,8 +52,9 @@ export const dialogistHandlers: IpcHandlersFor<typeof dialogistRequestSchemas> =
     }
     return authService.switchOrg(input.orgId)
   },
-  'dialogist.product.sso_available': async ({ url }) =>
-    application.get('DialogistProvisioningService').isProductSsoAvailable(url),
+  'dialogist.product.open': async ({ webviewId, url }, { senderId }) => {
+    await application.getOptional('DialogistWebSessionService')?.openInGuest(webviewId, url, senderId)
+  },
   'dialogist.provisioning.refresh': async () => {
     const provisioningService = application.getOptional('DialogistProvisioningService')
     if (!provisioningService) {

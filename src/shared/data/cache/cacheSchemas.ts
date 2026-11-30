@@ -450,6 +450,8 @@ export type RendererPersistCacheSchema = {
   'ui.browser.import_prompt_hidden': boolean
   // Set by the composer's "don't ask again" when another surface replaces a non-empty draft.
   'ui.composer.prefill_confirm_hidden': boolean
+  // Whether the Mini Apps page shows the apps shipped with the app.
+  'ui.mini_app.standard_expanded': boolean
   'ui.browser.last_urls': Record<string, string>
   'ui.tab.pinned_tabs': CacheValueTypes.Tab[]
   // Open (unpinned) tabs and the active tab id, persisted so the tab session is restored on
@@ -541,6 +543,7 @@ export const DefaultRendererPersistCache: RendererPersistCacheSchema = {
   'ui.model_selector.cherryai_pinned': true,
   'ui.browser.import_prompt_hidden': false,
   'ui.composer.prefill_confirm_hidden': false,
+  'ui.mini_app.standard_expanded': false,
   'ui.browser.last_urls': {},
   'ui.tab.pinned_tabs': [],
   'ui.tab.normal_tabs': [],
