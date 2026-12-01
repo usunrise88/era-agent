@@ -128,6 +128,7 @@ The builder table (`config.ts`, first match wins):
 |---|---|---|
 | `id === copilot` | `buildCopilotConfig` | async — fetches a Copilot token |
 | `id === 'cherryai'` | `buildCherryAIConfig` | HMAC-signs requests; refuses them before sending unless signed in to Cherry AI |
+| `getRussianProviderPreset` | `buildOpenAICompatibleConfig` + `adaptRussianProviderConfig` | Yandex, MWS, Cloud.ru, NeuralDeep, Just AI: the folder or project the user entered, each host's parameter names, unique Yandex tool call ids |
 | `isOllamaProvider` | `buildOllamaConfig` | |
 | `isAzureOpenAIProvider` | `buildAzureConfig` | returns `azure` / `azure-responses` / `azure-anthropic` (Claude on Azure) |
 | `id === 'bedrock'` | `buildBedrockConfig` | |
