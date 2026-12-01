@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 
+import { getRussianProviderPreset } from '@shared/data/presets/russianProviders'
 import {
   MODALITY,
   type Modality,
@@ -20,6 +21,7 @@ import { FreeTag } from './FreeTag'
 import { ReasoningTag } from './ReasoningTag'
 import { RerankerTag } from './RerankerTag'
 import { ToolsCallingTag } from './ToolsCallingTag'
+import { ToolsUnconfirmedTag } from './ToolsUnconfirmedTag'
 import { VideoTag } from './VideoTag'
 import { VisionTag } from './VisionTag'
 import { WebSearchTag } from './WebSearchTag'
@@ -40,9 +42,10 @@ export const MODEL_DISPLAY_CAPABILITY_TAGS = [
 
 export const MODEL_DISPLAY_TAGS = [
   ...MODEL_DISPLAY_CAPABILITY_TAGS,
+  'tools-unconfirmed',
   SERVER_TOOL.WEB_SEARCH,
   'free'
-] as const satisfies readonly ModelTag[]
+] as const satisfies readonly (ModelTag | 'tools-unconfirmed')[]
 
 export type ModelDisplayCapabilityTag = (typeof MODEL_DISPLAY_CAPABILITY_TAGS)[number]
 export type ModelDisplayTag = (typeof MODEL_DISPLAY_TAGS)[number]
@@ -59,6 +62,12 @@ export interface ModelTagVisibilityOptions {
   showToolsCalling?: boolean
 }
 
+const TOOLLESS_BY_NATURE: readonly ModelCapability[] = [
+  MODEL_CAPABILITY.EMBEDDING,
+  MODEL_CAPABILITY.RERANK,
+  MODEL_CAPABILITY.IMAGE_GENERATION
+]
+
 export function isModelTagVisible(
   tag: ModelDisplayTag,
   { showFree = true, showReasoning = true, showToolsCalling = true }: ModelTagVisibilityOptions = {}
@@ -71,7 +80,7 @@ export function isModelTagVisible(
     return showReasoning
   }
 
-  if (tag === MODEL_CAPABILITY.FUNCTION_CALL) {
+  if (tag === MODEL_CAPABILITY.FUNCTION_CALL || tag === 'tools-unconfirmed') {
     return showToolsCalling
   }
 
@@ -89,6 +98,16 @@ export function modelMatchesDisplayTag(
 
   if (tag === SERVER_TOOL.WEB_SEARCH) {
     return provider ? isBuiltinWebSearchAvailable(model as Model, provider) : false
+  }
+
+  if (tag === 'tools-unconfirmed') {
+    // Only for the Russian providers: their lists say little, so a missing capability is worth saying.
+    return (
+      provider !== undefined &&
+      getRussianProviderPreset(provider) !== undefined &&
+      !TOOLLESS_BY_NATURE.some((capability) => model.capabilities.includes(capability)) &&
+      !model.capabilities.includes(MODEL_CAPABILITY.FUNCTION_CALL)
+    )
   }
 
   const inputModality = INPUT_MODALITY_BY_DISPLAY_TAG[tag]
@@ -121,6 +140,7 @@ const MODEL_TAG_COMPONENTS = {
   'web-search': WebSearchTag,
   reasoning: ReasoningTag,
   'function-call': ToolsCallingTag,
+  'tools-unconfirmed': ToolsUnconfirmedTag,
   embedding: EmbeddingTag,
   rerank: RerankerTag,
   free: FreeTag

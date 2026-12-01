@@ -28,6 +28,7 @@ import { useModelMutations } from '@renderer/hooks/useModel'
 import { useProvider, useProviderApiKeys } from '@renderer/hooks/useProvider'
 import { joinApiKeyString } from '@renderer/utils/api'
 import { cn } from '@renderer/utils/style'
+import { getProjectScopedPreset } from '@shared/data/presets/russianProviders'
 import type { Model, UniqueModelId } from '@shared/data/types/model'
 import type { ApiKeyEntry } from '@shared/data/types/provider'
 import { matchesPreset } from '@shared/utils/provider'
@@ -45,6 +46,7 @@ import { ProviderHelpLink, providerListClasses } from '../primitives/ProviderSet
 import DoubaoSetupGuide from '../ProviderSpecific/DoubaoSetupGuide'
 import { checkApi, getModelHealthCheckSkipReason } from '../utils/healthCheck'
 import { getProviderSetupErrorDetails, persistProviderModels } from '../utils/providerModelSetup'
+import { ProjectInput } from './ProviderProjectField'
 
 const VERIFICATION_STEP_FEEDBACK_DURATION_MS = 400
 
@@ -89,6 +91,7 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
   const [step, setStep] = useState<ProviderApiSetupStep>(initialStep)
   const [apiKey, setApiKey] = useState('')
   const [showApiKey, setShowApiKey] = useState(false)
+  const [projectDraft, setProjectDraft] = useState<string | null>(null)
   const [savedApiKeyEntries, setSavedApiKeyEntries] = useState<ApiKeyEntry[] | null>(null)
   const [selectedModelIds, setSelectedModelIds] = useState<Set<UniqueModelId>>(() => new Set())
   const [modelViewResetVersion, setModelViewResetVersion] = useState(0)
@@ -108,6 +111,10 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
   const probeSucceededModelIdRef = useRef<string | null>(null)
 
   const isBusy = busyState !== null
+  const projectPreset = provider && getProjectScopedPreset(provider)
+  const projectId = projectDraft ?? provider?.settings?.projectId ?? ''
+  const isKeyStepIncomplete =
+    parseProviderApiKeys(apiKey).length === 0 || (projectPreset !== undefined && !projectId.trim())
   const isModelListLoading = busyState === 'loading-models' || isLoadingModels
   const canDismissDialog = !isBusy || busyState === 'loading-models'
   const providerDisplayName = providerMeta.fancyProviderName || provider?.name || ''
@@ -275,7 +282,7 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
   const saveApiKey = useCallback(
     async (action: 'close' | 'next') => {
       const parsedApiKeys = parseProviderApiKeys(apiKey)
-      if (parsedApiKeys.length === 0 || isBusy) {
+      if (isKeyStepIncomplete || isBusy) {
         return
       }
 
@@ -287,6 +294,9 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
           throw new Error('API key contains characters unsupported by HTTP headers')
         }
 
+        if (projectPreset) {
+          await updateProvider({ providerSettings: { projectId: projectId.trim() } })
+        }
         const nextEntries = mergeProviderApiKeyEntries(apiKey, storedApiKeyEntries)
         await updateApiKeys(nextEntries)
         setSavedApiKeyEntries(nextEntries)
@@ -305,7 +315,20 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
         setBusyState(null)
       }
     },
-    [apiKey, createError, isBusy, keepProviderDisabled, loadModels, requestClose, storedApiKeyEntries, updateApiKeys]
+    [
+      apiKey,
+      createError,
+      isBusy,
+      isKeyStepIncomplete,
+      keepProviderDisabled,
+      loadModels,
+      projectId,
+      projectPreset,
+      requestClose,
+      storedApiKeyEntries,
+      updateApiKeys,
+      updateProvider
+    ]
   )
 
   const setModelSelection = useCallback((modelIds: UniqueModelId[], selected: boolean) => {
@@ -548,6 +571,9 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
           {step === 'api-key' ? (
             <div className="space-y-4">
               {provider && matchesPreset(provider, 'doubao') ? <DoubaoSetupGuide providerId={providerId} /> : null}
+              {projectPreset ? (
+                <ProjectInput preset={projectPreset} value={projectId} disabled={isBusy} onChange={setProjectDraft} />
+              ) : null}
               <div className="space-y-2">
                 <div className="relative">
                   <Input
@@ -564,7 +590,7 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
                       setApiKey(event.target.value)
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' && parseProviderApiKeys(apiKey).length > 0) {
+                      if (event.key === 'Enter' && !isKeyStepIncomplete) {
                         event.preventDefault()
                         void saveApiKey('next')
                       }
@@ -736,7 +762,7 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
                     type="button"
                     variant="outline"
                     loading={busyState === 'saving-key-close'}
-                    disabled={parseProviderApiKeys(apiKey).length === 0 || isBusy}
+                    disabled={isKeyStepIncomplete || isBusy}
                     onClick={() => void saveApiKey('close')}>
                     {t('settings.provider.api_setup.save_and_close')}
                   </Button>
@@ -751,7 +777,7 @@ export default function ProviderApiSetupDialog({ providerId, initialStep, onClos
                   <Button
                     type="button"
                     loading={busyState === 'saving-key-next'}
-                    disabled={parseProviderApiKeys(apiKey).length === 0 || isBusy}
+                    disabled={isKeyStepIncomplete || isBusy}
                     onClick={() => void saveApiKey('next')}>
                     {t('settings.provider.api_setup.next')}
                   </Button>
