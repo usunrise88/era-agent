@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-12-01-era-agent-privacy-and-error-report.md
+2026-12-01-era-agent-privacy-and-error-report.md: 239903395ffb64d93cd075c9f7f7176fbdf2cf21
+2026-12-01-era-agent-privacy-and-error-report.zh.md: 37031d2852600bbd285ae669649139851b693529

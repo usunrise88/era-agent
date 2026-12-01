@@ -72,6 +72,11 @@ async function openMenu() {
   return user
 }
 
+// Report upload belongs to Cherry's services; Era's report is covered by ErrorReport tests.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('HelpMenu', () => {
   it('opens on hover without stealing focus and lets the pointer enter the submenu', async () => {
     const user = userEvent.setup()

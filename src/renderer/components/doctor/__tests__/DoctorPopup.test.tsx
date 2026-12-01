@@ -77,6 +77,9 @@ vi.mock('@renderer/components/feedback/DiagnosticUploadPanel', () => {
   return { DiagnosticUploadPanel }
 })
 
+vi.mock('@renderer/components/feedback/ErrorReportDialog', () => ({
+  ErrorReportDialog: () => <div data-testid="error-report-dialog" />
+}))
 vi.mock('@renderer/components/feedback/DiagnosticBundlePanel', () => ({
   default: ({ onClose }) => (
     <div>
@@ -146,6 +149,11 @@ afterEach(async () => {
   vi.useRealTimers()
 })
 
+// Report upload belongs to Cherry's services; Era's report is covered by ErrorReport tests.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('DoctorPopup', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -197,6 +205,18 @@ describe('DoctorPopup', () => {
     await user.click(screen.getByRole('button', { name: 'Close report panel' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('saves a report instead of uploading one where there is no report service', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
+    render(<PopupHost />)
+
+    act(() => {
+      void DoctorPopup.show({ initialPanel: 'report' })
+    })
+
+    expect(await screen.findByTestId('error-report-dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close report panel' })).not.toBeInTheDocument()
   })
 
   it('hides the quick basic action while a result is current', async () => {

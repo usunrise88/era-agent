@@ -187,6 +187,7 @@
   "dialog.data_reset.confirm": "重設並重新啟動",
   "dialog.data_reset.message": "這會清除對話、助理、知識庫、檔案與設定，然後重新啟動應用程式。此操作無法復原，是否繼續？",
   "dialog.data_reset.title": "重設應用程式資料",
+  "dialog.diagnostic_bundle.report_title": "儲存錯誤報告",
   "dialog.diagnostic_bundle.title": "儲存診斷包",
   "dialog.diagnostic_bundle.zip_filter": "ZIP 壓縮檔",
   "dialog.external_link.message": "是否在外部應用程式中開啟此連結？",

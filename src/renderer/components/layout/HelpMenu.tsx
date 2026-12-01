@@ -119,7 +119,11 @@ export function HelpMenu({
               size="sm"
               className="h-8 gap-2 rounded-md border-0 bg-transparent px-2 py-0 text-[13px] leading-5 [&_svg]:text-muted-foreground"
               icon={<FileArchive size={16} />}
-              label={t('settings.about.feedback.diagnostics.title')}
+              label={t(
+                getActiveBrand().features.cherryServices
+                  ? 'settings.about.feedback.diagnostics.title'
+                  : 'error_report.entry'
+              )}
               onClick={() =>
                 runAfterClose(async () => {
                   await DoctorPopup.show({ initialPanel: 'report' })

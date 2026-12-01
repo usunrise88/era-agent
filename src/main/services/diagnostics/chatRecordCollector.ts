@@ -13,6 +13,7 @@ import { extractAgentSessionId, isAgentSessionTopic } from '@shared/ai/agentSess
 import { ErrorCode, isDataApiError } from '@shared/data/api/errors'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
 
+import { createArchiveRedactor } from './redaction'
 import type { ChatRecordStats, DiagnosticTimeRange, DiagnosticWarning, StagedSource } from './types'
 
 const logger = loggerService.withContext('ChatRecordCollector')
@@ -279,7 +280,8 @@ function hydrateContextRecord(candidate: ChatRecordCandidate): HydratedChatRecor
 export async function stageChatRecords(
   selectedCandidates: readonly ChatRecordCandidate[],
   tempRoot: AbsoluteFilePath,
-  limitBytes: number
+  limitBytes: number,
+  redact: (line: string) => string = createArchiveRedactor().line
 ): Promise<StagedChatRecords> {
   const sortedCandidates = [...selectedCandidates].sort(newestFirst)
   await mkdir(path.join(tempRoot, 'chats'), { recursive: true })
@@ -320,8 +322,11 @@ export async function stageChatRecords(
       state = { bytes: 0, completion, writer }
       writers.set(record.archiveName, state)
     }
-    state.bytes += record.bytes
-    if (!state.writer.write(record.data)) await once(state.writer, 'drain')
+    const raw = record.data.toString('utf8')
+    const redacted = redact(raw)
+    const data = redacted === raw ? record.data : Buffer.from(redacted, 'utf8')
+    state.bytes += data.length
+    if (!state.writer.write(data)) await once(state.writer, 'drain')
   }
 
   try {

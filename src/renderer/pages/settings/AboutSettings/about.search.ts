@@ -1,3 +1,5 @@
+import { getActiveBrand } from '@shared/utils/brand'
+
 import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 export const route = '/settings/about'
@@ -12,6 +14,9 @@ export const entries: SettingsSearchEntry[] = [
     groupKey: 'settings.about.label',
     aliases: ['update', '更新']
   },
+  ...(getActiveBrand().features.cherryServices
+    ? []
+    : [{ anchorId: 'error-report', titleKey: 'error_report.title', groupKey: 'settings.about.label' }]),
   {
     anchorId: 'debug-tools',
     titleKey: 'settings.about.debug.title',

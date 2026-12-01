@@ -3,7 +3,7 @@ import { mkdtemp } from 'node:fs/promises'
 import path from 'node:path'
 
 import { Mutex } from 'async-mutex'
-import { dialog } from 'electron'
+import { app, dialog } from 'electron'
 
 import { application } from '@application'
 import { diagnosticReportService } from '@data/services/DiagnosticReportService'
@@ -26,6 +26,7 @@ import { IpcError } from '@shared/ipc/errors/IpcError'
 import type { DiagnosticRange } from '@shared/ipc/schemas/diagnostics'
 import type { InputFor, OutputFor, WindowId } from '@shared/ipc/types'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 import { diagnosticReportUrl, normalizeDiagnosticDescription } from '@shared/utils/diagnostics'
 
 import {
@@ -37,6 +38,7 @@ import {
   stageChatRecords
 } from './chatRecordCollector'
 import { cherryDiagnosticUploadClient } from './CherryDiagnosticUploadClient'
+import { createArchiveRedactor } from './redaction'
 import {
   buildScanReport,
   collectErrorLogRecords,
@@ -44,6 +46,7 @@ import {
   SCAN_REPORT_ARCHIVE_NAME,
   serializeScanReport
 } from './scan'
+import { collectKnownSecrets, collectSettingsEntries, describeDistribution } from './settingsSnapshot'
 import {
   collectCrashDumpInventory,
   collectDiagnosticSources,
@@ -131,6 +134,31 @@ function formatTimestamp(date: Date): string {
     `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}-` +
     `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
   )
+}
+
+/** Era users hand the file over themselves, so it is named for them and offered in Downloads. */
+function suggestedReport(date: Date): { defaultPath: string; title: string } {
+  const brand = getActiveBrand()
+  if (brand.id !== 'era') {
+    return {
+      defaultPath: `cherry-studio-diagnostics-${formatTimestamp(date)}.zip`,
+      title: t('dialog.diagnostic_bundle.title')
+    }
+  }
+  const day = formatTimestamp(date)
+  let version = 'unknown'
+  try {
+    version = app.getVersion()
+  } catch (error) {
+    logger.warn('Failed to read the version for the report name', { error })
+  }
+  const fileName =
+    `${brand.productName.replaceAll(' ', '-')}-report-${version}-` +
+    `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}.zip`
+  return {
+    defaultPath: application.getPath('sys.downloads', fileName),
+    title: t('dialog.diagnostic_bundle.report_title')
+  }
 }
 
 function warningsArray(warnings: Set<DiagnosticWarning>): DiagnosticWarning[] {
@@ -515,13 +543,12 @@ export class DiagnosticBundleService {
     const parent = application.get('WindowManager').getWindow(senderId)
     if (!parent) throw new Error('Diagnostic bundle export window is no longer available')
 
-    const dialogOpenedAt = new Date()
-    const suggestedFileName = `cherry-studio-diagnostics-${formatTimestamp(dialogOpenedAt)}.zip`
+    const { defaultPath, title } = suggestedReport(new Date())
     const { canceled, filePath } = await dialog.showSaveDialog(parent, {
-      defaultPath: suggestedFileName,
+      defaultPath,
       filters: [{ name: t('dialog.diagnostic_bundle.zip_filter'), extensions: ['zip'] }],
       properties: ['createDirectory', 'showOverwriteConfirmation'],
-      title: t('dialog.diagnostic_bundle.title')
+      title
     })
     if (canceled || !filePath) return { status: 'canceled' }
 
@@ -529,7 +556,9 @@ export class DiagnosticBundleService {
     await assertDestinationOutsideSources(destination)
     const range = toTimeRange(input.range, Date.now())
     const collection = await collectDiagnosticSources(range, input)
-    const chatCollection = input.includeChatRecords ? collectChatRecords(range) : emptyChatRecordCollection()
+    const chatCollection = input.includeChatRecords
+      ? collectChatRecords(range, input.chatTopicId)
+      : emptyChatRecordCollection()
     const enabledFileCandidates = [...collection.logs, ...collection.traces]
     const destinationIdentity = await probeDestination(destination)
     if (enabledFileCandidates.some((candidate) => isSamePhysicalFile(destinationIdentity, candidate))) {
@@ -605,7 +634,8 @@ export class DiagnosticBundleService {
           destination,
           destinationIdentity: { status: 'missing' },
           expectedChatArchiveNames: selection.expectedChatArchiveNames,
-          input: { ...input, includeChatRecords: input.chatTopicId !== undefined },
+          // The description travels beside the upload, not inside the archive.
+          input: { ...input, description: undefined, includeChatRecords: input.chatTopicId !== undefined },
           range,
           selectedChats: selection.selectedChats,
           selectedFiles: selection.selectedFiles,
@@ -818,11 +848,16 @@ export class DiagnosticBundleService {
   }): Promise<SavedBundle> {
     const staged: StagedSource[] = []
     const failedCandidates: SourceCandidate[] = []
+    // Everything that enters the archive passes through here.
+    const known = collectKnownSecrets()
+    const redactor = createArchiveRedactor(known.secrets)
+    const redactLogLine = (line: string) => redactor.line(line, { omitContent: !input.includeChatRecords })
 
     for (const [index, candidate] of selectedFiles.entries()) {
       const stagedPath = AbsoluteFilePathSchema.parse(path.join(tempRoot, `source-${index}.jsonl`))
       try {
-        staged.push(await stageSourceCandidate(candidate, range, stagedPath))
+        const redact = candidate.kind === 'logs' ? redactLogLine : (line: string) => redactor.line(line)
+        staged.push(await stageSourceCandidate(candidate, range, stagedPath, redact))
       } catch (error) {
         failedCandidates.push(candidate)
         collection.warnings.add(error instanceof SourceChangedError ? 'source_changed' : 'source_unreadable')
@@ -840,7 +875,8 @@ export class DiagnosticBundleService {
         const chatResult = await stageChatRecords(
           selectedChats,
           tempRoot,
-          Math.max(0, DIAGNOSTIC_SOURCE_LIMIT_BYTES - stagedFileBytes)
+          Math.max(0, DIAGNOSTIC_SOURCE_LIMIT_BYTES - stagedFileBytes),
+          (line) => redactor.line(line)
         )
         staged.push(...chatResult.sources)
         includedChatStats = chatResult.included
@@ -863,7 +899,7 @@ export class DiagnosticBundleService {
       | { status: 'failed' } = { status: 'skipped' }
     if (input.includeLogs) {
       try {
-        const scanned = await collectErrorLogRecords(application.getPath('app.logs'), range)
+        const scanned = await collectErrorLogRecords(application.getPath('app.logs'), range, undefined, redactLogLine)
         const findings = diagnose(scanned.records)
         scanReportJson = serializeScanReport(
           buildScanReport(findings, {
@@ -893,6 +929,8 @@ export class DiagnosticBundleService {
 
     const crashDumps = await collectCrashDumpInventory(range, collection.warnings)
     const system = await collectDiagnosticSystemInfo(collection.warnings)
+    const settingsEntries = input.includeSettings ? collectSettingsEntries(redactor, collection.warnings) : []
+    const description = input.description?.trim()
     const included = {
       chatRecords: includedChatStats,
       logs: stagedStats(staged, 'logs'),
@@ -925,6 +963,8 @@ export class DiagnosticBundleService {
       },
       sourceLimitBytes: DIAGNOSTIC_SOURCE_LIMIT_BYTES,
       system,
+      distribution: describeDistribution(),
+      redaction: { configuredSecretsRead: known.complete },
       crashDumps: {
         files: crashDumps.files,
         mode: 'inventory_only',
@@ -941,7 +981,9 @@ export class DiagnosticBundleService {
 
     const entries = [
       { name: 'diagnostics.json', content: `${JSON.stringify(manifest, null, 2)}\n` },
-      ...(scanReportJson !== undefined ? [{ name: SCAN_REPORT_ARCHIVE_NAME, content: scanReportJson }] : [])
+      ...(scanReportJson !== undefined ? [{ name: SCAN_REPORT_ARCHIVE_NAME, content: scanReportJson }] : []),
+      ...settingsEntries,
+      ...(description ? [{ name: 'description.txt', content: `${redactor.text(description)}\n` }] : [])
     ]
     await writeBundleZip(destination, destinationIdentity, entries, staged)
 

@@ -308,6 +308,11 @@ function completedDoctorState(
   }
 }
 
+// Report upload belongs to Cherry's services; Era's report is covered by ErrorReport tests.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('ErrorDetailContent diagnostics', () => {
   it('keeps an unknown diagnostic target separate from an existing global report', () => {
     mocks.doctorState = completedDoctorState([lowDiskResult])

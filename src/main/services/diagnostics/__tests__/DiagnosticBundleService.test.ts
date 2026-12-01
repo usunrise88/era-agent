@@ -48,6 +48,10 @@ vi.mock('electron', () => ({
 vi.mock('../CherryDiagnosticUploadClient', () => ({
   cherryDiagnosticUploadClient: uploadMocks
 }))
+// Read for the secrets to strip; mocked so they do not use up the one-off database failures below.
+vi.mock('@data/services/AgentChannelService', () => ({ agentChannelService: { listChannels: () => [] } }))
+vi.mock('@data/services/McpServerService', () => ({ mcpServerService: { list: () => ({ items: [] }) } }))
+vi.mock('@data/services/ProviderService', () => ({ providerService: { list: () => [] } }))
 vi.mock('@data/services/AgentSessionMessageService', () => ({
   agentSessionMessageService: { getSessionMessage: vi.fn(), listLiveCreatedInRangeMetadataPage: vi.fn() }
 }))

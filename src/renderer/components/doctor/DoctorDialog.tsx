@@ -9,10 +9,12 @@ import {
   DiagnosticUploadPanel,
   type DiagnosticUploadPanelHandle
 } from '@renderer/components/feedback/DiagnosticUploadPanel'
+import { ErrorReportDialog } from '@renderer/components/feedback/ErrorReportDialog'
 import { useDoctorController } from '@renderer/hooks/doctor'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { POPUP_EXIT_MS, type PopupInjectedProps } from '@renderer/services/popup'
 import type { DoctorNavigateTarget, DoctorRunTier } from '@shared/types/doctor'
+import { getActiveBrand } from '@shared/utils/brand'
 import type { DoctorPanel } from '@shared/utils/doctor'
 
 import { DoctorChecksPanel } from './DoctorChecksPanel'
@@ -119,6 +121,19 @@ export function DoctorDialog({
   useEffect(() => {
     panelHeadingRef.current?.focus()
   }, [controller.session.activePanel])
+
+  // Without Cherry's report service, reporting and exporting are one thing: save a file.
+  if (!getActiveBrand().features.cherryServices && controller.session.activePanel !== 'checks') {
+    return (
+      <ErrorReportDialog
+        open={open}
+        chatTopicId={chatTopicId}
+        initialDescription={controller.session.descriptionDraft}
+        onBack={canReturnToChecks ? () => controller.setPanel('checks') : undefined}
+        onClose={() => resolve({})}
+      />
+    )
+  }
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && void close()}>

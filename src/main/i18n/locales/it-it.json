@@ -187,6 +187,7 @@
   "dialog.data_reset.confirm": "Reimposta e riavvia",
   "dialog.data_reset.message": "Questa operazione cancellerà chat, assistenti, basi di conoscenza, file e impostazioni, quindi riavvierà l'app. L'operazione non può essere annullata. Continuare?",
   "dialog.data_reset.title": "Reimposta i dati dell'app",
+  "dialog.diagnostic_bundle.report_title": "Salva report di errore",
   "dialog.diagnostic_bundle.title": "Salva pacchetto diagnostico",
   "dialog.diagnostic_bundle.zip_filter": "Archivio ZIP",
   "dialog.external_link.message": "Aprire questo link in un’applicazione esterna?",

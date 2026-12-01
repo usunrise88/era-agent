@@ -5,6 +5,7 @@ export type DiagnosticSourceKind = DiagnosticFileSourceKind | 'chatRecords'
 export type DiagnosticWarning =
   | 'malformed_lines'
   | 'scan_failed'
+  | 'settings_unavailable'
   | 'size_limit_reached'
   | 'source_changed'
   | 'source_unreadable'

@@ -61,6 +61,11 @@ beforeAll(() => {
   }
 })
 
+// Report upload belongs to Cherry's services; Era's report is covered by ErrorReport tests.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('FeedbackDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -72,6 +77,8 @@ describe('FeedbackDialog', () => {
   })
 
   it('closes the chooser and opens an email draft with version and platform details', async () => {
+    // Runs as Era: this behaviour is the same without Cherry's services.
+    vi.stubGlobal('__APP_BRAND__', 'era')
     mocks.ipcRequest.mockImplementation(async (route: string) => {
       if (route === 'app.get_info') return { version: '2.1.9' }
       if (route === 'system.shell.open_external_website') {

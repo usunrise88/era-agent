@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { debounce } from 'es-toolkit/compat'
-import { Bug, Building, Github, Globe, MessageText, OpenBook, RssFeed, Star } from 'iconoir-react'
+import { Archive, Bug, Building, Github, Globe, MessageText, OpenBook, RssFeed, Star } from 'iconoir-react'
 import type { FC, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -391,6 +391,18 @@ const AboutSettings: FC = () => {
           onAction={() => setFeedbackOpen(true)}
         />
         <Divider className="my-3" />
+        {!activeBrand.features.cherryServices && (
+          <>
+            <AboutActionRow
+              id="setting-about-error-report"
+              icon={<Archive className="size-4.5" strokeWidth={1.65} />}
+              title={t('error_report.title')}
+              actionLabel={t('error_report.action')}
+              onAction={() => void DoctorPopup.show({ initialPanel: 'report' })}
+            />
+            <Divider className="my-3" />
+          </>
+        )}
         <AboutActionRow
           icon={<Building className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.enterprise.title')}

@@ -40,6 +40,17 @@ const diagnosticBundleInputSchema = z
   })
   .strict()
 
+/** Extras of a report the user saves and hands over themselves. */
+const diagnosticExportInputSchema = diagnosticBundleInputSchema.extend({
+  includeSettings: z.boolean().optional(),
+  /** Narrows chat records to one conversation. */
+  chatTopicId: z.string().min(1).optional(),
+  description: z
+    .string()
+    .refine((value) => diagnosticDescriptionByteLength(value) <= DIAGNOSTIC_DESCRIPTION_MAX_BYTES)
+    .optional()
+})
+
 const diagnosticDescriptionSchema = z
   .string()
   .transform((value) => value.trim())
@@ -89,7 +100,7 @@ export const diagnosticsRequestSchemas = {
     })
   }),
   'diagnostics.bundle.export': defineRoute({
-    input: diagnosticBundleInputSchema,
+    input: diagnosticExportInputSchema,
     output: z.discriminatedUnion('status', [
       z.object({ status: z.literal('busy') }),
       z.object({ status: z.literal('canceled') }),

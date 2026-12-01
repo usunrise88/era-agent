@@ -86,6 +86,8 @@ History loading and failure never disable installation. Available target notes r
 
 Era publishes to the GitHub releases of `usunrise88/era-agent` and never asks `releases.cherry-ai.com`. Its update requests carry only `User-Agent`, `Cache-Control` and a nil `x-user-staging-id` (electron-updater would otherwise send a per-install UUID); there is no `Client-Id`, region lookup or update analytics event.
 
+Downloaded updates and the installer copy used for differential downloads live in `%LOCALAPPDATA%\era-agent-updater`. electron-builder would derive `cherrystudio-updater` from the package name, which Era shares with Cherry Studio, so `scripts/packaging/era-before-pack.js` overrides the name for both `app-update.yml` and the NSIS installer. Updating from 0.4.1 works because the running build downloads into its own old folder and only the installed one reads the new name; its first differential download has no cached installer there and the old folder is left in place.
+
 ### Release layout
 
 Installed builds read this layout, so it does not change:

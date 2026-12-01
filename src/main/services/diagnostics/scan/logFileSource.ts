@@ -108,7 +108,9 @@ function shardKey(fileName: string): readonly [string, number] {
 export async function collectErrorLogRecords(
   logsDir: string,
   range: DiagnosticTimeRange,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** Applied to each raw line before it is cut into fields, so no secret is split by a limit. */
+  redact: (line: string) => string = (line) => line
 ): Promise<ErrorLogScan> {
   signal?.throwIfAborted()
   // Ring buffer over the newest records: overflow must drop the oldest, because the errors
@@ -170,7 +172,7 @@ export async function collectErrorLogRecords(
         }
         const text = line.data.toString('utf8')
         if (!text.trim()) continue
-        const record = parseErrorLogLine(text)
+        const record = parseErrorLogLine(redact(text))
         if (!record) {
           unparsedLineCount += 1
           continue

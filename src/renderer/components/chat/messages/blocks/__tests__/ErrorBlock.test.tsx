@@ -126,7 +126,7 @@ function makeClaudeCodeExitError(
 
 describe('ErrorBlock', () => {
   beforeEach(() => {
-    vi.unstubAllGlobals()
+    vi.stubGlobal('__APP_BRAND__', 'era')
     mocks.actions = {}
     mocks.i18nKeys.clear()
     mocks.language = 'en'

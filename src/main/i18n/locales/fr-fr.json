@@ -187,6 +187,7 @@
   "dialog.data_reset.confirm": "Réinitialiser et redémarrer",
   "dialog.data_reset.message": "Les discussions, assistants, bases de connaissances, fichiers et paramètres seront effacés, puis l’application redémarrera. Cette action est irréversible. Continuer ?",
   "dialog.data_reset.title": "Réinitialiser les données de l’application",
+  "dialog.diagnostic_bundle.report_title": "Enregistrer le rapport d'erreur",
   "dialog.diagnostic_bundle.title": "Enregistrer l'archive de diagnostic",
   "dialog.diagnostic_bundle.zip_filter": "Archive ZIP",
   "dialog.external_link.message": "Ouvrir ce lien dans une application externe ?",
