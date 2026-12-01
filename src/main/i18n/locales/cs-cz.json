@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Generování obrázku selhalo",
   "paintings.image_download_failed": "Obrázek byl vygenerován, ale nepodařilo se ho stáhnout.",
   "paintings.image_mix_failed": "Míchání obrázků selhalo",
+  "provider.project_required.mws": "{{provider}}: zadejte projekt v nastavení poskytovatele.",
+  "provider.project_required.yandex": "{{provider}}: zadejte ID složky v nastavení poskytovatele.",
   "selection.name": "Asistent výběru textu",
   "settings.mcp.oauth.callback.listen_error": "Nelze naslouchat na zpětném volání OAuth na adrese 127.0.0.1:{{port}} ({{reason}}). Zkontrolujte, zda je port volný, a zkuste to znovu.",
   "settings.mcp.oauth.callback.message": "Tuto stránku můžete zavřít a vrátit se do {{brandName}}",

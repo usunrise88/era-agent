@@ -23,6 +23,7 @@ import { PoeChatEndpointUpgradeSeeder } from './seeders/PoeChatEndpointUpgradeSe
 import { PreferenceSeeder } from './seeders/preferenceSeeder'
 import { PresetProviderSeeder } from './seeders/presetProviderSeeder'
 import { RetiredAgentRuntimeSeeder } from './seeders/RetiredAgentRuntimeSeeder'
+import { RussianProviderOrderSeeder } from './seeders/russianProviderOrderSeeder'
 import { ScheduledTasksShortcutSeeder } from './seeders/scheduledTasksShortcutSeeder'
 import { SelectionActionItemsUpgradeSeeder } from './seeders/selectionActionItemsUpgradeSeeder'
 import { SidebarShortcutMigrationSeeder } from './seeders/sidebarShortcutMigrationSeeder'
@@ -49,6 +50,7 @@ export const seeders: ISeeder[] = [
   new PoeChatEndpointUpgradeSeeder(),
   new CherryAiDefaultModelSeeder(),
   new DialogistProviderOrderSeeder(),
+  new RussianProviderOrderSeeder(),
   new DialogistAgentModelSeeder(),
   new CherryAssistantSeeder(),
   new CherryAssistantInstructionsUpgradeSeeder(),

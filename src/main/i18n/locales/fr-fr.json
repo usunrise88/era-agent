@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Échec de la génération de l'image",
   "paintings.image_download_failed": "L’image a été générée, mais son téléchargement a échoué.",
   "paintings.image_mix_failed": "Échec du mélange des images",
+  "provider.project_required.mws": "{{provider}} : indiquez le projet dans les réglages du fournisseur.",
+  "provider.project_required.yandex": "{{provider}} : indiquez l’ID du dossier dans les réglages du fournisseur.",
   "selection.name": "Assistant de sélection de texte",
   "settings.mcp.oauth.callback.listen_error": "Impossible d’écouter le rappel OAuth sur 127.0.0.1:{{port}} ({{reason}}). Vérifiez que le port est disponible, puis réessayez.",
   "settings.mcp.oauth.callback.message": "Vous pouvez fermer cette page et retourner à {{brandName}}",

@@ -891,8 +891,8 @@
     }
   ],
   "providers": {
-    "version": "fda1b73d4d8dfaf7",
-    "count": 67,
+    "version": "ba4ea6a0ed73629f",
+    "count": 72,
     "entries": [
       {
         "id": "silicon",
@@ -1161,6 +1161,26 @@
       {
         "id": "minimax-global",
         "name": "minimax-global"
+      },
+      {
+        "id": "yandex",
+        "name": "Yandex AI Studio"
+      },
+      {
+        "id": "mws",
+        "name": "MWS GPT"
+      },
+      {
+        "id": "cloudru",
+        "name": "Cloud.ru Foundation Models"
+      },
+      {
+        "id": "neuraldeep",
+        "name": "NeuralDeep"
+      },
+      {
+        "id": "justai",
+        "name": "Just AI Caila"
       }
     ]
   },

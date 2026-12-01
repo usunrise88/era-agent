@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Failed to generate image",
   "paintings.image_download_failed": "The image was generated, but it could not be downloaded.",
   "paintings.image_mix_failed": "Failed to mix images",
+  "provider.project_required.mws": "{{provider}}: enter the project in the provider settings.",
+  "provider.project_required.yandex": "{{provider}}: enter the folder ID in the provider settings.",
   "selection.name": "Selection Assistant",
   "settings.mcp.oauth.callback.listen_error": "Could not listen for the OAuth callback on 127.0.0.1:{{port}} ({{reason}}). Check that the port is available and retry.",
   "settings.mcp.oauth.callback.message": "You can close this page and return to {{brandName}}",

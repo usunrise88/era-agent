@@ -70,6 +70,7 @@ const ProviderSettingsMergePatchSchema = z.object({
     .nullable()
     .optional(),
   apiVersion: ProviderSettingsSchema.shape.apiVersion.nullable().optional(),
+  projectId: ProviderSettingsSchema.shape.projectId.nullable().optional(),
   cacheControl: z
     .object({
       enabled: z.boolean().nullable().optional(),

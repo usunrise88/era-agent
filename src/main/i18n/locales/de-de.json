@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Fehler beim Generieren des Bildes",
   "paintings.image_download_failed": "Das Bild wurde erstellt, konnte aber nicht heruntergeladen werden.",
   "paintings.image_mix_failed": "Fehler beim Mischen der Bilder",
+  "provider.project_required.mws": "{{provider}}: Geben Sie das Projekt in den Anbietereinstellungen an.",
+  "provider.project_required.yandex": "{{provider}}: Geben Sie die Ordner-ID in den Anbietereinstellungen an.",
   "selection.name": "Textauswahl-Assistent",
   "settings.mcp.oauth.callback.listen_error": "Der OAuth-Rückruf konnte nicht auf 127.0.0.1:{{port}} empfangen werden ({{reason}}). Prüfen Sie, ob der Port verfügbar ist, und versuchen Sie es erneut.",
   "settings.mcp.oauth.callback.message": "Sie können diese Seite schließen und zu {{brandName}} zurückkehren",

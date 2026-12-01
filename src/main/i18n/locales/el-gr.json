@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Αποτυχία δημιουργίας εικόνας",
   "paintings.image_download_failed": "Η εικόνα δημιουργήθηκε, αλλά δεν ήταν δυνατή η λήψη της.",
   "paintings.image_mix_failed": "Αποτυχία ανάμειξης εικόνων",
+  "provider.project_required.mws": "{{provider}}: συμπληρώστε το έργο στις ρυθμίσεις του παρόχου.",
+  "provider.project_required.yandex": "{{provider}}: συμπληρώστε το ID φακέλου στις ρυθμίσεις του παρόχου.",
   "selection.name": "Βοηθός Επιλογής Λέξεων",
   "settings.mcp.oauth.callback.listen_error": "Δεν ήταν δυνατή η ακρόαση για την επιστροφή κλήσης OAuth στη διεύθυνση 127.0.0.1:{{port}} ({{reason}}). Ελέγξτε ότι η θύρα είναι διαθέσιμη και δοκιμάστε ξανά.",
   "settings.mcp.oauth.callback.message": "Μπορείτε να κλείσετε αυτήν τη σελίδα και να επιστρέψετε στο {{brandName}}",

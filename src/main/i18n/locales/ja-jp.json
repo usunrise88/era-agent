@@ -312,6 +312,8 @@
   "paintings.generate_failed": "画像の生成に失敗しました",
   "paintings.image_download_failed": "画像は生成されましたが、ダウンロードできませんでした。",
   "paintings.image_mix_failed": "画像の混合に失敗しました",
+  "provider.project_required.mws": "{{provider}}：プロバイダー設定でプロジェクトを入力してください。",
+  "provider.project_required.yandex": "{{provider}}：プロバイダー設定でフォルダー ID を入力してください。",
   "selection.name": "テキスト選択ツール",
   "settings.mcp.oauth.callback.listen_error": "127.0.0.1:{{port}} で OAuth コールバックを待ち受けできませんでした（{{reason}}）。ポートが使用可能か確認してから、もう一度お試しください。",
   "settings.mcp.oauth.callback.message": "このページを閉じて{{brandName}}に戻ることができます",

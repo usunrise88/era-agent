@@ -2918,7 +2918,175 @@
       },
       "name": "minimax-global",
       "presetProviderId": "minimax"
+    },
+    {
+      "availableInEditions": ["global", "cn"],
+      "defaultChatEndpoint": "openai-chat-completions",
+      "description": "Yandex AI Studio - AI model provider",
+      "endpointConfigs": {
+        "openai-chat-completions": {
+          "adapterFamily": "openai-compatible",
+          "baseUrl": "https://ai.api.cloud.yandex.net/v1",
+          "dialect": {
+            "streamOptions": false
+          },
+          "reasoningFormat": {
+            "type": "openai-chat",
+            "wire": {
+              "effort": {
+                "effortMap": {
+                  "auto": "medium"
+                },
+                "operations": [
+                  {
+                    "target": "reasoningEffort",
+                    "value": {
+                      "source": "effort"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "id": "yandex",
+      "metadata": {
+        "website": {
+          "apiKey": "https://aistudio.yandex.ru/docs/ru/ai-studio/operations/get-api-key.html",
+          "docs": "https://aistudio.yandex.ru/docs/ru/ai-studio/",
+          "models": "https://aistudio.yandex.ru/docs/ru/ai-studio/concepts/generation/models.html",
+          "official": "https://aistudio.yandex.ru/"
+        }
+      },
+      "name": "Yandex AI Studio"
+    },
+    {
+      "availableInEditions": ["global", "cn"],
+      "defaultChatEndpoint": "openai-chat-completions",
+      "description": "MWS GPT - AI model provider",
+      "endpointConfigs": {
+        "openai-chat-completions": {
+          "adapterFamily": "openai-compatible",
+          "baseUrl": "https://gpt.mwsapis.ru/projects/{project}/openai/v1",
+          "reasoningFormat": {
+            "type": "openai-chat",
+            "wire": {
+              "effort": {
+                "effortMap": {
+                  "auto": "medium"
+                },
+                "operations": [
+                  {
+                    "target": "reasoningEffort",
+                    "value": {
+                      "source": "effort"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "id": "mws",
+      "metadata": {
+        "website": {
+          "apiKey": "https://mws.ru/docs/cloud-platform/iam/general/keys-api-create.html",
+          "docs": "https://mws.ru/docs/cloud-platform/gpt/general/whatis-gpt.html",
+          "models": "https://mws.ru/docs/cloud-platform/gpt/general/gpt-models.html",
+          "official": "https://mws.ru/cloud-platform/model-hub/"
+        }
+      },
+      "name": "MWS GPT"
+    },
+    {
+      "availableInEditions": ["global", "cn"],
+      "defaultChatEndpoint": "openai-chat-completions",
+      "description": "Cloud.ru Foundation Models - AI model provider",
+      "endpointConfigs": {
+        "openai-chat-completions": {
+          "adapterFamily": "openai-compatible",
+          "baseUrl": "https://foundation-models.api.cloud.ru/v1",
+          "reasoningFormat": {
+            "type": "none"
+          }
+        }
+      },
+      "id": "cloudru",
+      "metadata": {
+        "website": {
+          "apiKey": "https://cloud.ru/docs/foundation-models/ug/topics/api-ref__authentication?source-platform=Evolution",
+          "docs": "https://cloud.ru/docs/foundation-models/ug/index?source-platform=Evolution",
+          "models": "https://cloud.ru/docs/foundation-models/ug/topics/overview__available__models?source-platform=Evolution",
+          "official": "https://cloud.ru/"
+        }
+      },
+      "name": "Cloud.ru Foundation Models"
+    },
+    {
+      "availableInEditions": ["global", "cn"],
+      "defaultChatEndpoint": "openai-chat-completions",
+      "description": "NeuralDeep - AI model provider",
+      "endpointConfigs": {
+        "openai-chat-completions": {
+          "adapterFamily": "openai-compatible",
+          "baseUrl": "https://api.neuraldeep.ru/v1",
+          "reasoningFormat": {
+            "type": "openai-chat",
+            "wire": {
+              "effort": {
+                "effortMap": {
+                  "auto": "medium"
+                },
+                "operations": [
+                  {
+                    "target": "reasoningEffort",
+                    "value": {
+                      "source": "effort"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "id": "neuraldeep",
+      "metadata": {
+        "website": {
+          "apiKey": "https://hub.neuraldeep.ru/app/keys",
+          "docs": "https://neuraldeep.ru/docs",
+          "models": "https://hub.neuraldeep.ru/models",
+          "official": "https://neuraldeep.ru/"
+        }
+      },
+      "name": "NeuralDeep"
+    },
+    {
+      "availableInEditions": ["global", "cn"],
+      "defaultChatEndpoint": "openai-chat-completions",
+      "description": "Just AI Caila - AI model provider",
+      "endpointConfigs": {
+        "openai-chat-completions": {
+          "adapterFamily": "openai-compatible",
+          "baseUrl": "https://caila.io/api/adapters/openai",
+          "reasoningFormat": {
+            "type": "none"
+          }
+        }
+      },
+      "id": "justai",
+      "metadata": {
+        "website": {
+          "apiKey": "https://caila.io/",
+          "docs": "https://docs.caila.io/hub/api/openai-api/",
+          "models": "https://caila.io/catalog",
+          "official": "https://just-ai.com/llm-api/"
+        }
+      },
+      "name": "Just AI Caila"
     }
   ],
-  "version": "fda1b73d4d8dfaf7"
+  "version": "ba4ea6a0ed73629f"
 }

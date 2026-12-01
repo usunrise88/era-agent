@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Не удалось сгенерировать изображение",
   "paintings.image_download_failed": "Изображение было создано, но скачать его не удалось.",
   "paintings.image_mix_failed": "Не удалось объединить изображения",
+  "provider.project_required.mws": "{{provider}}: укажите проект в настройках провайдера.",
+  "provider.project_required.yandex": "{{provider}}: укажите ID каталога в настройках провайдера.",
   "selection.name": "Помощник выбора",
   "settings.mcp.oauth.callback.listen_error": "Не удалось запустить приём обратного вызова OAuth на 127.0.0.1:{{port}} ({{reason}}). Убедитесь, что порт доступен, и повторите попытку.",
   "settings.mcp.oauth.callback.message": "Вы можете закрыть эту страницу и вернуться в {{brandName}}",

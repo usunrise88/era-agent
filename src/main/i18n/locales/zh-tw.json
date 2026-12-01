@@ -312,6 +312,8 @@
   "paintings.generate_failed": "無法產生圖片",
   "paintings.image_download_failed": "圖片已生成，但下載失敗。",
   "paintings.image_mix_failed": "無法混合圖片",
+  "provider.project_required.mws": "{{provider}}：請在服務商設定中填寫專案。",
+  "provider.project_required.yandex": "{{provider}}：請在服務商設定中填寫目錄 ID。",
   "selection.name": "選取文字助理",
   "settings.mcp.oauth.callback.listen_error": "無法在 127.0.0.1:{{port}} 監聽 OAuth 回呼（{{reason}}）。請檢查連接埠是否可用後重試。",
   "settings.mcp.oauth.callback.message": "關閉此頁面後即可回到 {{brandName}}",

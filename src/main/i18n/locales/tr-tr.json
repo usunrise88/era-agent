@@ -312,6 +312,8 @@
   "paintings.generate_failed": "Görüntü oluşturulamadı",
   "paintings.image_download_failed": "Görsel oluşturuldu ancak indirilemedi.",
   "paintings.image_mix_failed": "Görüntüler harmanlanamadı",
+  "provider.project_required.mws": "{{provider}}: sağlayıcı ayarlarında projeyi girin.",
+  "provider.project_required.yandex": "{{provider}}: sağlayıcı ayarlarında klasör kimliğini girin.",
   "selection.name": "Seçim Asistanı",
   "settings.mcp.oauth.callback.listen_error": "127.0.0.1:{{port}} adresinde OAuth geri çağrısı dinlenemedi ({{reason}}). Bağlantı noktasının kullanılabilir olduğundan emin olup yeniden deneyin.",
   "settings.mcp.oauth.callback.message": "Bu sayfayı kapatıp {{brandName}}'ya dönebilirsiniz",
