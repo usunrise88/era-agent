@@ -59,6 +59,8 @@ import { FilePreview } from '../FilePreview'
 
 beforeEach(() => {
   vi.stubEnv('DEV', false)
+  // Crash reporting exists only in the Cherry build.
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   initSentry()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   mocks.ipcApiRequest.mockResolvedValue({
