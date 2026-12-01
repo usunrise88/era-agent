@@ -71,7 +71,8 @@ async function prepare(
   t: TFunction,
   language: string
 ): Promise<ComposerRequest | undefined> {
-  const quoted = (name: string) => t('message.tools.dialogist.request.quoted', { name })
+  // A name comes from the product's data: it stays on its line, as a mention's name does.
+  const quoted = (name: string) => t('message.tools.dialogist.request.quoted', { name: name.replace(/\s+/g, ' ') })
   const subject = card.subject
   switch (id) {
     case 'ask_base': {

@@ -200,7 +200,8 @@ describe('actions of Dialogist cards', () => {
 
   it('asks for the report of a run and for its repeat by the run name', async () => {
     openComposer()
-    const run = { run: { id: 'r-1', name: 'Проверка приветствия', status: 'done' }, dialogs: [{ verdict: 'pass' }] }
+    // A name with a line break must not split the request into lines of its own.
+    const run = { run: { id: 'r-1', name: 'Проверка\nприветствия', status: 'done' }, dialogs: [{ verdict: 'pass' }] }
     show(part('polygon_run_get', { id: 'r-1' }, run))
 
     const card = screen.getByRole('region', { name: 'Прогон' })
