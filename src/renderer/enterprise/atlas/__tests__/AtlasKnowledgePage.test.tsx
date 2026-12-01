@@ -7,9 +7,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AtlasKnowledgeBaseSummary, AtlasStatus } from '@shared/ipc/schemas/atlas'
 import type { DialogistAuthState, DialogistProvisioning } from '@shared/ipc/schemas/dialogist'
 
+const openSmartMiniApp = vi.fn()
+
+vi.mock('@renderer/hooks/useMiniAppPopup', () => ({
+  useMiniAppPopup: () => ({ openSmartMiniApp })
+}))
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key}:${JSON.stringify(vars)}` : key)
+    t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key}:${JSON.stringify(vars)}` : key),
+    i18n: { language: 'en' }
   })
 }))
 
@@ -44,7 +51,8 @@ function sampleProvisioning(atlasEnabled = true): DialogistProvisioning {
       roles: ['member']
     },
     mcp: { enabled: false, url: null, oauth_metadata_url: null },
-    products: []
+    // The web interface lives elsewhere than the API at `atlas.base_url`.
+    products: [{ id: 'atlas', name: { en: 'Atlas' }, url: 'https://web.acme.test/atlas/', roles: [], state: 'ready' }]
   }
 }
 
@@ -86,7 +94,7 @@ describe('AtlasKnowledgePage', () => {
     await waitFor(() => expect(requestMock).toHaveBeenCalledWith('dialogist.auth.login', undefined))
   })
 
-  it('renders organization knowledge bases with indexing state and opens Atlas WebUI', async () => {
+  it('renders organization knowledge bases and opens their Atlas web pages in Era tabs', async () => {
     const user = userEvent.setup()
     const status: AtlasStatus = {
       enabled: true,
@@ -143,7 +151,6 @@ describe('AtlasKnowledgePage', () => {
           }
         }
       }
-      if (route === 'atlas.open_webui') return { ok: true, data: undefined }
       return { ok: true, data: undefined }
     })
 
@@ -152,8 +159,14 @@ describe('AtlasKnowledgePage', () => {
     expect(await screen.findByRole('heading', { name: 'Engineering Docs' })).toBeInTheDocument()
     expect(screen.getAllByText('atlas.indexing.in_progress:{"pct":75}').length).toBeGreaterThanOrEqual(1)
 
-    const openButtons = screen.getAllByRole('button', { name: 'atlas.actions.open_webui' })
-    await user.click(openButtons[0])
-    await waitFor(() => expect(requestMock).toHaveBeenCalledWith('atlas.open_webui', undefined))
+    const [listButton, baseButton] = screen.getAllByRole('button', { name: 'atlas.actions.open_webui' })
+    await user.click(listButton)
+    await user.click(baseButton)
+
+    expect(openSmartMiniApp.mock.calls.map(([app]) => [app.appId, app.url])).toEqual([
+      ['dialogist-product-atlas', 'https://web.acme.test/atlas/kbs'],
+      ['dialogist-product-atlas', 'https://web.acme.test/atlas/kb/kb-1']
+    ])
+    expect(requestMock).not.toHaveBeenCalledWith('system.shell.open_external_website', expect.anything())
   })
 })

@@ -11,6 +11,7 @@ import {
 } from '@renderer/components/SettingsPrimitives'
 import { useTheme } from '@renderer/hooks/useTheme'
 import { openExternalWebsite } from '@renderer/services/website'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { AgentImportPopup } from './AgentImportPopup'
 import ImportPopup from './ImportPopup'
@@ -40,24 +41,29 @@ const ImportMenuOptions: FC = () => {
           </Button>
         </RowFlex>
       </SettingRow>
-      <SettingDivider />
-      <SettingRow id="setting-data-import-chatgpt" className="scroll-mt-6">
-        <SettingRowTitle>{t('settings.data.import_settings.chatgpt')}</SettingRowTitle>
-        <RowFlex className="justify-between gap-1.25">
-          <Button onClick={() => ImportPopup.show({ source: 'chatgpt' })} variant="outline">
-            {t('settings.data.import_settings.button')}
-          </Button>
-        </RowFlex>
-      </SettingRow>
-      <SettingDivider />
-      <SettingRow id="setting-data-import-claude" className="scroll-mt-6">
-        <SettingRowTitle>{t('settings.data.import_settings.claude')}</SettingRowTitle>
-        <RowFlex className="justify-between gap-1.25">
-          <Button onClick={() => ImportPopup.show({ source: 'claude' })} variant="outline">
-            {t('settings.data.import_settings.button')}
-          </Button>
-        </RowFlex>
-      </SettingRow>
+      {/* These two import into the assistant chat, where a build without it would never show them. */}
+      {getActiveBrand().features.chatWorkspace && (
+        <>
+          <SettingDivider />
+          <SettingRow id="setting-data-import-chatgpt" className="scroll-mt-6">
+            <SettingRowTitle>{t('settings.data.import_settings.chatgpt')}</SettingRowTitle>
+            <RowFlex className="justify-between gap-1.25">
+              <Button onClick={() => ImportPopup.show({ source: 'chatgpt' })} variant="outline">
+                {t('settings.data.import_settings.button')}
+              </Button>
+            </RowFlex>
+          </SettingRow>
+          <SettingDivider />
+          <SettingRow id="setting-data-import-claude" className="scroll-mt-6">
+            <SettingRowTitle>{t('settings.data.import_settings.claude')}</SettingRowTitle>
+            <RowFlex className="justify-between gap-1.25">
+              <Button onClick={() => ImportPopup.show({ source: 'claude' })} variant="outline">
+                {t('settings.data.import_settings.button')}
+              </Button>
+            </RowFlex>
+          </SettingRow>
+        </>
+      )}
     </SettingGroup>
   )
 }

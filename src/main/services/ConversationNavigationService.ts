@@ -4,7 +4,8 @@ import { type WindowInfo, WindowType } from '@main/core/window/types'
 import { getFullChromeWindowInfos } from '@main/utils/fullChromeWindows'
 import type { WindowId } from '@shared/ipc/types'
 import type { ConversationDraft, ConversationNavigationTarget } from '@shared/types/navigation'
-import { conversationRouteUrl } from '@shared/utils/conversationRoute'
+import { getActiveBrand } from '@shared/utils/brand'
+import { CONVERSATION_ROUTES, conversationRouteUrl } from '@shared/utils/conversationRoute'
 
 import { openRouteInMainWindow } from './mainWindowNavigation'
 
@@ -74,6 +75,11 @@ export class ConversationNavigationService extends BaseService {
     messageId?: string | null
   ): Promise<void> {
     if (this.isStopping) return Promise.resolve()
+    // An old chat conversation (a notification, say) has no page without the section: open Agents.
+    if (target.conversationType === 'assistant' && !getActiveBrand().features.chatWorkspace) {
+      openRouteInMainWindow(CONVERSATION_ROUTES.agent.path)
+      return Promise.resolve()
+    }
 
     const targetKey = conversationTargetKey(target)
     const existing = this.inFlightTargets.get(targetKey)

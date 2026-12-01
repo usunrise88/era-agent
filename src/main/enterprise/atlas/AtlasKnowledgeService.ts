@@ -1,4 +1,4 @@
-import { net, shell } from 'electron'
+import { net } from 'electron'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
@@ -37,7 +37,6 @@ const logger = loggerService.withContext('AtlasKnowledgeService')
 
 export interface AtlasKnowledgeServiceDeps {
   fetchFn?: AtlasFetchLike
-  openExternal?: (url: string) => Promise<void>
 }
 
 @Injectable('AtlasKnowledgeService')
@@ -46,14 +45,12 @@ export interface AtlasKnowledgeServiceDeps {
 @Conditional(when(() => getActiveBrand().features.atlasKnowledge, 'Atlas knowledge feature'))
 export class AtlasKnowledgeService extends BaseService {
   private readonly client: AtlasApiClient
-  private readonly openExternal: (url: string) => Promise<void>
 
   private meCache: { orgKey: string; me: AtlasMe } | null = null
   private meInflight: { orgKey: string; promise: Promise<AtlasMe> } | null = null
 
   constructor(deps: AtlasKnowledgeServiceDeps = {}) {
     super()
-    this.openExternal = deps.openExternal ?? ((url) => shell.openExternal(url))
     this.client = new AtlasApiClient({
       getBaseUrl: () => this.resolveBaseUrl(),
       getToken: (options) => this.resolveProductToken(options),
@@ -329,16 +326,5 @@ export class AtlasKnowledgeService extends BaseService {
   public async retrieve(params: AtlasRetrieveParams): Promise<AtlasRetrieveResponse> {
     await this.ensureProvisioningLoaded()
     return this.client.retrieve(params)
-  }
-
-  public async openWebUi(kbId?: string): Promise<void> {
-    await this.ensureProvisioningLoaded()
-    const rawBase = this.resolveBaseUrl()
-    if (!rawBase) {
-      throw new AtlasNotConfiguredError()
-    }
-    const baseUrl = normalizeAtlasBaseUrl(rawBase)
-    const targetUrl = kbId ? `${baseUrl}/knowledge-bases/${encodeURIComponent(kbId)}` : baseUrl
-    await this.openExternal(targetUrl)
   }
 }

@@ -104,8 +104,15 @@ const INTERNAL_ROUTE_PREFIXES = ['/app/', '/settings']
 const COARSE_ENTITY_ROUTE_PATHS = new Set(['/app/chat', '/app/agents'])
 const LEGACY_ROUTE_PATHS = new Set(['/app/library'])
 
+/** What lives in the assistant chat section: not searched in a build without it. */
+const CHAT_SEARCH_TYPES = new Set<string>(['topic', 'assistant'])
+
+export function isGlobalSearchTypeAvailable(type: string): boolean {
+  return getActiveBrand().features.chatWorkspace || !CHAT_SEARCH_TYPES.has(type)
+}
+
 export function getGlobalSearchTypes(filter: GlobalSearchFilter): EntitySearchType[] {
-  return FILTER_TYPES[filter]
+  return FILTER_TYPES[filter].filter(isGlobalSearchTypeAvailable)
 }
 
 export function getMessageSearchSources(filter: GlobalMessageSearchSourceFilter): GlobalMessageSearchSource[] {
@@ -115,7 +122,7 @@ export function getMessageSearchSources(filter: GlobalMessageSearchSourceFilter)
     case 'session':
       return ['session']
     case 'all':
-      return ['topic', 'session']
+      return getActiveBrand().features.chatWorkspace ? ['topic', 'session'] : ['session']
   }
 }
 
@@ -154,8 +161,8 @@ function isHiddenFeatureRoute(pathname: string) {
   )
 }
 
-function isLegacyRouteRecentEntry(entry: GlobalSearchRecentEntry) {
-  if (entry.kind !== 'route') return false
+function isUnavailableRecentEntry(entry: GlobalSearchRecentEntry) {
+  if (entry.kind !== 'route') return !isGlobalSearchTypeAvailable(entry.kind)
   const pathname = getRoutePathname(entry.url)
   return LEGACY_ROUTE_PATHS.has(pathname) || isHiddenFeatureRoute(pathname)
 }
@@ -163,7 +170,7 @@ function isLegacyRouteRecentEntry(entry: GlobalSearchRecentEntry) {
 export function sanitizeGlobalSearchRecentEntries(
   entries: readonly GlobalSearchRecentEntry[]
 ): GlobalSearchRecentEntry[] {
-  const next = entries.filter((entry) => !isLegacyRouteRecentEntry(entry))
+  const next = entries.filter((entry) => !isUnavailableRecentEntry(entry))
   return next.length === entries.length ? (entries as GlobalSearchRecentEntry[]) : next
 }
 
@@ -172,7 +179,7 @@ export function upsertGlobalSearchRecentEntry(
   entry: GlobalSearchRecentEntry
 ): GlobalSearchRecentEntry[] {
   const current = sanitizeGlobalSearchRecentEntries(entries)
-  if (isLegacyRouteRecentEntry(entry)) return current
+  if (isUnavailableRecentEntry(entry)) return current
 
   const entryId = getGlobalSearchRecentEntryId(entry)
   const rest = current.filter((candidate) => getGlobalSearchRecentEntryId(candidate) !== entryId)

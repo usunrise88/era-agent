@@ -14,7 +14,7 @@ export type {
   DialogistView
 } from './card'
 export { dialogistCardSchema } from './card'
-export { resolveDialogistPath } from './links'
+export { productPath, resolveDialogistPath } from './links'
 export type { DialogistEntity, DialogistEntityList, DialogistMentionType } from './mention'
 export {
   describeDialogistMentions,

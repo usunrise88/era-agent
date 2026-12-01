@@ -4,8 +4,10 @@ import useSWR from 'swr'
 
 import { showFailureToast } from '@renderer/components/failure/failureActions'
 import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
+import { useOpenDialogistProduct } from '@renderer/enterprise/dialogist/useOpenDialogistProduct'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
+import { productPath, resolveDialogistPath } from '@shared/ai/dialogist'
 import type {
   AtlasChunkingStrategy,
   AtlasCrawlScope,
@@ -336,15 +338,20 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
     [mutateIndexing, mutateKbs, mutateSources, t]
   )
 
+  const openDialogistProduct = useOpenDialogistProduct()
+  const atlasProduct = dialogistState?.provisioning?.products.find((product) => product.id === 'atlas')
+  /** A base's web page, or the list of bases, in an Era tab with the sign-in handed over. */
   const openWebUi = useCallback(
-    async (kbId?: string): Promise<void> => {
-      try {
-        await ipcApi.request('atlas.open_webui', kbId ? { kbId } : undefined)
-      } catch (err) {
-        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.open_failed') })
+    (kbId?: string): void => {
+      // `atlas.base_url` is the API's address, so only a listed product says where the pages are.
+      if (!atlasProduct) {
+        toast.error(t('atlas.error.open_failed'))
+        return
       }
+      const page = resolveDialogistPath(atlasProduct.url, kbId ? productPath('kb', kbId) : '/kbs')
+      openDialogistProduct(atlasProduct, page ?? atlasProduct.url)
     },
-    [t]
+    [atlasProduct, openDialogistProduct, t]
   )
 
   return {

@@ -143,9 +143,8 @@ export function useMessageLeafCapabilities({
     [mcpServers]
   )
   const isDialogistServer = useCallback((serverId: string) => dialogistServerIds.has(serverId), [dialogistServerIds])
-  const { data: dialogistState } = useDialogistAuthState(
-    dialogistServerIds.size > 0 && getActiveBrand().features.dialogistAuth
-  )
+  // Not tied to tool calls: any reply can link to a product page.
+  const { data: dialogistState } = useDialogistAuthState(getActiveBrand().features.dialogistAuth)
   const dialogistProducts = dialogistState?.provisioning?.products
   const getDialogistProductUrl = useCallback(
     (product: string) => dialogistProducts?.find((item) => item.id === product)?.url,

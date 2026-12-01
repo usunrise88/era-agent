@@ -12,7 +12,7 @@ The shipped third-party mini apps also filled the Mini Apps page ahead of anythi
 
 ## Decision
 
-**A product is a transient mini app.** `useOpenDialogistProduct` opens it through the existing mini app tab mechanism under the id `dialogist-product-<product>`. Tiles and card links share it; a card link whose address belongs to a provisioned product goes to that address in the product's tab, and every other link behaves as before. All products sign in through Dialogist ID, so no `/dialogist.json` probe runs before opening.
+**A product is a transient mini app.** `useOpenDialogistProduct` opens it through the existing mini app tab mechanism under the id `dialogist-product-<product>`. Tiles, card links, the knowledge page's "Open in Atlas" buttons and links in agent replies share it; a link whose address belongs to a provisioned product goes to that address in the product's tab, and every other link behaves as before. A product's pages come from its entry in `products`: `atlas.base_url` is the API. All products sign in through Dialogist ID, so no `/dialogist.json` probe runs before opening.
 
 **One partition, owned by Main.** All products share `persist:dialogist`, separate from other website mini apps. `DialogistWebSessionService` gates each attachment: the guest starts at `about:blank`, has no Node access, and keeps the shared webview preload. Main-frame navigations and redirects stay on the product, ID and portal origins from provisioning; everything else, popups included, goes to the system browser. Permissions are granted to those origins only. The tab has no address bar.
 
@@ -44,3 +44,4 @@ Product tabs are transient: they are not restored after a restart and cannot be 
 - Regression — `src/renderer/components/MiniApp/__tests__/WebviewContainer.test.tsx`: a product guest attaches blank in its own partition and is navigated by Main.
 - Regression — `src/renderer/pages/miniApps/__tests__/MiniAppsPage.test.tsx`: a product opens as a tab; shipped apps fold away and the state persists.
 - Regression — `src/renderer/components/chat/messages/tools/mcp/dialogist/__tests__/DialogistCards.test.tsx` and `src/shared/data/presets/__tests__/dialogist.test.ts`: product addresses open the mini app, other links do not.
+- Regression — `src/renderer/enterprise/atlas/__tests__/AtlasKnowledgePage.test.tsx`, `src/renderer/components/chat/messages/hooks/__tests__/useMessageLeafCapabilities.test.tsx` and `src/renderer/pages/agents/messages/__tests__/agentMessageListAdapter.test.tsx`: knowledge page buttons and links in replies, with or without tool calls, open the product's web pages.

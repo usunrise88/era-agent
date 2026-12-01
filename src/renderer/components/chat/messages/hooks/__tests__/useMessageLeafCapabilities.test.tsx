@@ -1,4 +1,6 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
+import type { PropsWithChildren } from 'react'
+import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type AbsoluteFilePath, FILE_TYPE } from '@shared/types/file'
@@ -23,6 +25,12 @@ vi.mock('@logger', () => ({
   loggerService: {
     withContext: () => ({ warn: mockLoggerWarn, debug: mockLoggerDebug })
   }
+}))
+
+const mockOpenProduct = vi.hoisted(() => vi.fn())
+
+vi.mock('@renderer/enterprise/dialogist/useOpenDialogistProduct', () => ({
+  useOpenDialogistProduct: () => mockOpenProduct
 }))
 
 vi.mock('../useAttachment', () => ({
@@ -110,9 +118,30 @@ it('sends application links through the typed main route while preserving web wi
   const open = vi.spyOn(window, 'open').mockImplementation(() => null)
   const { result } = renderHook(() => useMessageLeafCapabilities({ partsByMessageId: {} }))
   await result.current.openExternalUrl?.('obsidian://new?file=Note')
-  expect(request).toHaveBeenCalledExactlyOnceWith('system.shell.open_external_website', 'obsidian://new?file=Note')
+  // The hook also reads the Dialogist sign-in state on mount; only the link requests matter here.
+  expect(request.mock.calls.filter(([route]) => route.startsWith('system.'))).toEqual([
+    ['system.shell.open_external_website', 'obsidian://new?file=Note']
+  ])
   expect(open).not.toHaveBeenCalled()
   await result.current.openExternalUrl?.('http://example.test')
   expect(open).toHaveBeenCalledExactlyOnceWith('http://example.test', '_blank', 'noopener,noreferrer')
   open.mockRestore()
+})
+
+it('knows the Dialogist product pages in a reply that made no tool call', async () => {
+  const products = [{ id: 'atlas', name: { en: 'Atlas' }, url: 'https://web.acme.test', roles: [], state: 'ready' }]
+  Object.assign(window.api, {
+    ipcApi: {
+      request: vi.fn().mockResolvedValue({ ok: true, data: { phase: 'signed-in', provisioning: { products } } }),
+      on: vi.fn(() => () => {})
+    }
+  })
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>
+  )
+  const { result } = renderHook(() => useMessageLeafCapabilities({ partsByMessageId: {} }), { wrapper })
+
+  await waitFor(() => expect(result.current.openDialogistProductUrl?.('https://web.acme.test/kb/kb-1')).toBe(true))
+  expect(mockOpenProduct).toHaveBeenLastCalledWith(products[0], 'https://web.acme.test/kb/kb-1')
+  expect(result.current.openDialogistProductUrl?.('https://example.test/page')).toBe(false)
 })

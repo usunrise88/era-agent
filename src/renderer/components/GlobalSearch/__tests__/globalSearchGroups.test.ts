@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { EntitySearchResponse } from '@shared/data/api/schemas/search'
 
@@ -21,6 +21,10 @@ import {
 } from '../globalSearchGroups'
 
 describe('globalSearchGroups', () => {
+  // Topics and assistants are searched only by a build that has the chat section.
+  beforeAll(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
+  afterAll(() => vi.stubGlobal('__APP_BRAND__', undefined))
+
   it('keeps recent items de-duplicated and capped by latest access', () => {
     const entries = Array.from({ length: GLOBAL_SEARCH_RECENT_ITEM_LIMIT }, (_, index) => ({
       kind: 'topic' as const,
@@ -539,5 +543,18 @@ describe('globalSearchGroups', () => {
         .filter((item) => item.kind === 'message')
         .map((item) => (item.kind === 'message' ? item.result.messageId : item.id))
     ).toEqual(['message-early', 'message-middle', 'message-late'])
+  })
+})
+
+describe('globalSearchGroups in a build without the chat section', () => {
+  it('searches no topics or assistants and forgets recent topics', () => {
+    expect(getGlobalSearchTypes('all')).toEqual(['session', 'agent', 'knowledge-base'])
+    expect(getMessageSearchSources('all')).toEqual(['session'])
+    expect(
+      getDisplayGlobalSearchRecentEntries([
+        { kind: 'topic', topicId: 'topic-1', title: 'Old chat', lastAccessTime: 2 },
+        { kind: 'session', sessionId: 'session-1', title: 'Task', lastAccessTime: 1 }
+      ]).map((entry) => entry.kind)
+    ).toEqual(['session'])
   })
 })

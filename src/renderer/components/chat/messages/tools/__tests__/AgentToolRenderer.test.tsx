@@ -911,6 +911,8 @@ describe('AgentExecutionTimeline', () => {
       ['an empty topic for a created Assistant without one', null, 'topic-placeholder'],
       ["a created Assistant's latest topic", { id: 'topic-latest' }, 'topic-latest']
     ])('opens %s', async (_name, latest, topicId) => {
+      vi.stubGlobal('__APP_BRAND__', 'cherry')
+      onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
       const user = userEvent.setup()
       const navigateToRoute = vi.fn()
       mockMessageListActions.mockReturnValue({ navigateToRoute })
@@ -928,6 +930,18 @@ describe('AgentExecutionTimeline', () => {
       await user.click(screen.getByRole('button', { name: 'Start conversation: Translator' }))
 
       await waitFor(() => expect(navigateToRoute).toHaveBeenCalledWith({ path: '/app/chat', query: { topicId } }))
+    })
+
+    it('offers no conversation with an Assistant in a build without the chat section', () => {
+      mockMessageListActions.mockReturnValue({ navigateToRoute: vi.fn() })
+      render(
+        <MessageTools
+          toolResponse={configToolResponse('cherry-tools', 'assistant_create', structured(createdAssistant))}
+        />
+      )
+
+      expect(screen.getByRole('button', { name: 'Adjust settings: Translator' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Start conversation: Translator' })).not.toBeInTheDocument()
     })
 
     it('opens the edit dialog for the changed resource without also navigating', async () => {

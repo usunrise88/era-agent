@@ -7,6 +7,7 @@ import { HelpTooltip } from '@cherrystudio/ui'
 import { ModelSettingsNavigation } from '@renderer/components/ModelSettingsNavigation'
 import { SettingDivider, SettingRow, SettingRowTitle } from '@renderer/components/SettingsPrimitives'
 import { useDefaultModel } from '@renderer/hooks/useModel'
+import { defaultModelKeys } from '@renderer/pages/settings/ModelSettings/model.search'
 import type { Model } from '@shared/data/types/model'
 
 interface ModelNavigationRowProps {
@@ -39,7 +40,7 @@ const SelectionActionModelSettings: FC = () => {
   return (
     <>
       <ModelNavigationRow
-        title={t('settings.models.default_assistant_model')}
+        title={t(defaultModelKeys.titleKey)}
         description={t('selection.settings.actions.models.default_description')}
         model={defaultModel}
         onNavigate={() => void navigate({ to: '/settings/model', search: { focus: 'default' } })}

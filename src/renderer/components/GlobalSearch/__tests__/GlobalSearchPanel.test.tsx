@@ -619,6 +619,9 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// These tests rely on topic and assistant search, which only a build with the chat section has.
+beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
+
 describe('GlobalSearchPanel', () => {
   beforeEach(() => {
     mocks.casualCache.clear()

@@ -601,7 +601,11 @@ export function useAgentMessageListProviderValue({
       ...errorActions,
       ...pickMessageLeafActions(leafCapabilities),
       openBrowserUrl,
-      openExternalUrl: openExternalUrl ?? leafCapabilities.openExternalUrl,
+      // A link into a Dialogist product opens its signed-in Era tab, like the arrows on the cards.
+      openExternalUrl: (url) => {
+        if (leafCapabilities.openDialogistProductUrl?.(url)) return
+        return (openExternalUrl ?? leafCapabilities.openExternalUrl)?.(url)
+      },
       navigateToRoute,
       ...pickMessageHeaderActions({ ...headerCapabilities, toggleAuthorProfile }),
       respondToolApproval: respondToolApproval

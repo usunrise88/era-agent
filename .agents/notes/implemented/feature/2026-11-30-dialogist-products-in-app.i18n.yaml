@@ -1,5 +1,5 @@
 # Bilingual-pair consistency record (docs/dev/i18n/README.md).
 # After editing either side, update its counterpart and re-record with:
 #   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-11-30-dialogist-products-in-app.md
-2026-11-30-dialogist-products-in-app.md: e74b5f524caf620d259b6773653db19ffe256ab5
-2026-11-30-dialogist-products-in-app.zh.md: 27c639e20d4c7b78442c3eb9d36f91def4164b68
+2026-11-30-dialogist-products-in-app.md: 07f07152b24595e0a6eb2ea261ebeca922c45f3e
+2026-11-30-dialogist-products-in-app.zh.md: 20eaa8e60a216e09995c49cead62ce1419f81651

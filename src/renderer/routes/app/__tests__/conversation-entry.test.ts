@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AgentRouteSearch } from '@renderer/pages/agents/routeSearch'
 import type { ChatRouteSearch } from '@renderer/pages/home/routeSearch'
@@ -30,7 +30,17 @@ beforeEach(() => {
   mocks.resolveAgentEntrySessionIdForAgent.mockResolvedValue(null)
 })
 
+describe('chat entry in a build without the chat section', () => {
+  it.each([{}, { topicId: 'topic-a' }, { assistantId: 'assistant-1' }])('goes to Agents from %o', async (search) => {
+    await expect(chatBeforeLoad({ search })).rejects.toMatchObject({ options: { to: '/app/agents', replace: true } })
+    expect(mocks.resolveChatEntryTopicId).not.toHaveBeenCalled()
+  })
+})
+
 describe('conversation entry route guards', () => {
+  beforeAll(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
+  afterAll(() => vi.stubGlobal('__APP_BRAND__', undefined))
+
   it('resolves the entry target for a bare chat entry', async () => {
     mocks.resolveChatEntryTopicId.mockResolvedValue('topic-last')
 

@@ -28,6 +28,8 @@ import { TRANSLATE_PROMPT } from '@shared/ai/prompts'
 import type { Model } from '@shared/data/types/model'
 import { isGenerateImageModel, isNonChatModel } from '@shared/utils/model'
 
+import { defaultModelKeys } from './model.search'
+
 const TopicNamingSettings = lazy(() =>
   import('./TopicNamingSettings').then((module) => ({ default: module.TopicNamingSettings }))
 )
@@ -251,8 +253,8 @@ const ModelSettings: FC<ModelSettingsProps> = ({
             rowRef={defaultRowRef}
             showFocusGuide={focus === 'default' && showFocusGuide}
             icon={<MessageSquareMore size={16} className="lucide-custom shrink-0 text-foreground" />}
-            title={t('settings.models.default_assistant_model')}
-            description={showDescription ? t('settings.models.default_assistant_model_description') : undefined}>
+            title={t(defaultModelKeys.titleKey)}
+            description={showDescription ? t(defaultModelKeys.descriptionKey) : undefined}>
             <DefaultModelSelector
               model={selectableDefaultModel}
               providers={providers}

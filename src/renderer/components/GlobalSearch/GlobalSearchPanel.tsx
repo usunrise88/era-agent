@@ -38,11 +38,13 @@ import { toast } from '@renderer/services/toast'
 import { cn } from '@renderer/utils/style'
 import type { EntitySearchItem } from '@shared/data/api/schemas/search'
 import type { GlobalSearchRecentEntry } from '@shared/data/cache/cacheValueTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import {
   areGlobalSearchRecentEntriesEqual,
   getDisplayGlobalSearchRecentEntries,
   getGlobalSearchRecentEntryId,
+  isGlobalSearchTypeAvailable,
   type GlobalMessageSearchPanelItem,
   type GlobalMessageSearchResult,
   type GlobalMessageSearchSourceFilter,
@@ -884,6 +886,11 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
     setMessagePreviewTarget(null)
   }, [])
 
+  const hasChatWorkspace = getActiveBrand().features.chatWorkspace
+  const searchPlaceholder = t(hasChatWorkspace ? 'globalSearch.placeholder' : 'globalSearch.agents_only.placeholder')
+  const recentHint = t(hasChatWorkspace ? 'globalSearch.recent_hint' : 'globalSearch.agents_only.recent_hint')
+  // One source left to choose from needs no source buttons.
+  const messageSourceOptions = MESSAGE_SOURCE_FILTER_BUTTONS.filter(isGlobalSearchTypeAvailable)
   const showEmptyState = !isLoading && !error && selectableItems.length === 0
   const showMessageEmptyState =
     !isMessageLoading && !messageError && (hasQuery ? messageSelectableItems.length === 0 : true)
@@ -1006,8 +1013,8 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
             {...searchInputCompositionHandlers}
             onChange={(event) => commitQueryValue(event.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder={t('globalSearch.placeholder')}
-            aria-label={t('globalSearch.placeholder')}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
             role="combobox"
             aria-expanded={isListboxVisible}
             aria-controls={isListboxVisible ? GLOBAL_SEARCH_LISTBOX_ID : undefined}
@@ -1048,7 +1055,7 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
             />
             {isMessageSearchMode ? (
               <>
-                {MESSAGE_SOURCE_FILTER_BUTTONS.map((filterOption) => (
+                {(messageSourceOptions.length > 1 ? messageSourceOptions : []).map((filterOption) => (
                   <Button
                     key={filterOption}
                     type="button"
@@ -1069,7 +1076,7 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
               </>
             ) : (
               <>
-                {SEARCH_FILTERS.map((filterOption) => (
+                {SEARCH_FILTERS.filter(isGlobalSearchTypeAvailable).map((filterOption) => (
                   <Button
                     key={filterOption}
                     type="button"
@@ -1109,7 +1116,7 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
         ) : error ? (
           <GlobalSearchState label={t('globalSearch.error')} />
         ) : showEmptyState ? (
-          <GlobalSearchState label={hasQuery ? t('common.no_results') : t('globalSearch.recent_hint')} />
+          <GlobalSearchState label={hasQuery ? t('common.no_results') : recentHint} />
         ) : (
           <div className="relative h-full">
             <GroupedVirtualList
@@ -1166,10 +1173,7 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
               }
             />
             {shouldShowRecentHint && (
-              <GlobalSearchRecentHint
-                label={t('globalSearch.recent_hint')}
-                offset={4 + 28 + selectableItems.length * 52 + 8}
-              />
+              <GlobalSearchRecentHint label={recentHint} offset={4 + 28 + selectableItems.length * 52 + 8} />
             )}
           </div>
         )}

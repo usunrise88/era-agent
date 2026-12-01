@@ -36,11 +36,13 @@ import { useAssistants } from '@renderer/hooks/useAssistant'
 import { useDefaultModel } from '@renderer/hooks/useModel'
 import { useTheme } from '@renderer/hooks/useTheme'
 import { ipcApi } from '@renderer/ipc'
+import { defaultModelKeys } from '@renderer/pages/settings/ModelSettings/model.search'
 import { toast } from '@renderer/services/toast'
 import type { Assistant } from '@renderer/types/assistant'
 import { cn } from '@renderer/utils/style'
 import HomeWindow from '@renderer/windows/quickAssistant/home/HomeWindow'
 import type { Model } from '@shared/data/types/model'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const QuickAssistantSettings: FC = () => {
   const [enableQuickAssistant, setEnableQuickAssistant] = usePreference('feature.quick_assistant.enabled')
@@ -66,6 +68,8 @@ const QuickAssistantSettings: FC = () => {
   const firstAssistantId = assistantOptions[0]?.id
   const selectedAssistant = assistantOptions.find((assistant) => assistant.id === quickAssistantId)
   const isAssistantMode = Boolean(quickAssistantId && (!haveAssistantsLoaded || selectedAssistant))
+  // Without the assistant chat there is nothing to pick from, unless an Assistant is already in use.
+  const offersAssistants = getActiveBrand().features.chatWorkspace || Boolean(quickAssistantId)
 
   useEffect(() => {
     if (haveAssistantsLoaded && quickAssistantId && !selectedAssistant) {
@@ -145,33 +149,35 @@ const QuickAssistantSettings: FC = () => {
         <SettingGroup theme={theme}>
           <SettingTitle>{t('settings.models.quick_assistant_response_settings')}</SettingTitle>
           <SettingDivider />
-          <SettingRow role="group" aria-labelledby={usageMethodTitleId} className="min-h-8.5 gap-3">
-            <SettingRowTitle id={usageMethodTitleId}>
-              {t('settings.models.quick_assistant_usage_method')}
-            </SettingRowTitle>
-            <SegmentedControl<'assistant' | 'model'>
-              aria-label={t('settings.models.quick_assistant_usage_method')}
-              size="sm"
-              value={isAssistantMode ? 'assistant' : 'model'}
-              options={[
-                {
-                  value: 'assistant',
-                  label: t('settings.models.use_assistant'),
-                  disabled: assistantOptions.length === 0
-                },
-                { value: 'model', label: t('settings.models.use_model') }
-              ]}
-              onValueChange={(value) => void setQuickAssistantId(value === 'assistant' ? (firstAssistantId ?? '') : '')}
-            />
-          </SettingRow>
-          <SettingDivider />
+          {offersAssistants && (
+            <>
+              <SettingRow role="group" aria-labelledby={usageMethodTitleId} className="min-h-8.5 gap-3">
+                <SettingRowTitle id={usageMethodTitleId}>
+                  {t('settings.models.quick_assistant_usage_method')}
+                </SettingRowTitle>
+                <SegmentedControl<'assistant' | 'model'>
+                  aria-label={t('settings.models.quick_assistant_usage_method')}
+                  size="sm"
+                  value={isAssistantMode ? 'assistant' : 'model'}
+                  options={[
+                    {
+                      value: 'assistant',
+                      label: t('settings.models.use_assistant'),
+                      disabled: assistantOptions.length === 0
+                    },
+                    { value: 'model', label: t('settings.models.use_model') }
+                  ]}
+                  onValueChange={(value) =>
+                    void setQuickAssistantId(value === 'assistant' ? (firstAssistantId ?? '') : '')
+                  }
+                />
+              </SettingRow>
+              <SettingDivider />
+            </>
+          )}
           <SettingRow role="group" aria-labelledby={configurationTitleId} className="min-h-8.5 flex-nowrap gap-3">
             <SettingRowTitle id={configurationTitleId} className={isAssistantMode ? 'gap-2.5' : undefined}>
-              {t(
-                isAssistantMode
-                  ? 'settings.models.quick_assistant_selection'
-                  : 'settings.models.default_assistant_model'
-              )}
+              {t(isAssistantMode ? 'settings.models.quick_assistant_selection' : defaultModelKeys.titleKey)}
               {isAssistantMode && (
                 <InfoTooltip
                   content={t('selection.settings.user_modal.model.tooltip')}

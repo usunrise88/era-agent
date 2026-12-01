@@ -100,14 +100,23 @@ describe('MainWindowContent', () => {
     expect(document.getElementById('spinner')).toBeNull()
   })
 
-  it('passes the first visible sidebar app as the startup landing tab', () => {
+  it.each([
+    // Without the chat section the app starts on Agents, whatever heads the sidebar.
+    ['era', '/app/agents'],
+    ['cherry', '/app/knowledge']
+  ])('starts the %s build on %s with Knowledge first in the sidebar', (brand, url) => {
+    vi.stubGlobal('__APP_BRAND__', brand)
     MockUsePreferenceUtils.setPreferenceValue('app.onboarding.provider_setup.status', 'completed')
-    MockUsePreferenceUtils.setPreferenceValue('ui.sidebar_shortcut', [appShortcut('agents'), appShortcut('translate')])
+    MockUsePreferenceUtils.setPreferenceValue('ui.sidebar_shortcut', [appShortcut('knowledge'), appShortcut('agents')])
     MockUsePreferenceUtils.setPreferenceValue('feature.paintings.default_provider', 'zhipu')
 
-    render(<MainWindowContent />)
+    try {
+      render(<MainWindowContent />)
 
-    expect(tabsProviderMock.lastInitialDefaultTab).toMatchObject({ url: '/app/agents' })
+      expect(tabsProviderMock.lastInitialDefaultTab).toMatchObject({ url })
+    } finally {
+      vi.stubGlobal('__APP_BRAND__', undefined)
+    }
   })
 })
 

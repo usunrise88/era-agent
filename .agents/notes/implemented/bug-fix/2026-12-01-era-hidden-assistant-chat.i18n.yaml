@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-12-01-era-hidden-assistant-chat.md
+2026-12-01-era-hidden-assistant-chat.md: f6927c0a11100e02092ec45a0670f7ded4c9e577
+2026-12-01-era-hidden-assistant-chat.zh.md: b88020e66c0d0a90b94656e0e086f6403fbc69eb

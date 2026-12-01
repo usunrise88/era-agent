@@ -6,7 +6,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentType } from 'react'
 import { SWRConfig } from 'swr'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import { dataApiService } from '@renderer/data/DataApiService'
@@ -662,6 +662,8 @@ describe('Archive domain batch adapters', () => {
   })
 
   it('treats restore NOT_FOUND as complete after refresh confirms the Topic is active', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     const user = userEvent.setup()
     mocks.pagesByPath.set('/archives', [{ items: [archivedEntry('topics', 'topic-1', 'First topic')] }])
     mocks.mutate.mockImplementation(async (method) => {
@@ -686,6 +688,8 @@ describe('Archive domain batch adapters', () => {
   })
 
   it('offers a way into the conversation it just restored', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     // Restoring only puts the topic back in the list; the reason to restore is usually to
     // keep reading it, so the toast must reach the chat route for that exact topic. Two rows
     // pin the id to the restored one — a link hard-wired to the first topic would pass with one.
@@ -1014,6 +1018,8 @@ describe('All archive actions', () => {
   })
 
   it('offers a way into a conversation restored from the mixed All tab', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     // All is the default tab, so this is the path most restores actually take — it reaches
     // the topic action through the per-domain map rather than TopicArchiveSection directly.
     mocks.pagesByPath.set('/archives', [

@@ -26,12 +26,13 @@ import {
   SettingTitle
 } from '@renderer/components/SettingsPrimitives'
 import { dataApiService } from '@renderer/data/DataApiService'
-import { useInvalidateCache } from '@renderer/data/hooks/useDataApi'
+import { useInvalidateCache, useQuery } from '@renderer/data/hooks/useDataApi'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { ARCHIVE_DOMAINS, type ArchiveDomain } from '@shared/data/api/schemas/archives'
 import { type FileEntryRefCount, REF_COUNTS_MAX_ENTRY_IDS } from '@shared/data/api/schemas/files'
 import type { FileRef } from '@shared/data/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import AllArchiveSection from './AllArchiveSection'
 import {
@@ -58,6 +59,13 @@ const CATEGORIES: { id: ArchiveCategory; labelKey: string }[] = [
   { id: 'paintings', labelKey: 'settings.data.trash.domain.paintings' },
   { id: 'files', labelKey: 'settings.data.trash.domain.files' }
 ]
+
+/** Without the chat section its archive categories show up only while something of theirs is archived. */
+function useShowsChatDomain(domain: 'topics' | 'assistants'): boolean {
+  const { chatWorkspace } = getActiveBrand().features
+  const { data } = useQuery('/archives', { query: { domain, limit: 1 }, enabled: !chatWorkspace })
+  return chatWorkspace || !!data?.items.length
+}
 
 const DELETE_SCOPE_KEYS: Record<ArchiveDomain, string> = {
   topics: 'settings.data.trash.permanent_delete.scope.topics',
@@ -149,6 +157,11 @@ const ArchiveSettings: FC = () => {
       })),
     [t]
   )
+
+  const showsTopics = useShowsChatDomain('topics')
+  const showsAssistants = useShowsChatDomain('assistants')
+  const isShownDomain = (id: ArchiveCategory) =>
+    id === 'topics' ? showsTopics : id === 'assistants' ? showsAssistants : true
 
   const [category, setCategory] = useState<ArchiveCategory>('all')
   const [isBatchMode, setIsBatchMode] = useState(false)
@@ -402,7 +415,7 @@ const ArchiveSettings: FC = () => {
               hidden={isBatchMode}
               className={isBatchMode ? 'hidden' : '-mb-px flex min-w-0 items-center overflow-x-auto'}>
               <TabsList aria-label={t('settings.data.trash.title')}>
-                {CATEGORIES.map(({ id, labelKey }) => (
+                {CATEGORIES.filter(({ id }) => isShownDomain(id)).map(({ id, labelKey }) => (
                   <TabsTrigger key={id} value={id} className="py-3">
                     {t(labelKey)}
                   </TabsTrigger>
@@ -477,7 +490,7 @@ const ArchiveSettings: FC = () => {
         destructive
         title={t('settings.data.trash.empty_trash.confirm_title')}
         description={t('settings.data.trash.empty_trash.confirm_content')}
-        content={<DeleteScope domains={ARCHIVE_DOMAINS} />}
+        content={<DeleteScope domains={ARCHIVE_DOMAINS.filter(isShownDomain)} />}
         confirmText={t('settings.data.trash.empty_trash.button')}
         cancelText={t('common.cancel')}
         confirmLoading={isEmptying}

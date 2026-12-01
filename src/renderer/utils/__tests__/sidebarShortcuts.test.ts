@@ -47,6 +47,17 @@ describe('sidebar shortcut storage transforms', () => {
     ).toEqual(['agents'])
     expect(getOrderedLaunchpadApps(['files', 'paintings', 'translate'], BRAND_PROFILES.era)).not.toContain('paintings')
   })
+  it('hides assistant and topic shortcuts with the chat section, keeping them stored', () => {
+    const stored = [shortcut('core.assistant', 'a-1'), shortcut('core.topic', 't-1'), shortcut('core.agent', 'g-1')]
+
+    const visible = (brand: typeof BRAND_PROFILES.era) =>
+      getVisibleSidebarShortcutItems(stored, brand).map((item) => item.target.locator.resourceId)
+
+    expect(visible(BRAND_PROFILES.era)).toEqual(['g-1'])
+    expect(visible(BRAND_PROFILES.cherry)).toEqual(['a-1', 't-1', 'g-1'])
+    expect(normalizeSidebarShortcutItems(stored)).toEqual(stored)
+  })
+
   it('pins scheduled tasks directly below chat without moving existing shortcuts', () => {
     const chat = shortcut('core.app', 'assistants')
     const tasks = shortcut('core.app', 'scheduled_tasks')

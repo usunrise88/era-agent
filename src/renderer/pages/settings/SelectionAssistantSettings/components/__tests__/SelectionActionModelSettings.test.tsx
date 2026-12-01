@@ -59,7 +59,7 @@ describe('SelectionActionModelSettings', () => {
   })
 
   it.each([
-    ['settings.models.default_assistant_model', 'default'],
+    ['settings.models.main_model.label', 'default'],
     ['settings.models.translate_model', 'translate']
   ] as const)('opens the focused model setting from %s', async (rowName, focus) => {
     const user = userEvent.setup()

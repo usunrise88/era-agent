@@ -427,7 +427,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                 variant="outline"
                 size="sm"
                 className="w-full justify-center gap-1.5"
-                onClick={() => void openWebUi()}>
+                onClick={() => openWebUi()}>
                 <OpenNewWindow className="size-3.5" aria-hidden />
                 {t('atlas.actions.open_webui')}
               </Button>
@@ -471,7 +471,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                       <Link className="size-3.5" aria-hidden />
                       {t('atlas.actions.connect_agent')}
                     </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => void openWebUi(selectedBase.id)}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => openWebUi(selectedBase.id)}>
                       <OpenNewWindow className="size-3.5" aria-hidden />
                       {t('atlas.actions.open_webui')}
                     </Button>
@@ -649,7 +649,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                       <Plus className="size-3.5" aria-hidden />
                       {t('atlas.actions.create_kb')}
                     </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => void openWebUi()}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => openWebUi()}>
                       <OpenNewWindow className="size-3.5" aria-hidden />
                       {t('atlas.actions.open_webui')}
                     </Button>

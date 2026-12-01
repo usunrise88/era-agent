@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { useEffect } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type { CacheService } from '@renderer/data/CacheService'
 import type { TabsContextValue } from '@renderer/hooks/tab'
@@ -190,6 +190,43 @@ describe('pinned persistence with the real store and hook', () => {
     expect(notified).not.toHaveBeenCalled()
   })
 
+  it('turns the saved chat tabs of an older profile into Agents tabs where the section is gone', async () => {
+    const chat = (id: string, url: string): Tab => ({ id, type: 'route', url, title: 'Old chat', icon: 'emoji:💬' })
+    await mount(
+      [pin('pinned-chat', { url: '/app/chat?topicId=pinned', title: 'Old chat', icon: 'emoji:💬' })],
+      [chat('first', '/app/chat?topicId=a'), chat('files', '/app/files'), chat('home', '/app/chat?topicId=b')],
+      'home'
+    )
+
+    // Unpinned chat tabs collapse into the one that was active; nothing of the chat's name or avatar stays.
+    expect(context.tabs.map(({ id, url }) => [id, url])).toEqual([
+      ['pinned-chat', '/app/agents'],
+      ['files', '/app/files'],
+      ['home', '/app/agents']
+    ])
+    expect(context.activeTabId).toBe('home')
+    expect(
+      context.tabs.filter((tab) => tab.icon === 'emoji:💬' || tab.title === 'Old chat').map(({ id }) => id)
+    ).toEqual(['files'])
+    expect(service.getPersist('ui.tab.normal_tabs').map((tab) => tab.url)).toEqual(['/app/files', '/app/agents'])
+    expect(service.getPersist(key).map((tab) => tab.url)).toEqual(['/app/agents'])
+  })
+
+  it('keeps saved chat tabs in a build that has the section', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    try {
+      await mount(
+        [pin('pinned-chat', { url: '/app/chat?topicId=pinned' })],
+        [{ id: 'home', type: 'route', url: '/app/chat?topicId=a', title: 'Chat' }],
+        'home'
+      )
+
+      expect(context.tabs.map((tab) => tab.url)).toEqual(['/app/chat?topicId=pinned', '/app/chat?topicId=a'])
+    } finally {
+      vi.stubGlobal('__APP_BRAND__', undefined)
+    }
+  })
+
   it('restores pinned home once and keeps distinct ids with the same URL', async () => {
     await mount([
       pin('home', { url: '/app/chat' }),
@@ -342,6 +379,8 @@ describe('pinned persistence with the real store and hook', () => {
   })
 
   it('wakes the surviving normal when feedback rejects the active pin', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     await mount([pin()], [{ ...home, isDormant: true }], 'pin', false, true)
     expect(service.getPersist(key)).toEqual([])
     expect(context.activeTabId).toBe('home')

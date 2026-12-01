@@ -298,7 +298,7 @@ describe('ModelSettings', () => {
   })
 
   it.each([
-    ['default', 'settings.models.default_assistant_model'],
+    ['default', 'settings.models.main_model.label'],
     ['translate', 'settings.models.translate_model']
   ] as const)('points to the %s model selector requested by the route', (focus, expectedTitle) => {
     render(<ModelSettings focus={focus} showPaintingModel={false} showSettingsButton={false} />)
