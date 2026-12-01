@@ -7412,6 +7412,7 @@
   "update.era.portable.file": "Objeví se tam {{file}}.",
   "update.era.portable.folder": "Složka",
   "update.era.rollback.own_data_warning": "Verze starší než 0.4.2 ukládají data do složky sdílené s Cherry Studio. Po návratu uvidíte data tak, jak byla před přesunem: co jste od té doby vytvořili, zůstává v nové složce a vrátí se po další aktualizaci, a to, co uděláte ve starší verzi, se nepřenese.",
+  "update.era.rollback.own_home_warning": "Přenosné verze před 0.4.2 ukládají nastavení spouštění, přihlášení a paměť MCP do složky sdílené s Cherry Studio. Po návratu zůstanou konverzace a přihlášení ve složce data, ale přihlášení a paměť MCP budou jako před přesunem a jejich změny ve starší verzi se nepřenesou.",
   "update.era.rollback.size": "Stáhne se {{size}}. Instalace začne až po vašem potvrzení.",
   "update.era.rollback.size_portable": "Stáhne se {{size}}. Aplikace se do starší verze restartuje až po vašem potvrzení.",
   "update.era.rollback.title": "Vrátit se na {{version}}?",

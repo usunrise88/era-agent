@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Soubory PDF",
   "dialog.png_image": "Obrázek PNG",
   "dialog.profile_migration.busy_detail": "{{brandName}} potřebuje zkopírovat data do vlastní složky, ale právě je používá Cherry Studio nebo jiné okno {{brandName}}. Zavřete ho a zkuste to znovu. Nic se nezměnilo.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} potřebuje zkopírovat svá nastavení do vlastní složky, ale tato data právě používá jiné okno {{brandName}}. Zavřete ho a zkuste to znovu. Nic nebylo změněno.",
+  "dialog.profile_migration.busy_portable_title": "Pokračujte zavřením druhého okna {{brandName}}",
   "dialog.profile_migration.busy_title": "Pro pokračování zavřete Cherry Studio",
   "dialog.profile_migration.continue": "Pokračovat s předchozí složkou",
   "dialog.profile_migration.copying": "Kopírují se vaše data. Předchozí složka se nemění.",

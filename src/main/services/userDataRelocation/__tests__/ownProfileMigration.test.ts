@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PENDING_COPY_MARKER, PROFILE_RECORD_FILE } from '@main/core/paths/dataProfile'
 import type { RelocationProgress } from '@shared/types/userDataRelocation'
 
-const { electron, profileState, relaunchMock, windowState } = vi.hoisted(() => ({
+const { database, electron, profileState, relaunchMock, windowState } = vi.hoisted(() => ({
+  database: { file: '/x/Data/cherrystudio.sqlite' },
   electron: {
     temp: '',
     locked: true,
@@ -37,8 +38,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('@application', () => ({
   application: {
-    getPath: (key: string) =>
-      key === 'app.database.file' ? '/x/Data/cherrystudio.sqlite' : '/x/data-reset.pending.json',
+    getPath: (key: string) => (key === 'app.database.file' ? database.file : '/x/data-reset.pending.json'),
     relaunch: relaunchMock,
     forceExit: electron.exit
   }
@@ -62,7 +62,8 @@ vi.mock('../window', () => ({
   }
 }))
 
-const { claimSourceProfile, migrateProfile, runOwnProfileMigration } = await import('../ownProfileMigration')
+const { claimSourceProfile, migrateProfile, repointStoredPaths, runOwnProfileMigration } =
+  await import('../ownProfileMigration')
 
 type Profile = Parameters<typeof migrateProfile>[0]
 
@@ -265,6 +266,84 @@ describe('migrateProfile', () => {
     write(path.join(profile.target.userData, 'someone-else'), 'x')
     await expect(run()).rejects.toThrow('not empty')
     expect(read(profile.target.userData, 'someone-else')).toBe('x')
+  })
+})
+
+describe('portable, whose data folder stays where it is', () => {
+  const stored = () => {
+    const db = new Database(database.file, { readonly: true })
+    const value = db.prepare("SELECT value FROM preference WHERE key = 'feature.notes.path'").pluck().get()
+    db.close()
+    return JSON.parse(value as string) as string
+  }
+  const relaunched = () =>
+    profileState.set('current', { kind: 'own', userData: profile.source.userData, home: profile.target.home })
+
+  beforeEach(() => {
+    const data = profile.source.userData
+    profile = {
+      ...profile,
+      target: { userData: data, home: path.join(root, 'era-agent-home') },
+      copyUserData: false,
+      portable: true
+    }
+    profileState.set('current', profile)
+    database.file = path.join(data, 'Data', 'cherrystudio.sqlite')
+    const db = new Database(database.file)
+    db.prepare("UPDATE preference SET value = ? WHERE key = 'feature.notes.path'").run(
+      JSON.stringify(path.join(profile.source.home, 'mcp', 'invented'))
+    )
+    db.close()
+  })
+
+  it('copies only the home folder, then points the data at it on the next launch', async () => {
+    const before = [snapshot(profile.source.userData), snapshot(profile.source.home)]
+
+    await run()
+
+    expect([snapshot(profile.source.userData), snapshot(profile.source.home)]).toEqual(before)
+    expect(read(profile.target.home, 'config', 'mcp', 'oauth', 'tokens.json')).toContain('invented')
+
+    relaunched()
+    repointStoredPaths()
+
+    expect(stored()).toBe(path.join(profile.target.home, 'mcp', 'invented'))
+    expect(JSON.parse(read(profile.target.home, PROFILE_RECORD_FILE))).not.toHaveProperty('repointFrom')
+  })
+
+  it('leaves the data usable and tries again when it cannot be rewritten', async () => {
+    await run()
+    relaunched()
+    const intact = fs.readFileSync(database.file)
+    fs.writeFileSync(database.file, Buffer.concat([intact.subarray(0, 100), Buffer.alloc(4096, 7)]))
+
+    expect(() => repointStoredPaths()).not.toThrow()
+    expect(JSON.parse(read(profile.target.home, PROFILE_RECORD_FILE))).toHaveProperty('repointFrom')
+
+    fs.writeFileSync(database.file, intact)
+    repointStoredPaths()
+    expect(stored()).toBe(path.join(profile.target.home, 'mcp', 'invented'))
+  })
+
+  it('never removes the data folder, even one carrying a leftover copy marker', async () => {
+    write(path.join(profile.source.userData, PENDING_COPY_MARKER), '')
+
+    await run()
+
+    expect(exists(profile.source.userData, 'Data', 'Files', 'note.txt')).toBe(true)
+  })
+
+  it('asks to close another window of itself, not Cherry Studio', async () => {
+    electron.locked = false
+    electron.showMessageBox.mockResolvedValue({ response: 1 })
+
+    claimSourceProfile()
+    await runOwnProfileMigration()
+
+    expect(electron.showMessageBox.mock.calls[0][0]).toMatchObject({
+      message: 'dialog.profile_migration.busy_portable_title'
+    })
+    expect(exists(profile.target.home)).toBe(false)
   })
 })
 

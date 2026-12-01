@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Αρχεία PDF",
   "dialog.png_image": "Εικόνα PNG",
   "dialog.profile_migration.busy_detail": "Το {{brandName}} πρέπει να αντιγράψει τα δεδομένα σε δικό του φάκελο, αλλά τα χρησιμοποιεί τώρα το Cherry Studio ή άλλο παράθυρο του {{brandName}}. Κλείστε το και δοκιμάστε ξανά. Δεν άλλαξε τίποτα.",
+  "dialog.profile_migration.busy_portable_detail": "Το {{brandName}} πρέπει να αντιγράψει τις ρυθμίσεις του σε δικό του φάκελο, αλλά ένα άλλο παράθυρο του {{brandName}} χρησιμοποιεί τώρα αυτά τα δεδομένα. Κλείστε το και δοκιμάστε ξανά. Δεν άλλαξε τίποτα.",
+  "dialog.profile_migration.busy_portable_title": "Κλείστε το άλλο παράθυρο του {{brandName}} για να συνεχίσετε",
   "dialog.profile_migration.busy_title": "Κλείστε το Cherry Studio για να συνεχίσετε",
   "dialog.profile_migration.continue": "Συνέχεια με τον προηγούμενο φάκελο",
   "dialog.profile_migration.copying": "Αντιγράφονται τα δεδομένα σας. Ο προηγούμενος φάκελος δεν αλλάζει.",

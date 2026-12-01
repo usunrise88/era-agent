@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Pliki PDF",
   "dialog.png_image": "Obraz PNG",
   "dialog.profile_migration.busy_detail": "{{brandName}} musi skopiować dane do własnego folderu, ale używa ich teraz Cherry Studio lub inne okno {{brandName}}. Zamknij je i spróbuj ponownie. Nic nie zostało zmienione.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} musi skopiować swoje ustawienia do własnego folderu, ale inne okno {{brandName}} używa teraz tych danych. Zamknij je i spróbuj ponownie. Nic nie zostało zmienione.",
+  "dialog.profile_migration.busy_portable_title": "Zamknij drugie okno {{brandName}}, aby kontynuować",
   "dialog.profile_migration.busy_title": "Zamknij Cherry Studio, aby kontynuować",
   "dialog.profile_migration.continue": "Kontynuuj z poprzednim folderem",
   "dialog.profile_migration.copying": "Kopiowanie danych. Poprzedni folder nie jest zmieniany.",

@@ -7382,6 +7382,7 @@
   "update.era.portable.file": "Orada {{file}} oluşacak.",
   "update.era.portable.folder": "Klasör",
   "update.era.rollback.own_data_warning": "0.4.2’den önceki sürümler verileri Cherry Studio ile ortak bir klasörde tutar. Geri döndüğünüzde verileri taşımadan önceki hâliyle görürsünüz: o zamandan beri oluşturduklarınız yeni klasörde kalır ve yeniden güncellediğinizde geri gelir; eski sürümde yaptıklarınız aktarılmaz.",
+  "update.era.rollback.own_home_warning": "0.4.2 öncesi taşınabilir sürümler, başlatma ayarlarını, MCP oturumlarını ve MCP belleğini Cherry Studio ile ortak bir klasörde tutar. Geri döndüğünüzde data klasöründeki sohbetler ve oturum kalır, ancak MCP oturumları ve belleği taşıma öncesindeki gibi olur ve eski sürümde yapılan değişiklikler aktarılmaz.",
   "update.era.rollback.size": "{{size}} indirilecek. Kurulum yalnızca siz onayladıktan sonra başlar.",
   "update.era.rollback.size_portable": "{{size}} indirilecek. Uygulama eski sürüme yalnızca siz onayladıktan sonra yeniden başlar.",
   "update.era.rollback.title": "{{version}} sürümüne dönülsün mü?",

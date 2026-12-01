@@ -215,6 +215,8 @@
   "dialog.pdf_files": "ไฟล์ PDF",
   "dialog.png_image": "รูปภาพ PNG",
   "dialog.profile_migration.busy_detail": "{{brandName}} ต้องคัดลอกข้อมูลไปยังโฟลเดอร์ของตัวเอง แต่ขณะนี้ Cherry Studio หรือหน้าต่าง {{brandName}} อื่นกำลังใช้งานอยู่ กรุณาปิดแล้วลองใหม่ ยังไม่มีสิ่งใดเปลี่ยนแปลง",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} ต้องคัดลอกการตั้งค่าไปยังโฟลเดอร์ของตัวเอง แต่มีหน้าต่าง {{brandName}} อีกหน้าต่างกำลังใช้ข้อมูลนี้อยู่ โปรดปิดแล้วลองอีกครั้ง ยังไม่มีการเปลี่ยนแปลงใด ๆ",
+  "dialog.profile_migration.busy_portable_title": "ปิดหน้าต่าง {{brandName}} อีกหน้าต่างเพื่อดำเนินการต่อ",
   "dialog.profile_migration.busy_title": "ปิด Cherry Studio เพื่อดำเนินการต่อ",
   "dialog.profile_migration.continue": "ดำเนินการต่อด้วยโฟลเดอร์เดิม",
   "dialog.profile_migration.copying": "กำลังคัดลอกข้อมูลของคุณ โฟลเดอร์เดิมจะไม่ถูกเปลี่ยนแปลง",

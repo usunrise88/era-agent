@@ -1,3 +1,4 @@
+import { readdirSync } from 'fs'
 import path from 'path'
 
 import { app } from 'electron'
@@ -6,7 +7,7 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { createLatestReconciler, type LatestReconciler } from '@main/core/concurrency/latestReconciler'
 import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
-import { hasOwnDataDirs } from '@main/core/paths/dataProfile'
+import { getOwnIdentity } from '@main/core/paths/dataProfile'
 import { isDev, isLinux, isMac, isPortable, isWin } from '@main/core/platform'
 import { getApplicationId } from '@main/utils/appEdition'
 import { atomicWriteFile, ensureDir, remove } from '@main/utils/file'
@@ -70,7 +71,7 @@ export class AppService extends BaseService {
       }
 
       app.setLoginItemSettings(settings)
-      if (isWin && hasOwnDataDirs()) this.removeSharedLoginItem()
+      if (isWin && getOwnIdentity()) this.removeSharedLoginItem()
     } else if (isLinux) {
       const autostartDir = AbsoluteFilePathSchema.parse(application.getPath('sys.appdata.autostart'))
       const desktopFile = AbsoluteFilePathSchema.parse(
@@ -109,14 +110,32 @@ export class AppService extends BaseService {
     }
   }
 
-  // Up to 0.4.1 installed Era registered under Cherry Studio's name; only an entry for this
-  // executable is ours to remove.
+  /** Removes the entry under this build's own name, e.g. before going back to a release that cannot. */
+  public removeOwnLoginItem(): void {
+    if (isWin && getOwnIdentity()) app.setLoginItemSettings({ openAtLogin: false })
+  }
+
+  // Up to 0.4.1 Era registered under Cherry Studio's name; only an entry for an Era executable is ours to remove.
   private removeSharedLoginItem(): void {
     const name = getApplicationId()
-    const own = process.execPath.toLowerCase()
-    const items = app.getLoginItemSettings().launchItems ?? []
-    if (items.some((item) => item.name === name && item.path.toLowerCase() === own)) {
-      app.setLoginItemSettings({ openAtLogin: false, name })
+    for (const executable of this.ownExecutables()) {
+      // Windows lists only the entries that start the executable asked about.
+      const items = app.getLoginItemSettings({ path: executable }).launchItems ?? []
+      if (items.some((item) => item.name === name && item.path.toLowerCase() === executable.toLowerCase())) {
+        app.setLoginItemSettings({ openAtLogin: false, name })
+        return
+      }
     }
+  }
+
+  // A portable update arrives as a new file beside the old ones, so the old entry may name any release there.
+  private ownExecutables(): string[] {
+    if (!isPortable) return [process.execPath]
+    const release = new RegExp(`^${getActiveBrand().productName.replaceAll(' ', '-')}-.*-portable\\.exe$`, 'i')
+    const releases = readdirSync(application.getPath('app.portable_dir')).filter((file) => release.test(file))
+    return [
+      application.getPath('app.portable_executable'),
+      ...releases.map((file) => application.getPath('app.portable_dir', file))
+    ]
   }
 }

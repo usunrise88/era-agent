@@ -10,7 +10,7 @@ Relocation gets a dedicated launch: the request is persisted to BootConfig, the 
 
 ## Own-profile migration
 
-Installed Era up to 0.4.1 shared userData and the home folder with Cherry Studio. `core/paths/dataProfile.ts` decides at the earliest import whether this launch still has to copy them; if so, `ownProfileMigration.ts` makes it a dedicated launch that reuses the relocation window.
+Era up to 0.4.1 shared the home folder with Cherry Studio, and installed Era userData too. `core/paths/dataProfile.ts` decides at the earliest import whether this launch still has to copy them; if so, `ownProfileMigration.ts` makes it a dedicated launch that reuses the relocation window.
 
 1. `claimSourceProfile()` takes the single-instance lock of the folder being copied, then points Chromium at a scratch folder, so Cherry Studio or an older Era cannot open the data and nothing is written into it. While another process holds the lock, the user is asked to close it and retry.
 2. The folders are listed and free space is checked. Each is copied into `<target>.migrating/payload`; Chromium caches, lock files and the home's `cache` are left out, and symlinks are followed.
@@ -21,6 +21,8 @@ Installed Era up to 0.4.1 shared userData and the home folder with Cherry Studio
 A failure removes the copy, shows the reason and relaunches on the old folders with `--keep-shared-profile`; the next normal start tries again. An interrupted copy is discarded and restarted; after three interruptions in a row the version stays on the old folders. Only folders carrying this code's owner file or pending marker are ever removed.
 
 A user-chosen userData is not copied or rewritten; only the home folder moves.
+
+Portable keeps its `data` folder, so only the home folder is copied. Its database is the live one, which the copy must not touch: `profile.json` records the old home as `repointFrom`, and the first launch on the new folders checks the database and rewrites those paths in one transaction before anything opens it (`repointStoredPaths()`). If that fails, the old paths still resolve and the next launch tries again.
 
 ## Module map
 

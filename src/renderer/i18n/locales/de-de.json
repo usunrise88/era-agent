@@ -7382,6 +7382,7 @@
   "update.era.portable.file": "{{file}} wird dort angelegt.",
   "update.era.portable.folder": "Ordner",
   "update.era.rollback.own_data_warning": "Versionen vor 0.4.2 speichern Daten in einem mit Cherry Studio gemeinsamen Ordner. Nach dem Zurückwechseln sehen Sie die Daten wie vor dem Verschieben: Seither Erstelltes bleibt im neuen Ordner und kehrt beim erneuten Aktualisieren zurück, und was Sie in der älteren Version tun, wird nicht übernommen.",
+  "update.era.rollback.own_home_warning": "Portable Versionen vor 0.4.2 speichern Starteinstellungen, MCP-Anmeldungen und MCP-Speicher in einem mit Cherry Studio geteilten Ordner. Nach dem Zurückwechseln bleiben Chats und Anmeldung im Ordner data erhalten, MCP-Anmeldungen und -Speicher sind jedoch auf dem Stand vor dem Umzug, und Änderungen daran in der älteren Version werden nicht übernommen.",
   "update.era.rollback.size": "{{size}} werden heruntergeladen. Die Installation beginnt erst nach Ihrer Bestätigung.",
   "update.era.rollback.size_portable": "{{size}} werden heruntergeladen. Die App startet erst nach Ihrer Bestätigung in der älteren Version neu.",
   "update.era.rollback.title": "Zu {{version}} zurückkehren?",

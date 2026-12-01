@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Tệp PDF",
   "dialog.png_image": "Hình ảnh PNG",
   "dialog.profile_migration.busy_detail": "{{brandName}} cần sao chép dữ liệu vào thư mục riêng, nhưng Cherry Studio hoặc một cửa sổ {{brandName}} khác đang sử dụng. Hãy đóng và thử lại. Chưa có gì bị thay đổi.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} cần sao chép cài đặt vào thư mục riêng, nhưng một cửa sổ {{brandName}} khác đang dùng dữ liệu này. Hãy đóng cửa sổ đó rồi thử lại. Chưa có gì bị thay đổi.",
+  "dialog.profile_migration.busy_portable_title": "Đóng cửa sổ {{brandName}} còn lại để tiếp tục",
   "dialog.profile_migration.busy_title": "Đóng Cherry Studio để tiếp tục",
   "dialog.profile_migration.continue": "Tiếp tục với thư mục cũ",
   "dialog.profile_migration.copying": "Đang sao chép dữ liệu của bạn. Thư mục cũ không bị thay đổi.",

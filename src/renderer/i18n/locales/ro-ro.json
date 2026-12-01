@@ -7399,6 +7399,7 @@
   "update.era.portable.file": "Acolo va apărea {{file}}.",
   "update.era.portable.folder": "Dosar",
   "update.era.rollback.own_data_warning": "Versiunile anterioare 0.4.2 păstrează datele într-un folder comun cu Cherry Studio. După revenire vedeți datele așa cum erau înainte de mutare: ce ați creat de atunci rămâne în folderul nou și revine la următoarea actualizare, iar ce faceți în versiunea veche nu se preia.",
+  "update.era.rollback.own_home_warning": "Versiunile portabile anterioare 0.4.2 păstrează setările de pornire, autentificările MCP și memoria MCP într-un dosar partajat cu Cherry Studio. După revenire, conversațiile și autentificarea din dosarul data rămân, dar autentificările și memoria MCP sunt ca înainte de mutare, iar modificările făcute în versiunea veche nu sunt preluate.",
   "update.era.rollback.size": "Se vor descărca {{size}}. Instalarea începe numai după confirmarea dvs.",
   "update.era.rollback.size_portable": "Se vor descărca {{size}}. Aplicația repornește în versiunea mai veche numai după confirmarea dvs.",
   "update.era.rollback.title": "Reveniți la {{version}}?",

@@ -18,10 +18,9 @@ import { app } from 'electron'
 
 import { loggerService } from '@logger'
 import { isMac, isWin } from '@main/core/platform'
-import { getActiveBrand } from '@shared/utils/brand'
 
 import { CHERRY_HOME, LOGS_DIR } from './constants'
-import { hasOwnDataDirs } from './dataProfile'
+import { getOwnIdentity } from './dataProfile'
 
 const logger = loggerService.withContext('PathRegistry')
 
@@ -57,7 +56,7 @@ export function buildPathRegistry() {
   const appUserDataToolchainMise = path.join(appUserDataToolchain, 'mise')
   const appSession = app.getPath('sessionData')
   const sysTemp = app.getPath('temp')
-  const appTemp = path.join(sysTemp, (hasOwnDataDirs() && getActiveBrand().ownDataDirs?.userData) || 'CherryStudio')
+  const appTemp = path.join(sysTemp, getOwnIdentity()?.tempDirName ?? 'CherryStudio')
   // electron-builder `extraResources` output — distinct from appRootResources
   const appExtraResources = process.resourcesPath
   // `resources/` inside asar (bundled assets) — distinct from appExtraResources

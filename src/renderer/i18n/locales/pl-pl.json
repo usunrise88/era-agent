@@ -7492,6 +7492,7 @@
   "update.era.portable.file": "Pojawi się tam {{file}}.",
   "update.era.portable.folder": "Folder",
   "update.era.rollback.own_data_warning": "Wersje starsze niż 0.4.2 przechowują dane w folderze wspólnym z Cherry Studio. Po powrocie zobaczysz dane sprzed przeniesienia: to, co powstało od tego czasu, zostaje w nowym folderze i wróci po ponownej aktualizacji, a to, co zrobisz w starszej wersji, nie zostanie przeniesione.",
+  "update.era.rollback.own_home_warning": "Przenośne wersje starsze niż 0.4.2 przechowują ustawienia uruchamiania, logowania MCP i pamięć MCP w folderze współdzielonym z Cherry Studio. Po powrocie czaty i logowanie w folderze data zostają, ale logowania i pamięć MCP będą takie jak przed przeniesieniem, a zmiany w nich zrobione w starszej wersji nie zostaną przeniesione.",
   "update.era.rollback.size": "Zostanie pobrane {{size}}. Instalacja rozpocznie się dopiero po Twoim potwierdzeniu.",
   "update.era.rollback.size_portable": "Zostanie pobrane {{size}}. Aplikacja uruchomi się w starszej wersji dopiero po Twoim potwierdzeniu.",
   "update.era.rollback.title": "Wrócić do {{version}}?",

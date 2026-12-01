@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Ficheiros PDF",
   "dialog.png_image": "Imagem PNG",
   "dialog.profile_migration.busy_detail": "O {{brandName}} precisa de copiar os dados para uma pasta própria, mas o Cherry Studio ou outra janela do {{brandName}} está a usá-los. Feche e tente novamente. Nada foi alterado.",
+  "dialog.profile_migration.busy_portable_detail": "O {{brandName}} precisa de copiar as definições para uma pasta própria, mas outra janela do {{brandName}} está a usar estes dados. Feche-a e tente novamente. Nada foi alterado.",
+  "dialog.profile_migration.busy_portable_title": "Feche a outra janela do {{brandName}} para continuar",
   "dialog.profile_migration.busy_title": "Feche o Cherry Studio para continuar",
   "dialog.profile_migration.continue": "Continuar com a pasta anterior",
   "dialog.profile_migration.copying": "A copiar os seus dados. A pasta anterior não é alterada.",

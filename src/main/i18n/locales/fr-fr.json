@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Fichiers PDF",
   "dialog.png_image": "Image PNG",
   "dialog.profile_migration.busy_detail": "{{brandName}} doit copier vos données dans son propre dossier, mais Cherry Studio ou une autre fenêtre {{brandName}} les utilise. Fermez-la puis réessayez. Rien n’a été modifié.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} doit copier ses réglages dans son propre dossier, mais une autre fenêtre de {{brandName}} utilise ces données. Fermez-la puis réessayez. Rien n'a été modifié.",
+  "dialog.profile_migration.busy_portable_title": "Fermez l'autre fenêtre de {{brandName}} pour continuer",
   "dialog.profile_migration.busy_title": "Fermez Cherry Studio pour continuer",
   "dialog.profile_migration.continue": "Continuer avec le dossier précédent",
   "dialog.profile_migration.copying": "Copie de vos données. Le dossier précédent n’est pas modifié.",

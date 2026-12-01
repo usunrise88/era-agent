@@ -8,6 +8,9 @@ export type BrandId = (typeof BRAND_IDS)[number]
  */
 export const DEFAULT_BRAND_ID: BrandId = 'era'
 
+/** Releases before this one used the folders and names shared with Cherry Studio. */
+export const ERA_OWN_FOLDERS_SINCE = '0.4.2-0'
+
 /** Legacy upstream default primary color used to detect untouched user preferences. */
 export const LEGACY_DEFAULT_PRIMARY_COLOR = '#00b96b'
 
@@ -61,8 +64,11 @@ export interface BrandProfile {
   }
   readonly hasVideoBackdrop: boolean
   readonly hasVideoSpinner: boolean
-  /** Folders of an installed build that keeps its data apart from Cherry Studio; null shares the upstream ones. */
-  readonly ownDataDirs: { readonly userData: string; readonly home: string } | null
+  /**
+   * Folders of a packaged build that keeps apart from Cherry Studio; null shares the upstream ones. Portable keeps
+   * its `data` folder and uses only `portableHome`, a folder beside it.
+   */
+  readonly ownDataDirs: { readonly userData: string; readonly home: string; readonly portableHome: string } | null
   /** Language the app starts in before the user picks one in settings. */
   readonly defaultLanguage: 'ru-RU' | 'en-US'
   /** Cherry follows the OS locale; a localized product pins its own language instead. */
@@ -138,7 +144,7 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     },
     hasVideoBackdrop: true,
     hasVideoSpinner: true,
-    ownDataDirs: { userData: 'EraAgent', home: '.era-agent' },
+    ownDataDirs: { userData: 'EraAgent', home: '.era-agent', portableHome: 'era-agent-home' },
     defaultLanguage: 'ru-RU',
     followSystemLanguage: false,
     features: {

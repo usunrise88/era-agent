@@ -215,6 +215,8 @@
   "dialog.pdf_files": "PDF Dosyaları",
   "dialog.png_image": "PNG Görüntüsü",
   "dialog.profile_migration.busy_detail": "{{brandName}} verileri kendi klasörüne kopyalamalı, ancak şu anda Cherry Studio veya başka bir {{brandName}} penceresi kullanıyor. Kapatıp yeniden deneyin. Hiçbir şey değiştirilmedi.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} ayarlarını kendi klasörüne kopyalamalı, ancak şu anda başka bir {{brandName}} penceresi bu verileri kullanıyor. Onu kapatıp yeniden deneyin. Hiçbir şey değiştirilmedi.",
+  "dialog.profile_migration.busy_portable_title": "Devam etmek için diğer {{brandName}} penceresini kapatın",
   "dialog.profile_migration.busy_title": "Devam etmek için Cherry Studio’yu kapatın",
   "dialog.profile_migration.continue": "Önceki klasörle devam et",
   "dialog.profile_migration.copying": "Verileriniz kopyalanıyor. Önceki klasör değiştirilmez.",

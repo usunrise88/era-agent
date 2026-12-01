@@ -1,8 +1,11 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { resolve as resolvePath } from 'node:path'
 import path from 'path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { application } from '@application'
 import { BaseService } from '@main/core/lifecycle'
 
 const {
@@ -37,7 +40,9 @@ vi.mock('@application', async () => {
 })
 
 vi.mock('@main/core/platform', () => platform)
-vi.mock('@main/core/paths/dataProfile', () => ({ hasOwnDataDirs: () => ownDataDirs.current }))
+vi.mock('@main/core/paths/dataProfile', () => ({
+  getOwnIdentity: () => (ownDataDirs.current ? { appId: 'ru.invented', tempDirName: 'Invented' } : null)
+}))
 vi.mock('@main/utils/appEdition', () => ({ getApplicationId: () => 'com.kangfenmao.CherryStudio' }))
 
 vi.mock('@main/utils/file', () => ({
@@ -122,6 +127,35 @@ describe('AppService', () => {
 
     const removals = setLoginItemSettingsMock.mock.calls.filter(([settings]) => settings.name)
     expect(removals).toEqual(removed ? [[{ openAtLogin: false, name: 'com.kangfenmao.CherryStudio' }]] : [])
+  })
+
+  // A portable update is a new file beside the old one, which the 0.4.1 entry still names.
+  it.each([
+    { entry: 'its own earlier release', file: 'Era-Agent-0.4.1-win-x64-portable.exe', removed: true },
+    { entry: 'a Cherry Studio beside it', file: 'Cherry-Studio-2.2.4-win-x64-portable.exe', removed: false }
+  ])('portable Era, finding $entry under the shared name, removes only its own', async ({ file, removed }) => {
+    ownDataDirs.current = true
+    platform.isPortable = true
+    const folder = mkdtempSync(path.join(tmpdir(), 'era-portable-autostart-'))
+    const current = path.join(folder, 'Era-Agent-0.4.2-win-x64-portable.exe')
+    for (const name of [path.basename(current), file]) writeFileSync(path.join(folder, name), '')
+    vi.stubEnv('PORTABLE_EXECUTABLE_FILE', current)
+    const original = vi.mocked(application.getPath).getMockImplementation()!
+    vi.mocked(application.getPath).mockImplementation((key: string, name?: string) =>
+      key === 'app.portable_executable' ? current : path.join(folder, name ?? '')
+    )
+    const registered = path.join(folder, file)
+    getLoginItemSettingsMock.mockImplementation(({ path: executable }) => ({
+      launchItems: executable === registered ? [{ name: 'com.kangfenmao.CherryStudio', path: registered }] : []
+    }))
+
+    await new AppService().setAppLaunchOnBoot(true)
+
+    expect(setLoginItemSettingsMock.mock.calls[0][0]).toEqual({ openAtLogin: true, path: current, args: [] })
+    const removals = setLoginItemSettingsMock.mock.calls.filter(([settings]) => settings.name)
+    expect(removals).toEqual(removed ? [[{ openAtLogin: false, name: 'com.kangfenmao.CherryStudio' }]] : [])
+    vi.mocked(application.getPath).mockImplementation(original)
+    rmSync(folder, { recursive: true, force: true })
   })
 
   it('applies launch-on-boot preference changes to the system', async () => {

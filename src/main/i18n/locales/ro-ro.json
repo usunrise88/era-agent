@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Fișiere PDF",
   "dialog.png_image": "Imagine PNG",
   "dialog.profile_migration.busy_detail": "{{brandName}} trebuie să copieze datele într-un folder propriu, dar Cherry Studio sau altă fereastră {{brandName}} le folosește acum. Închideți-o și încercați din nou. Nu s-a modificat nimic.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} trebuie să își copieze setările într-un dosar propriu, dar o altă fereastră {{brandName}} folosește acum aceste date. Închideți-o și încercați din nou. Nu s-a modificat nimic.",
+  "dialog.profile_migration.busy_portable_title": "Închideți cealaltă fereastră {{brandName}} pentru a continua",
   "dialog.profile_migration.busy_title": "Închideți Cherry Studio pentru a continua",
   "dialog.profile_migration.continue": "Continuă cu folderul anterior",
   "dialog.profile_migration.copying": "Se copiază datele. Folderul anterior nu este modificat.",

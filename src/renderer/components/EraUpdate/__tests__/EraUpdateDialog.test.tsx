@@ -220,7 +220,7 @@ describe('EraUpdateDialog', () => {
     { version: '0.4.1', own: true, warned: true },
     // The target version already keeps its data in the same folder.
     { version: '0.4.2', own: true, warned: false },
-    // Portable and not-yet-moved builds share their folder with the older version.
+    // A not-yet-moved build shares its folders with the older version.
     { version: '0.4.1', own: false, warned: false }
   ])(
     'warns that data stays behind when going back to $version (own folder: $own)',
@@ -235,6 +235,17 @@ describe('EraUpdateDialog', () => {
       expect(screen.queryByText(/is not carried over/) !== null).toBe(warned)
     }
   )
+
+  // Portable keeps `data` across the rollback, so only what moved with the home folder is left behind.
+  it('tells a portable user that chats and sign-in stay when going back', async () => {
+    currentVersion = '0.4.3'
+    ownDataFolder = true
+    portableDirectory = 'C:\\EraAgent'
+    releases = [release('0.4.3'), release('0.4.1')]
+    renderDialog({ version: '0.4.1', releaseInfo: null })
+
+    expect(await screen.findByText(/chats and sign-in in your data folder stay/)).toBeInTheDocument()
+  })
 
   it.each([
     [appUpdateErrorCodes.CHECKSUM_MISMATCH, /checksum mismatch/],

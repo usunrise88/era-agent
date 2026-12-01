@@ -7382,6 +7382,7 @@
   "update.era.portable.file": "將在此產生 {{file}}。",
   "update.era.portable.folder": "資料夾",
   "update.era.rollback.own_data_warning": "0.4.2 之前的版本將資料保存在與 Cherry Studio 共用的資料夾中。回退後看到的是遷移前的資料：遷移後建立的內容保留在新資料夾中，再次更新後會恢復；在舊版本中所做的內容不會帶過來。",
+  "update.era.rollback.own_home_warning": "0.4.2 之前的可攜版將啟動設定、MCP 登入和 MCP 記憶保存在與 Cherry Studio 共用的資料夾中。回退後，data 資料夾中的對話和登入會保留，但 MCP 登入和記憶會停留在遷移前的狀態，在舊版本中所做的變更不會帶回。",
   "update.era.rollback.size": "將下載 {{size}}。確認後才會開始安裝。",
   "update.era.rollback.size_portable": "將下載 {{size}}。確認後應用程式才會重新啟動到舊版本。",
   "update.era.rollback.title": "回復到 {{version}}？",

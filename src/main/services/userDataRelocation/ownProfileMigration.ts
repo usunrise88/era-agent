@@ -1,4 +1,4 @@
-// The one-time copy of an installed Era profile out of the folders it shared with Cherry Studio.
+// The one-time copy of an Era profile out of the folders it shared with Cherry Studio.
 // A dedicated preboot launch like relocation; the previous folders are never changed. See README.md.
 
 import fs from 'node:fs'
@@ -18,6 +18,7 @@ import {
   KEEP_SHARED_PROFILE_SWITCH,
   PENDING_COPY_MARKER,
   PROFILE_RECORD_FILE,
+  readProfileRecord,
   writeProfileRecord
 } from '@main/core/paths/dataProfile'
 import { resolveStartupLanguage, t } from '@main/i18n'
@@ -99,11 +100,20 @@ export async function runOwnProfileMigration(): Promise<'handled' | 'skipped'> {
       application.forceExit(0)
       return 'handled'
     }
+    // Portable's folder is locked only by another copy of itself.
+    const busy = profile.portable
+      ? {
+          message: t('dialog.profile_migration.busy_portable_title', undefined, language),
+          detail: t('dialog.profile_migration.busy_portable_detail', undefined, language)
+        }
+      : {
+          message: t('dialog.profile_migration.busy_title', undefined, language),
+          detail: t('dialog.profile_migration.busy_detail', undefined, language)
+        }
     const { response } = await dialog.showMessageBox({
       type: 'warning',
       title: getActiveBrand().name,
-      message: t('dialog.profile_migration.busy_title', undefined, language),
-      detail: t('dialog.profile_migration.busy_detail', undefined, language),
+      ...busy,
       buttons: [
         t('dialog.profile_migration.retry', undefined, language),
         t('dialog.profile_migration.quit', undefined, language)
@@ -269,7 +279,11 @@ export async function migrateProfile(profile: MigrationProfile, publish: Publish
       await fsp.writeFile(path.join(payload, PENDING_COPY_MARKER), '')
     }
 
-    writeProfileRecord(homePayload, { origin: 'migrated', from: source })
+    writeProfileRecord(homePayload, {
+      origin: 'migrated',
+      from: source,
+      ...(profile.portable ? { repointFrom: source.home } : {})
+    })
     if (copyUserData) await promote(path.join(userDataStage, STAGE_PAYLOAD), target.userData)
     await promote(homePayload, target.home)
   } catch (error) {
@@ -285,6 +299,28 @@ export async function migrateProfile(profile: MigrationProfile, publish: Publish
       fsp.rm(leftover, { recursive: true, force: true })
     )
   ).catch((error) => logger.warn('Could not remove migration leftovers', error as Error))
+}
+
+/**
+ * Portable's data stays in place, so its stored paths follow the home folder on the first launch after
+ * the copy, before anything opens the database. Until that succeeds the previous paths keep working.
+ */
+export function repointStoredPaths(): void {
+  const profile = DATA_PROFILE
+  if (profile.kind !== 'own') return
+  const record = readProfileRecord(profile.home)
+  if (!record?.repointFrom) return
+  try {
+    const database = application.getPath('app.database.file')
+    if (fs.existsSync(database)) {
+      assertDatabasesIntact([database])
+      const rows = rewriteDatabasePaths(database, [{ from: record.repointFrom, to: profile.home }])
+      logger.info('Pointed stored paths at the new home folder', { rows })
+    }
+    writeProfileRecord(profile.home, { ...record, repointFrom: undefined })
+  } catch (error) {
+    logger.warn('Stored paths still name the previous home folder; trying again at the next start', error as Error)
+  }
 }
 
 function stagePaths({ target }: MigrationProfile): [home: string, userData: string] {
@@ -330,7 +366,9 @@ async function discardAttempt(profile: MigrationProfile): Promise<void> {
     if (!readOwner(stage)) throw new Error(`unexpected folder in the way: ${stage}`)
     await fsp.rm(stage, { recursive: true, force: true })
   }
+  // Without a userData copy the target userData is the live data folder, never one to remove.
   if (
+    profile.copyUserData &&
     !fs.existsSync(path.join(target.home, PROFILE_RECORD_FILE)) &&
     fs.existsSync(path.join(target.userData, PENDING_COPY_MARKER))
   ) {

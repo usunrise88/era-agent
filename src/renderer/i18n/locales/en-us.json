@@ -7382,6 +7382,7 @@
   "update.era.portable.file": "{{file}} will appear there.",
   "update.era.portable.folder": "Folder",
   "update.era.rollback.own_data_warning": "Versions before 0.4.2 keep data in a folder shared with Cherry Studio. After going back you see your data as it was before the move: what you created since stays in the new folder and returns when you update again, and what you do in the older version is not carried over.",
+  "update.era.rollback.own_home_warning": "Portable versions before 0.4.2 keep launch settings, MCP sign-ins and MCP memory in a folder shared with Cherry Studio. After going back, the chats and sign-in in your data folder stay, but MCP sign-ins and memory are as they were before the move, and what you change in them in the older version is not carried over.",
   "update.era.rollback.size": "{{size}} will be downloaded. Installation starts only after you confirm.",
   "update.era.rollback.size_portable": "{{size}} will be downloaded. The app restarts into the older version only after you confirm.",
   "update.era.rollback.title": "Go back to {{version}}?",

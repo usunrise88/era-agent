@@ -7395,6 +7395,7 @@
   "update.era.portable.file": "Aparecerá {{file}}.",
   "update.era.portable.folder": "Carpeta",
   "update.era.rollback.own_data_warning": "Las versiones anteriores a 0.4.2 guardan los datos en una carpeta compartida con Cherry Studio. Al volver atrás verá los datos como estaban antes del traslado: lo creado desde entonces queda en la carpeta nueva y vuelve al actualizar de nuevo, y lo que haga en la versión anterior no se traslada.",
+  "update.era.rollback.own_home_warning": "Las versiones portables anteriores a la 0.4.2 guardan los ajustes de inicio, las sesiones MCP y la memoria MCP en una carpeta compartida con Cherry Studio. Al volver, los chats y la sesión de la carpeta data se conservan, pero las sesiones y la memoria MCP estarán como antes del traslado y los cambios hechos en la versión antigua no se trasladarán.",
   "update.era.rollback.size": "Se descargarán {{size}}. La instalación solo empieza cuando usted la confirme.",
   "update.era.rollback.size_portable": "Se descargarán {{size}}. La aplicación solo se reinicia en la versión anterior cuando usted lo confirme.",
   "update.era.rollback.title": "¿Volver a la {{version}}?",

@@ -92,18 +92,21 @@ Downloaded updates and the installer copy used for differential downloads live i
 
 ### Data folders
 
-Since 0.4.2 an installed Era keeps its data apart from Cherry Studio. Portable and Cherry builds, dev runs and `--user-data-dir` are unchanged.
+Since 0.4.2 Era, installed and portable, keeps apart from Cherry Studio. Cherry builds, dev runs and `--user-data-dir` are unchanged. `<dir>` is the folder holding the portable executable.
 
-| | Up to 0.4.1, shared with Cherry Studio | Installed Era since 0.4.2 |
-| --- | --- | --- |
-| userData (database, files, sign-in, Chromium state, logs) | `%APPDATA%\CherryStudio` | `%APPDATA%\EraAgent` |
-| Home (BootConfig, MCP tokens and memory, binaries) | `~/.cherrystudio` | `~/.era-agent` |
-| Temporary files | `%TEMP%\CherryStudio` | `%TEMP%\EraAgent` |
-| AppUserModelId, autostart entry | `com.kangfenmao.CherryStudio` | `ru.era-platform.agent` |
+| | Up to 0.4.1, shared with Cherry Studio | Installed since 0.4.2 | Portable since 0.4.2 |
+| --- | --- | --- | --- |
+| userData (database, files, sign-in, Chromium state) | `%APPDATA%\CherryStudio`, portable `<dir>\data` | `%APPDATA%\EraAgent` | `<dir>\data`, unchanged |
+| Logs | `%APPDATA%\CherryStudio\logs` | `%APPDATA%\EraAgent\logs` | `<dir>\data\logs` |
+| Home (BootConfig, MCP tokens and memory, binaries) | `~/.cherrystudio` | `~/.era-agent` | `<dir>\era-agent-home` |
+| Temporary files | `%TEMP%\CherryStudio` | `%TEMP%\EraAgent` | `%TEMP%\EraAgentPortable` |
+| AppUserModelId, autostart entry | `com.kangfenmao.CherryStudio` | `ru.era-platform.agent` | `ru.era-platform.agent.portable` |
 
-A folder the user chose (`app.user_data_path`) stays; only the home folder moves. Data is copied once, at the first launch that finds installed Era's own traces in the old folder: a `0.x` install line in `version.log`, or a Dialogist ID credentials file. Without them the new folders start empty. The old folders are never written to or removed; [the relocation service](../../../src/main/services/userDataRelocation/README.md#own-profile-migration) describes the copy.
+Installed and portable Era share none of these, so they run side by side. Move or back up a portable Era as the whole folder: `data` without `era-agent-home` loses MCP sign-ins and memory.
 
-Going back to a version before 0.4.2 returns to the old folders, so the data is as it was before the copy; what was created later stays in the new folders and returns on the next upgrade. Nothing done in the old version is carried over. The version picker warns about this.
+A folder the user chose (`app.user_data_path`) stays; only the home folder moves. Data is copied once, at the first launch that finds Era's own traces: a `0.x` run of that build type in `version.log` (portable also accepts an install line), or a Dialogist ID credentials file. Without them the new folders start empty. The old folders are never written to or removed; [the relocation service](../../../src/main/services/userDataRelocation/README.md#own-profile-migration) describes the copy.
+
+Going back to a version before 0.4.2 returns to the old folders. Installed Era shows the data as it was before the copy. Portable keeps `data`, so chats and sign-in stay, while MCP sign-ins and memory are those from before the copy. Nothing done in the old folders is carried over on the next upgrade. The version picker warns about this, and removes the autostart entry the old version could not.
 
 ### Release layout
 

@@ -215,6 +215,8 @@
   "dialog.pdf_files": "PDF 파일",
   "dialog.png_image": "PNG 이미지",
   "dialog.profile_migration.busy_detail": "{{brandName}}이(가) 데이터를 전용 폴더로 복사해야 하지만, 지금 Cherry Studio 또는 다른 {{brandName}} 창이 사용 중입니다. 닫은 후 다시 시도하세요. 변경된 것은 없습니다.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}}이(가) 설정을 전용 폴더로 복사해야 하지만 다른 {{brandName}} 창이 이 데이터를 사용 중입니다. 해당 창을 닫고 다시 시도하세요. 변경된 것은 없습니다.",
+  "dialog.profile_migration.busy_portable_title": "계속하려면 다른 {{brandName}} 창을 닫으세요",
   "dialog.profile_migration.busy_title": "계속하려면 Cherry Studio를 닫으세요",
   "dialog.profile_migration.continue": "이전 폴더로 계속",
   "dialog.profile_migration.copying": "데이터를 복사하는 중입니다. 이전 폴더는 변경되지 않습니다.",

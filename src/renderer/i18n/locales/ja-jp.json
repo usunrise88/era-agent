@@ -7382,6 +7382,7 @@
   "update.era.portable.file": "{{file}} が作成されます。",
   "update.era.portable.folder": "フォルダー",
   "update.era.rollback.own_data_warning": "0.4.2 より前のバージョンは、Cherry Studio と共有するフォルダーにデータを保存します。戻すと移動前の状態のデータが表示されます。移動後に作成したものは新しいフォルダーに残り、再度更新すると戻ります。古いバージョンで行った内容は引き継がれません。",
+  "update.era.rollback.own_home_warning": "0.4.2 より前のポータブル版は、起動設定・MCP のサインイン・MCP のメモリを Cherry Studio と共有するフォルダーに保存します。戻した後も data フォルダーのチャットとサインインは残りますが、MCP のサインインとメモリは移行前の状態になり、古いバージョンで行った変更は引き継がれません。",
   "update.era.rollback.size": "{{size}} をダウンロードします。インストールは確認後にのみ始まります。",
   "update.era.rollback.size_portable": "{{size}} をダウンロードします。旧バージョンでの再起動は確認後にのみ行われます。",
   "update.era.rollback.title": "{{version}} に戻しますか？",

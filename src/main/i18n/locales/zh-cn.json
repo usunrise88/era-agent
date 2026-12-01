@@ -215,6 +215,8 @@
   "dialog.pdf_files": "PDF 文件",
   "dialog.png_image": "PNG 图片",
   "dialog.profile_migration.busy_detail": "{{brandName}} 需要将数据复制到自己的文件夹，但 Cherry Studio 或另一个 {{brandName}} 窗口正在使用这些数据。请关闭后重试。目前没有任何更改。",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} 需要将设置复制到自己的文件夹，但另一个 {{brandName}} 窗口正在使用这些数据。请关闭后重试。未做任何更改。",
+  "dialog.profile_migration.busy_portable_title": "请关闭另一个 {{brandName}} 窗口以继续",
   "dialog.profile_migration.busy_title": "请关闭 Cherry Studio 以继续",
   "dialog.profile_migration.continue": "继续使用原文件夹",
   "dialog.profile_migration.copying": "正在复制您的数据。原文件夹不会被更改。",

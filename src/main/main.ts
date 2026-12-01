@@ -19,7 +19,7 @@ import { loggerService } from '@logger'
 import { MCP_APP_SCHEME_DECLARATION } from '@main/ai/mcp/mcpAppResource'
 import { serviceList } from '@main/core/application/serviceRegistry'
 import { DATA_PROFILE } from '@main/core/paths/constants'
-import { hasOwnDataDirs } from '@main/core/paths/dataProfile'
+import { getOwnIdentity } from '@main/core/paths/dataProfile'
 // Preboot phase — order matters. See core/preboot/README.md.
 import { prepareBackupRestoreSession, runBackupRestoreGate } from '@main/core/preboot/backupRestoreGate'
 import { configureChromiumFlags } from '@main/core/preboot/chromiumFlags'
@@ -32,9 +32,13 @@ import { runDataReset } from '@main/services/dataReset'
 import { initSentry } from '@main/services/errorReporting'
 import { CHERRY_MEDIA_SCHEME_DECLARATION } from '@main/services/mediaProtocol'
 import { configureRemoteDebugging } from '@main/services/remoteDebugging'
-import { claimSourceProfile, runOwnProfileMigration, runUserDataRelocation } from '@main/services/userDataRelocation'
+import {
+  claimSourceProfile,
+  repointStoredPaths,
+  runOwnProfileMigration,
+  runUserDataRelocation
+} from '@main/services/userDataRelocation'
 import { getApplicationId } from '@main/utils/appEdition'
-import { getActiveBrand } from '@shared/utils/brand'
 
 import { registerIpc } from './ipc'
 import { splashWindowService } from './services/SplashWindowService'
@@ -69,6 +73,7 @@ const startApp = async () => {
 
   // A launch that moves the data to its own folder ends in a relaunch, before anything opens it.
   if ((await runOwnProfileMigration()) === 'handled') return
+  repointStoredPaths()
 
   // Reset before backup, migration, or services open user data.
   runDataReset()
@@ -95,8 +100,8 @@ const startApp = async () => {
   // The toolkit uses the executable path in development, which can exceed Windows' AUMID limit.
   // Establish the edition identity before bootstrap creates windows or notifications.
   if (process.platform === 'win32') {
-    // Installed Era shares no AppUserModelId with Cherry Studio: it names the autostart entry too.
-    const appUserModelId = hasOwnDataDirs() ? getActiveBrand().appId : getApplicationId()
+    // Era shares no AppUserModelId with Cherry Studio: it names the autostart entry too.
+    const appUserModelId = getOwnIdentity()?.appId ?? getApplicationId()
     app.setAppUserModelId(`${appUserModelId}${app.isPackaged ? '' : '.Development'}`)
   }
 

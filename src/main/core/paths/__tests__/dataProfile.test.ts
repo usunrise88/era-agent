@@ -174,3 +174,58 @@ describe('readDataProfile', () => {
     expect(readDataProfile()).toEqual({ kind: 'shared' })
   })
 })
+
+describe('resolveDataProfile for a portable build', () => {
+  const PORTABLE_LINE = '0.4.1|win|prod|packaged|portable|2026-01-02T00:00:00.000Z'
+  let data: string
+  let home: string
+
+  const resolvePortable = () =>
+    resolveDataProfile({
+      shared: { userData: data, home: shared.home },
+      own: { userData: data, home },
+      executable: EXECUTABLE,
+      keepShared: false,
+      portable: true
+    })
+
+  beforeEach(() => {
+    data = path.join(root, 'portable', 'data')
+    home = path.join(root, 'portable', 'era-agent-home')
+    write(path.join(data, 'Data', 'cherrystudio.sqlite'), 'invented')
+  })
+
+  // Its database is already in place, which for an installed build would mean "nothing to move".
+  it('moves the home folder beside data that Era has run on, and nothing else', () => {
+    write(path.join(data, 'version.log'), `${PORTABLE_LINE}\n`)
+
+    expect(resolvePortable()).toEqual({
+      kind: 'migrate',
+      source: { userData: data, home: shared.home },
+      target: { userData: data, home },
+      copyUserData: false,
+      portable: true
+    })
+  })
+
+  it("takes nothing from Cherry Studio's home folder into a data folder Era never ran on", () => {
+    write(path.join(data, 'version.log'), `${CHERRY_LINES.join('\n')}\n`)
+
+    expect(resolvePortable()).toEqual({ kind: 'own', userData: data, home })
+  })
+
+  it('does not move again once the home folder is committed', () => {
+    write(path.join(data, 'version.log'), `${PORTABLE_LINE}\n`)
+    write(path.join(home, PROFILE_RECORD_FILE), '{}')
+
+    expect(resolvePortable()).toEqual({ kind: 'own', userData: data, home })
+  })
+
+  it('is not moved by a folder choice Cherry Studio saved beside it', () => {
+    const chosen = path.join(root, 'cherry-chosen')
+    fs.mkdirSync(chosen)
+    bootConfig({ 'app.user_data_path': { [EXECUTABLE]: chosen } })
+
+    expect(resolvePortable()).toEqual({ kind: 'own', userData: data, home })
+  })
+})

@@ -18,7 +18,13 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
-import { type DataProfile, readDataProfile, SHARED_HOME_DIRNAME } from './dataProfile'
+import {
+  type DataProfile,
+  getOwnIdentity,
+  getPortableLogsDir,
+  readDataProfile,
+  SHARED_HOME_DIRNAME
+} from './dataProfile'
 
 export const CHERRY_HOME_DIRNAME = SHARED_HOME_DIRNAME
 
@@ -101,15 +107,17 @@ if (!app.isPackaged) {
         ? app.getPath('logs') + resolveDevUserDataSuffix()
         : path.join(resolveDevUserDataPath(), 'logs')
   )
+} else if (DATA_PROFILE.kind === 'migrate') {
+  // The folder being copied must not change under the copy.
+  app.setAppLogsPath(path.join(app.getPath('temp'), getOwnIdentity()!.tempDirName, 'migration-logs'))
+} else if (getPortableLogsDir()) {
+  app.setAppLogsPath(getPortableLogsDir()!)
 } else if (DATA_PROFILE.kind === 'own') {
   app.setAppLogsPath(
     process.platform === 'darwin'
       ? path.join(os.homedir(), 'Library', 'Logs', path.basename(DATA_PROFILE.userData))
       : path.join(DATA_PROFILE.userData, 'logs')
   )
-} else if (DATA_PROFILE.kind === 'migrate') {
-  // The folder being copied must not change under the copy.
-  app.setAppLogsPath(path.join(app.getPath('temp'), path.basename(DATA_PROFILE.target.userData), 'migration-logs'))
 }
 
 /**

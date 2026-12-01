@@ -215,6 +215,8 @@
   "dialog.pdf_files": "Файлы PDF",
   "dialog.png_image": "PNG-изображение",
   "dialog.profile_migration.busy_detail": "{{brandName}} нужно скопировать данные в свою папку, но сейчас их использует Cherry Studio или другое окно {{brandName}}. Закройте программу и повторите. Ничего не изменено.",
+  "dialog.profile_migration.busy_portable_detail": "{{brandName}} нужно скопировать настройки в свою папку, но сейчас эти данные использует другое окно {{brandName}}. Закройте его и повторите. Ничего не изменено.",
+  "dialog.profile_migration.busy_portable_title": "Закройте другое окно {{brandName}}, чтобы продолжить",
   "dialog.profile_migration.busy_title": "Закройте Cherry Studio, чтобы продолжить",
   "dialog.profile_migration.continue": "Продолжить на прежней папке",
   "dialog.profile_migration.copying": "Копируются ваши данные. Прежняя папка не изменяется.",
