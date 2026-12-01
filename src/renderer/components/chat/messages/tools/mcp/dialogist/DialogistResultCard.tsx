@@ -1,46 +1,26 @@
-import {
-  ArrowUpRight,
-  BookOpen,
-  Bot,
-  ChartColumn,
-  CircleAlert,
-  CircleUserRound,
-  FlaskConical,
-  type LucideIcon,
-  Phone
-} from 'lucide-react'
+import { ArrowUpRight, BookOpen, Bot, ChartColumn, FlaskConical, type LucideIcon, Phone } from 'lucide-react'
 import { type FC, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  Badge,
-  Button,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from '@cherrystudio/ui'
+import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@cherrystudio/ui'
 import { useMessageDisclosureState } from '@renderer/components/chat/messages/hooks/useMessageDisclosureState'
 import ChatMarkdown from '@renderer/components/chat/messages/markdown/ChatMarkdown'
 import { useOptionalMessageListActions } from '@renderer/components/chat/messages/MessageListProvider'
 import type { Citation } from '@renderer/types/message'
 import { cn } from '@renderer/utils/style'
-import type {
-  DialogistBlock,
-  DialogistCard,
-  DialogistProduct,
-  DialogistRow,
-  DialogistSource,
-  DialogistView
+import {
+  type DialogistBlock,
+  type DialogistCard,
+  type DialogistPassage,
+  type DialogistProduct,
+  type DialogistRow,
+  type DialogistSource,
+  type DialogistView,
+  resolveDialogistPath
 } from '@shared/ai/dialogist'
 
 import {
   cardTitle,
-  type DialogistErrorKind,
-  ERROR_KEYS,
   formatFact,
   formatLabel,
   formatNumber,
@@ -49,14 +29,12 @@ import {
   formatUnit,
   PRODUCT_NAMES,
   type StatusTone,
-  statusView,
-  VIEW_KEYS
+  statusView
 } from './dialogistLabels'
 
 export const PRODUCT_ICONS: Record<DialogistProduct, LucideIcon> = {
   atlas: BookOpen,
   forge: Bot,
-  platform: CircleUserRound,
   polygon: FlaskConical,
   prism: ChartColumn,
   secondchain: Phone
@@ -81,13 +59,26 @@ interface Scope {
   messageId: string
 }
 
-const CardLink: FC<{ href: string; children: ReactNode; className?: string }> = ({ href, children, className }) => {
+/** Where the card's product is: its name for labels, and its address when provisioning gave one. */
+interface Product {
+  product: DialogistProduct
+  productUrl?: string
+}
+
+const CardLink: FC<{ href: string; children: ReactNode; className?: string; label?: string }> = ({
+  href,
+  children,
+  className,
+  label
+}) => {
   const actions = useOptionalMessageListActions()
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
+      aria-label={label}
+      title={label}
       className={cn('text-link underline-offset-2 hover:underline focus-visible:underline', className)}
       onClick={(event) => {
         if (actions?.openDialogistProductUrl?.(href)) {
@@ -103,25 +94,51 @@ const CardLink: FC<{ href: string; children: ReactNode; className?: string }> = 
   )
 }
 
-const Shell: FC<{
-  product: DialogistProduct
-  view: DialogistView
-  title: string
-  subtitle?: string
-  productUrl?: string
-  icon?: LucideIcon
-  busy?: boolean
-  children?: ReactNode
-}> = ({ product, view, title, subtitle, productUrl, icon, busy, children }) => {
+/** The arrow at a list entry's right edge: its page in the product, or the web address it came from. */
+function OpenEntry({
+  title,
+  href,
+  path,
+  product,
+  productUrl
+}: Product & { title: string; href?: string; path?: string }) {
   const { t } = useTranslation()
-  const Icon = icon ?? PRODUCT_ICONS[product]
+  const page = productUrl && path ? resolveDialogistPath(productUrl, path) : undefined
+  const target = href ?? page
+  if (!target) return null
+  return (
+    <CardLink
+      href={target}
+      label={
+        href
+          ? t('message.tools.dialogist.open_entry', { title })
+          : t('message.tools.dialogist.open_entry_in', { title, product: PRODUCT_NAMES[product] })
+      }
+      className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-muted focus-visible:bg-muted">
+      <ArrowUpRight aria-hidden className="size-3.5" />
+    </CardLink>
+  )
+}
+
+const Shell: FC<
+  Product & {
+    view: DialogistView
+    title: string
+    subtitle?: string
+    path?: string
+    children?: ReactNode
+  }
+> = ({ product, view, title, subtitle, productUrl, path, children }) => {
+  const { t } = useTranslation()
+  const Icon = PRODUCT_ICONS[product]
+  // A card of an older message has no page: it opens the product itself.
+  const target = productUrl && (resolveDialogistPath(productUrl, path) ?? productUrl)
   return (
     <section
       data-testid="dialogist-card"
       data-product={product}
       data-view={view}
       aria-label={title}
-      aria-busy={busy || undefined}
       className="my-1 w-full min-w-0 max-w-2xl overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
       <header className="flex min-w-0 items-center gap-2.5 px-3.5 py-2.5">
         <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
@@ -131,8 +148,8 @@ const Shell: FC<{
           <div className="truncate font-semibold text-[13.5px] leading-5">{title}</div>
           {subtitle && <div className="break-words text-muted-foreground text-xs">{subtitle}</div>}
         </div>
-        {productUrl && (
-          <CardLink href={productUrl} className="flex shrink-0 items-center gap-0.5 text-xs">
+        {target && (
+          <CardLink href={target} className="flex shrink-0 items-center gap-0.5 text-xs">
             <span className="max-[420px]:sr-only">
               {t('message.tools.dialogist.open_in', { product: PRODUCT_NAMES[product] })}
             </span>
@@ -190,7 +207,7 @@ const StatusBadge: FC<{ status: string }> = ({ status }) => {
   )
 }
 
-const RowItem: FC<{ row: DialogistRow }> = ({ row }) => {
+const RowItem: FC<Product & { row: DialogistRow }> = ({ row, product, productUrl }) => {
   const { t, i18n } = useTranslation()
   const title = formatTitle(row.title, t, i18n.language)
   const facts = row.facts?.map((fact) => formatFact(fact, t, i18n.language)).join(' · ')
@@ -198,7 +215,7 @@ const RowItem: FC<{ row: DialogistRow }> = ({ row }) => {
     <li className={cn('flex min-w-0 items-center gap-3 px-3.5 py-2', SectionClass)}>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium text-sm" title={title}>
-          {row.href ? <CardLink href={row.href}>{title}</CardLink> : title}
+          {title}
         </div>
         {facts && (
           <div className="line-clamp-2 break-words text-muted-foreground text-xs" title={facts}>
@@ -208,17 +225,22 @@ const RowItem: FC<{ row: DialogistRow }> = ({ row }) => {
         {row.note && <div className="line-clamp-3 break-words text-foreground text-xs">{row.note}</div>}
       </div>
       {row.status && <StatusBadge status={row.status} />}
+      <OpenEntry title={title} href={row.href} path={row.path} product={product} productUrl={productUrl} />
     </li>
   )
 }
 
-const RowsBlock: FC<{ block: Extract<DialogistBlock, { type: 'rows' }>; scope: Scope }> = ({ block, scope }) => {
+const RowsBlock: FC<Product & { block: Extract<DialogistBlock, { type: 'rows' }>; scope: Scope }> = ({
+  block,
+  scope,
+  ...at
+}) => {
   const { visible, toggle } = useCollapsed(block.rows, COLLAPSED.rows, scope)
   return (
     <>
       <ul className="m-0 list-none p-0">
         {visible.map((row, index) => (
-          <RowItem key={index} row={row} />
+          <RowItem key={index} row={row} {...at} />
         ))}
       </ul>
       <Footer toggle={toggle} more={block.more} />
@@ -226,9 +248,24 @@ const RowsBlock: FC<{ block: Extract<DialogistBlock, { type: 'rows' }>; scope: S
   )
 }
 
-const PassagesBlock: FC<{ block: Extract<DialogistBlock, { type: 'passages' }>; scope: Scope }> = ({
+const PassageSource: FC<Product & { passage: DialogistPassage }> = ({ passage, product, productUrl }) => {
+  const name = passage.title ?? passage.context
+  if (!name) return null
+  return (
+    <div className="mt-1 flex min-w-0 items-center gap-3 pl-3.5 text-xs">
+      <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3">
+        {passage.title && <span className="min-w-0 break-all">{passage.title}</span>}
+        {passage.context && <span className="text-muted-foreground">{passage.context}</span>}
+      </div>
+      <OpenEntry title={name} href={passage.href} path={passage.path} product={product} productUrl={productUrl} />
+    </div>
+  )
+}
+
+const PassagesBlock: FC<Product & { block: Extract<DialogistBlock, { type: 'passages' }>; scope: Scope }> = ({
   block,
-  scope
+  scope,
+  ...at
 }) => {
   const { visible, toggle } = useCollapsed(block.items, COLLAPSED.passages, scope)
   return (
@@ -239,19 +276,7 @@ const PassagesBlock: FC<{ block: Extract<DialogistBlock, { type: 'passages' }>; 
             <blockquote className="m-0 line-clamp-4 whitespace-pre-line break-words border-primary border-l-2 pl-3 text-[13px] leading-relaxed">
               {passage.text}
             </blockquote>
-            {(passage.title || passage.context) && (
-              <div className="mt-1 flex min-w-0 flex-wrap justify-between gap-x-3 pl-3.5 text-xs">
-                {passage.title &&
-                  (passage.href ? (
-                    <CardLink href={passage.href} className="min-w-0 break-all">
-                      {passage.title}
-                    </CardLink>
-                  ) : (
-                    <span className="min-w-0 break-all">{passage.title}</span>
-                  ))}
-                {passage.context && <span className="text-muted-foreground">{passage.context}</span>}
-              </div>
-            )}
+            <PassageSource passage={passage} {...at} />
           </li>
         ))}
       </ol>
@@ -420,22 +445,14 @@ const OutcomesBlock: FC<{ block: Extract<DialogistBlock, { type: 'outcomes' }> }
   )
 }
 
-const MESSAGE_KEYS: Record<Extract<DialogistBlock, { type: 'message' }>['message'], string> = {
-  done: 'message.tools.dialogist.done',
-  empty: 'message.tools.dialogist.empty',
-  not_connected: 'message.tools.dialogist.not_connected',
-  raw_only: 'message.tools.dialogist.raw_only'
-}
-
-const Block: FC<{ block: DialogistBlock; scope: Scope }> = ({ block, scope }) => {
-  const { t } = useTranslation()
+const Block: FC<Product & { block: DialogistBlock; scope: Scope }> = ({ block, scope, ...at }) => {
   switch (block.type) {
     case 'answer':
       return <AnswerBlock block={block} scope={scope} />
     case 'rows':
-      return <RowsBlock block={block} scope={scope} />
+      return <RowsBlock block={block} scope={scope} {...at} />
     case 'passages':
-      return <PassagesBlock block={block} scope={scope} />
+      return <PassagesBlock block={block} scope={scope} {...at} />
     case 'table':
       return <TableBlock block={block} scope={scope} />
     case 'stats':
@@ -444,14 +461,6 @@ const Block: FC<{ block: DialogistBlock; scope: Scope }> = ({ block, scope }) =>
       return <FieldsBlock block={block} />
     case 'outcomes':
       return <OutcomesBlock block={block} />
-    case 'quote':
-      return (
-        <blockquote className="m-0 mx-3.5 my-3 whitespace-pre-wrap break-words border-primary border-l-2 pl-3 text-sm leading-relaxed">
-          {block.text}
-        </blockquote>
-      )
-    case 'message':
-      return <p className="m-0 px-3.5 py-2.5 text-muted-foreground text-sm">{t(MESSAGE_KEYS[block.message])}</p>
   }
 }
 
@@ -464,6 +473,7 @@ export const DialogistResultCard: FC<{ card: DialogistCard; productUrl?: string 
   const { t, i18n } = useTranslation()
   const subtitle = [
     PRODUCT_NAMES[card.product],
+    card.created && t('message.tools.dialogist.created_now'),
     card.subject,
     card.period && formatPeriod(card.period, i18n.language),
     card.total && formatUnit(card.total.unit, card.total.value, t, i18n.language)
@@ -476,48 +486,19 @@ export const DialogistResultCard: FC<{ card: DialogistCard; productUrl?: string 
       view={card.view}
       title={cardTitle(card, t, i18n.language)}
       subtitle={subtitle}
-      productUrl={productUrl}>
-      {card.blocks.map((block, index) => (
-        <div key={index} className={SectionClass}>
-          <Block block={block} scope={{ id: `${id}:${index}`, messageId }} />
-        </div>
-      ))}
+      productUrl={productUrl}
+      path={card.path}>
+      {card.blocks.length > 0 &&
+        card.blocks.map((block, index) => (
+          <div key={index} className={SectionClass}>
+            <Block
+              block={block}
+              scope={{ id: `${id}:${index}`, messageId }}
+              product={card.product}
+              productUrl={productUrl}
+            />
+          </div>
+        ))}
     </Shell>
-  )
-}
-
-export const DialogistLoadingCard: FC<{ product: DialogistProduct; view: DialogistView }> = ({ product, view }) => {
-  const { t } = useTranslation()
-  return (
-    <Shell
-      product={product}
-      view={view}
-      busy
-      title={t(VIEW_KEYS[view])}
-      subtitle={`${PRODUCT_NAMES[product]} · ${t('common.loading')}`}>
-      <div className="grid gap-2 px-3.5 py-3">
-        <Skeleton className="h-2.5 w-11/12 motion-reduce:animate-none" />
-        <Skeleton className="h-2.5 w-3/4 motion-reduce:animate-none" />
-        <Skeleton className="h-2.5 w-1/2 motion-reduce:animate-none" />
-      </div>
-    </Shell>
-  )
-}
-
-export const DialogistErrorCard: FC<{ product: DialogistProduct; view: DialogistView; error: DialogistErrorKind }> = ({
-  product,
-  view,
-  error
-}) => {
-  const { t } = useTranslation()
-  const name = PRODUCT_NAMES[product]
-  return (
-    <Shell
-      product={product}
-      view={view}
-      icon={CircleAlert}
-      title={t(ERROR_KEYS[error].title, { product: name })}
-      subtitle={`${name} · ${t(ERROR_KEYS[error].hint)}`}
-    />
   )
 }

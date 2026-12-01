@@ -3,7 +3,14 @@
 import { isToolUIPart } from 'ai'
 
 import type { McpToolResponse } from '@renderer/types/mcpTool'
-import { buildDialogistCard, DIALOGIST_CARD_KEY, type DialogistCard, dialogistCardSchema } from '@shared/ai/dialogist'
+import {
+  buildDialogistCard,
+  DIALOGIST_CARD_KEY,
+  type DialogistCard,
+  dialogistCardSchema,
+  hasDialogistCard,
+  isDialogistCardShown
+} from '@shared/ai/dialogist'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
 import { buildToolResponseFromPart } from '../../toolResponse'
@@ -21,12 +28,16 @@ export function storedCard(part: CherryMessagePart): DialogistCard | undefined {
   return parsed.success ? parsed.data : undefined
 }
 
-/** The stored card, or one built from the answer the part still carries (other runtimes, older messages). */
+/**
+ * The stored card, or one built from the answer the part still carries (other runtimes, older messages).
+ * Today's rules decide for both, so a message saved earlier shows no card the app would not draw now.
+ */
 export function cardOfCall(
   call: McpToolResponse,
   stored: DialogistCard | undefined,
   response: unknown
 ): DialogistCard | null {
-  if (stored) return stored
+  if (!hasDialogistCard(call.tool.name, call.arguments)) return null
+  if (stored) return isDialogistCardShown(stored) ? stored : null
   return response === undefined ? null : buildDialogistCard(call.tool.name, response, call.arguments)
 }

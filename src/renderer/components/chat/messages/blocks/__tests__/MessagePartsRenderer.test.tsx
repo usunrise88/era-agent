@@ -345,9 +345,7 @@ vi.mock('../TranslationBlock', () => ({
 vi.mock('../BlockErrorFallback', () => ({ __esModule: true, default: () => null }))
 // Only where the card lands is under test here; its content has its own tests.
 vi.mock('../../tools/mcp/dialogist/DialogistResultCard', () => ({
-  DialogistResultCard: ({ card }: any) => <div data-testid="mock-dialogist-card">{card.view}</div>,
-  DialogistLoadingCard: () => null,
-  DialogistErrorCard: () => null
+  DialogistResultCard: ({ card }: any) => <div data-testid="mock-dialogist-card">{card.view}</div>
 }))
 vi.mock('../PlaceholderBlock', async (importOriginal) => ({
   ...(await importOriginal<typeof PlaceholderBlockModule>()),
@@ -517,7 +515,7 @@ describe('MessagePartsRenderer', () => {
               v: 1,
               product: 'atlas',
               view: 'knowledge_bases',
-              blocks: [{ type: 'message', message: 'empty' }]
+              blocks: [{ type: 'rows', rows: [{ title: { kind: 'text', text: 'Регламенты' } }] }]
             }
           }
         }

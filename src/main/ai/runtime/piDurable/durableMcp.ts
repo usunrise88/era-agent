@@ -13,6 +13,9 @@ import { buildPiMcpToolName } from '../pi/piMcpExtension'
 
 const logger = loggerService.withContext('durableMcp')
 
+/** Dialogist tools whose cards name ids by the Prism catalog. */
+const NAMED_BY_CATALOG = new Set(['prism_query', 'prism_conversation_get'])
+
 /** A single MCP answer can otherwise pour tens of thousands of tokens into the next full-context request. */
 export const MAX_MCP_TEXT_BYTES = 16 * 1024
 
@@ -81,7 +84,7 @@ export async function createDurableMcp(servers: Record<string, AgentMcpServer>) 
       } while (cursor)
       const serverId = server.id ?? server.name
       const names = catalog.map((tool) => buildPiMcpToolName(serverId, tool.name))
-      // Prism answers a query with column ids only; their names for people come from its catalog. It is
+      // Prism answers with column and robot ids only; their names for people come from its catalog. It is
       // taken from the model's own catalog call when there was one, else asked once for the cards.
       const canReadCatalog = server.dialogist && catalog.some((tool) => tool.name === 'prism_catalog')
       let prismTitles: PrismTitles | undefined
@@ -92,7 +95,7 @@ export async function createDurableMcp(servers: Record<string, AgentMcpServer>) 
           if ('content' in answer && answer.isError !== true)
             prismTitles = readPrismTitles(answer.structuredContent ?? {})
         } catch (error) {
-          logger.warn('Statistics card keeps the column ids: the catalog did not answer', error as Error)
+          logger.warn('Prism cards keep the ids: the catalog did not answer', error as Error)
         }
         return prismTitles
       }
@@ -134,10 +137,15 @@ export async function createDurableMcp(servers: Record<string, AgentMcpServer>) 
                     tool.name,
                     structured ?? content,
                     args,
-                    tool.name === 'prism_query' ? await readTitles(context.abortSignal) : undefined
+                    NAMED_BY_CATALOG.has(tool.name) ? await readTitles(context.abortSignal) : undefined
                   )
                 : null
-              const details = card ? { [DIALOGIST_CARD_KEY]: card as JsonValue } : structured
+              // A Dialogist call carries its card or nothing: a whole copy can cost a script's result its retention.
+              const details = card
+                ? { [DIALOGIST_CARD_KEY]: card as JsonValue }
+                : server.dialogist
+                  ? undefined
+                  : structured
               // The model reads `output` only: details and structuredOutput are UI and program contracts, not context.
               return {
                 output: boundMcpContent(content),

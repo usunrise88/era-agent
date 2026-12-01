@@ -13,13 +13,15 @@ const SERVER = 'server-dialogist'
 const ID = '0197a1b2-3c4d-7e5f-8a9b-0c1d2e3f4a5b'
 
 const openExternalUrl = vi.fn()
-const openDialogistProductUrl = vi.fn((url: string) => url.startsWith('https://atlas.example.com'))
+const openDialogistProductUrl = vi.fn((url: string) => /^https:\/\/(atlas|forge)\./.test(url))
 const getResult = vi.fn()
+/** The product addresses provisioning gave for the organization signed in now. */
+const products: Record<string, string> = {}
 
 vi.mock('@renderer/components/chat/messages/MessageListProvider', () => ({
   useOptionalMessageListUi: () => ({
     isDialogistServer: (serverId: string) => serverId === SERVER,
-    getDialogistProductUrl: (product: string) => (product === 'atlas' ? 'https://atlas.example.com' : undefined)
+    getDialogistProductUrl: (product: string) => products[product]
   }),
   useOptionalMessageListActions: () => ({ openExternalUrl, openDialogistProductUrl }),
   useOptionalMessageListTopicId: () => 'agent-session:s',
@@ -60,13 +62,9 @@ const stored = (tool: string, payload: unknown, args?: unknown) => ({
   card: buildDialogistCard(tool, payload, args)
 })
 
-function renderCards(parts: CherryMessagePart[], isActive = false) {
+function renderCards(parts: CherryMessagePart[]) {
   return render(
-    <DialogistCards
-      messageId="message-1"
-      isActive={isActive}
-      entries={parts.map((value, index) => ({ part: value, index }))}
-    />
+    <DialogistCards messageId="message-1" entries={parts.map((value, index) => ({ part: value, index }))} />
   )
 }
 
@@ -82,6 +80,7 @@ const bases = (count: number) =>
 beforeEach(async () => {
   await i18n.changeLanguage('en-US')
   getResult.mockReturnValue({ output: undefined, isLoading: false })
+  Object.assign(products, { atlas: 'https://atlas.example.com', forge: 'https://forge.example.com' })
 })
 afterEach(() => {
   vi.clearAllMocks()
@@ -153,11 +152,14 @@ describe('DialogistCards', () => {
     view.unmount()
   })
 
-  it('opens a product address as its mini app and any other link outside', async () => {
+  it('keeps answer sources as numbered links and opens the cited base from the header', async () => {
     renderCards([
       part(
         'atlas_ask',
-        stored('atlas_ask', { answer: 'Да [1].', sources: [{ title: 'Регламент', uri: 'https://example.com/r' }] })
+        stored('atlas_ask', {
+          answer: 'Да [1].',
+          sources: [{ knowledge_base_id: 'base-1', title: 'Регламент', uri: 'https://example.com/r' }]
+        })
       )
     ])
 
@@ -165,8 +167,113 @@ describe('DialogistCards', () => {
     expect(openExternalUrl).toHaveBeenLastCalledWith('https://example.com/r')
 
     await userEvent.click(screen.getByRole('link', { name: 'Open in Atlas' }))
-    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://atlas.example.com')
+    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://atlas.example.com/kb/base-1')
     expect(openExternalUrl).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens each entry by the arrow beside it, with the name as plain text', async () => {
+    renderCards([
+      part('forge_agents_list', stored('forge_agents_list', { agents: [{ id: 'sales', name: 'Первая линия' }] }))
+    ])
+    const row = screen.getByRole('listitem')
+
+    expect(within(row).getAllByRole('link')).toHaveLength(1)
+    await userEvent.click(within(row).getByRole('link', { name: 'Open “Первая линия” in Forge' }))
+    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://forge.example.com/agents/sales')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open in Forge' }))
+    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://forge.example.com/agents')
+  })
+
+  it('resolves the stored page against the organization signed in now', async () => {
+    products.forge = 'https://other.example.org/forge'
+    renderCards([part('forge_agent_get', stored('forge_agent_get', { id: 'sales', name: 'А' }))])
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open in Forge' }))
+    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://other.example.org/forge/agents/sales')
+  })
+
+  it('labels a web address as the entry itself, not as a page of the product', async () => {
+    renderCards([
+      part(
+        'atlas_sources_list',
+        stored('atlas_sources_list', { items: [{ uri: 'https://example.com/faq', status: 'ready' }] }, { kb: 'b1' })
+      )
+    ])
+
+    const link = within(screen.getByRole('listitem')).getByRole('link', { name: 'Open “example.com/faq”' })
+    await userEvent.click(link)
+    expect(openExternalUrl).toHaveBeenLastCalledWith('https://example.com/faq')
+  })
+
+  it('sends a message saved without pages to the product itself', async () => {
+    const card = {
+      v: 1,
+      product: 'forge',
+      view: 'agents',
+      blocks: [{ type: 'rows', rows: [{ title: { kind: 'text', text: 'Старая запись' } }] }]
+    }
+    renderCards([part('forge_agents_list', { output: 'cut off', card })])
+
+    expect(within(screen.getByRole('listitem')).queryByRole('link')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Open in Forge' }))
+    expect(openDialogistProductUrl).toHaveBeenLastCalledWith('https://forge.example.com')
+  })
+
+  it('shows what a call created, marked as new', () => {
+    renderCards([part('forge_agent_create', stored('forge_agent_create', { id: 'sales', name: 'Продажи' }))])
+
+    expect(screen.getByRole('region', { name: 'Agent' })).toHaveTextContent('Forge · Created · Продажи')
+    expect(screen.getByRole('link', { name: 'Open in Forge' })).toHaveAttribute(
+      'href',
+      'https://forge.example.com/agents/sales'
+    )
+  })
+
+  const saved = (view: string, blocks: unknown[]) => ({ v: 1, product: 'prism', view, blocks })
+
+  it.each([
+    ['a failed call', part('forge_agents_list', { state: 'output-error', errorText: 'forge answered 403: forbidden' })],
+    [
+      'an answer that is an MCP error',
+      part('atlas_kb_list', { output: { content: [{ type: 'text', text: 'atlas answered 503' }], isError: true } })
+    ],
+    ['a running call', part('polygon_runs_list', { state: 'input-available' })],
+    ['a call waiting for approval', part('forge_agent_create', { state: 'approval-requested' })],
+    ['an empty answer', part('atlas_kb_list', { output: [] })],
+    [
+      'a saved card of the removed neutral view',
+      part('prism_catalog', {
+        output: { entities: [{ name: 'conversation' }] },
+        card: saved('result', [{ type: 'rows', rows: [{ title: { kind: 'text', text: 'conversation' } }] }])
+      })
+    ],
+    [
+      'a saved empty statistics card',
+      part('prism_query', {
+        output: { columns: [{ name: 'conversation.count', role: 'measure' }], rows: [] },
+        card: saved('statistics', [{ type: 'message', message: 'empty' }])
+      })
+    ],
+    [
+      'a saved test conversation card, though it still fits the card shape',
+      part('forge_session_turn', {
+        output: { reply: 'Здравствуйте!' },
+        card: saved('statistics', [{ type: 'fields', items: [] }])
+      })
+    ],
+    [
+      'a saved connection card',
+      part('whoami', {
+        output: { user: { name: 'Анна' } },
+        card: saved('statistics', [
+          { type: 'fields', items: [{ label: { text: 'user' }, value: { kind: 'text', text: 'Анна' } }] }
+        ])
+      })
+    ]
+  ])('draws nothing for %s', (_name, value) => {
+    renderCards([value])
+    expect(screen.queryByTestId('dialogist-card')).not.toBeInTheDocument()
   })
 
   it('gives a tool of another server no card, whatever it is called', () => {
@@ -177,54 +284,30 @@ describe('DialogistCards', () => {
   it('builds the card from the answer when none was stored', () => {
     // The assistant chat stores the whole MCP result with the server in its metadata.
     renderCards([
-      part('whoami', {
+      part('atlas_kb_list', {
         output: {
-          content: [{ type: 'text', text: JSON.stringify({ user: { name: 'Анна' }, org: { name: 'Ромашка' } }) }],
-          metadata: { type: 'mcp', name: 'whoami', serverId: SERVER, serverName: '@cherry/dialogist' }
+          content: [{ type: 'text', text: JSON.stringify(bases(1)) }],
+          metadata: { type: 'mcp', name: 'atlas_kb_list', serverId: SERVER, serverName: '@cherry/dialogist' }
         }
       })
     ])
-    expect(screen.getByRole('region', { name: 'Connection' })).toHaveTextContent('Ромашка')
+    expect(screen.getByRole('region', { name: 'Knowledge bases' })).toHaveTextContent('База 1')
   })
 
-  it('reads an oversized answer on demand when no card was stored', () => {
+  it('reads an oversized answer on demand when no card was stored, but not for a tool without a card', () => {
     getResult.mockImplementation((ref) => ({
       output: ref ? { items: [{ uri: 'Сайт', status: 'ready' }] } : undefined,
       isLoading: false
     }))
-    renderCards([
-      part('atlas_sources_list', {
-        output: { $deferredToolResult: { topicId: 'agent-session:s', messageId: 'message-1', toolCallId: 'c' } }
-      })
-    ])
+    const deferred = {
+      output: { $deferredToolResult: { topicId: 'agent-session:s', messageId: 'message-1', toolCallId: 'c' } }
+    }
+    renderCards([part('atlas_sources_list', deferred)])
     expect(screen.getByRole('region', { name: 'Sources' })).toHaveTextContent('Сайт')
-  })
 
-  it('says what failed in words, leaving the exact text to the tool block', () => {
-    renderCards([
-      part('forge_agents_list', {
-        state: 'output-error',
-        errorText: `forge answered 403: forbidden for ${ID}`
-      })
-    ])
-    const card = screen.getByRole('region', { name: 'No access to Forge' })
-    expect(card).toHaveTextContent("organization's administrator")
-    expect(card).not.toHaveTextContent(ID)
-  })
-
-  it('shows a running call while the turn runs, and nothing once it is over', () => {
-    const running = part('polygon_runs_list', { state: 'input-available' })
-    const { unmount } = renderCards([running], true)
-    expect(screen.getByRole('region', { name: 'Runs' })).toHaveAttribute('aria-busy', 'true')
-    unmount()
-
-    renderCards([running], false)
-    expect(screen.queryByTestId('dialogist-card')).not.toBeInTheDocument()
-  })
-
-  it('draws nothing while a call waits for approval', () => {
-    renderCards([part('forge_agent_create', { state: 'approval-requested' })], true)
-    expect(screen.queryByTestId('dialogist-card')).not.toBeInTheDocument()
+    getResult.mockClear()
+    renderCards([part('atlas_chunks_list', deferred)])
+    expect(getResult.mock.calls.every(([ref]) => ref === undefined)).toBe(true)
   })
 
   it('ignores a stored card it cannot read and falls back to the answer', () => {

@@ -609,8 +609,18 @@ describe('desktop Pi Durable connection', () => {
         }))
       },
       prism_query: { columns: [{ name: 'conversation.count', role: 'measure', unit: 'count' }], rows: [[7]] },
+      atlas_kb_create: { id: 'base-new', name: 'Прайс' },
+      forge_session_turn: { turn: 't1', reply: 'Здравствуйте!' },
+      prism_live: 'prism answered 503',
+      atlas_chunks_list: { items: Array.from({ length: 40 }, () => ({ text: 'щ'.repeat(600) })) },
+      prism_conversation_get: { conversation: { conv: 'conv-1', status: 'ended', robot: 'rb-1' } },
       prism_catalog: {
-        entities: [{ measures: [{ name: 'conversation.count', title: { ru: 'Диалоги', en: 'Conversations' } }] }]
+        entities: [
+          {
+            measures: [{ name: 'conversation.count', title: { ru: 'Диалоги', en: 'Conversations' } }],
+            dimensions: [{ name: 'conversation.robot', value_titles: { 'rb-1': { ru: 'Приёмная', en: 'Front desk' } } }]
+          }
+        ]
       }
     }
     mocks.catalog.mockImplementation((serverId: string) =>
@@ -627,6 +637,7 @@ describe('desktop Pi Durable connection', () => {
     mocks.callTool = async ({ name }) => {
       const payload = answers[name]
       // The server answers indented text plus structured content, with arrays wrapped as `{result}`.
+      if (typeof payload === 'string') return { content: [{ type: 'text', text: payload }], isError: true }
       return {
         content: [{ type: 'text', text: JSON.stringify(payload, null, 1) }],
         structuredContent: Array.isArray(payload) ? { result: payload } : payload
@@ -644,11 +655,15 @@ describe('desktop Pi Durable connection', () => {
         toolCallPart('ask', named('atlas_ask'), { query: 'Можно вернуть?' }),
         toolCallPart('big', named('atlas_search'), { query: 'пломбы' }),
         toolCallPart('foreign', named('atlas_kb_list', lookalike.id)),
-        toolCallPart('stats', named('prism_query'))
+        toolCallPart('stats', named('prism_query')),
+        toolCallPart('made', named('atlas_kb_create'), { query: 'Прайс' }),
+        toolCallPart('turn', named('forge_session_turn'), { query: 'Алло' }),
+        toolCallPart('down', named('prism_live')),
+        toolCallPart('journal', named('prism_conversation_get'), { query: 'conv-1' })
       ),
       calls(
         toolCallPart('script', 'codemode', {
-          code: `await tools.${named('atlas_search')}({ query: 'в скрипте' }); await tools.${named('atlas_ask')}({ query: 'q' }); return 'ok'`
+          code: `await tools.${named('atlas_search')}({ query: 'в скрипте' }); await tools.${named('atlas_ask')}({ query: 'q' }); await tools.${named('forge_session_turn')}({ query: 'q' }); await tools.${named('atlas_kb_create')}({ query: 'q' }); await tools.${named('atlas_chunks_list')}({}); return 'ok'`
         })
       ),
       assistantReply('Готово')
@@ -681,7 +696,11 @@ describe('desktop Pi Durable connection', () => {
         .map((part) => [part.toolCallId, part])
     )
     const nested = [...parts.values()].filter((part) => part.callProviderMetadata?.pi?.nested)
-    expect(nested.map((part) => part.toolName)).toEqual([named('atlas_search'), named('atlas_ask')])
+    expect(nested.map((part) => part.toolName)).toEqual(
+      ['atlas_search', 'atlas_ask', 'forge_session_turn', 'atlas_kb_create', 'atlas_chunks_list'].map((tool) =>
+        named(tool)
+      )
+    )
 
     // The renderer's own path: the tool response it builds, then the card it picks for it.
     const shown = (part: DynamicToolUIPart) => {
@@ -701,9 +720,26 @@ describe('desktop Pi Durable connection', () => {
     expect(shown(big).card).toMatchObject({ view: 'passages', subject: 'пломбы', blocks: [{ type: 'passages' }] })
     expect(shown(nested[0]).card).toMatchObject({ view: 'passages', subject: 'в скрипте' })
     expect(shown(nested[1]).card).toMatchObject({ view: 'answer' })
+    // A test conversation stays a plain line, and a made object is shown with its page, in a script too.
+    expect(shown(parts.get('turn')!).card).toBeNull()
+    expect(shown(nested[2]).card).toBeNull()
+    const made = { view: 'knowledge_base', created: true, path: '/kb/base-new' }
+    expect(shown(parts.get('made')!).card).toMatchObject(made)
+    expect(shown(nested[3]).card).toMatchObject(made)
+    // A large answer without a card is still kept for the history: no copy of it rides next to the model's text.
+    expect(shown(nested[4]).card).toBeNull()
+    expect(JSON.stringify(nested[4].output)).toContain('MCP result truncated')
+    // A refused call carries no card, whether the part ends as an error or not.
+    expect(parts.has('down') ? shown(parts.get('down')!).card : null).toBeNull()
     // The model never read the catalog, yet the figures carry the product's own names.
     expect(shown(parts.get('stats')!).card).toMatchObject({
       blocks: [{ type: 'stats', items: [{ label: { titles: { ru: 'Диалоги' } } }] }]
+    })
+
+    expect(shown(parts.get('journal')!).card).toMatchObject({
+      view: 'conversation',
+      path: '/conversations/conv-1',
+      blocks: [{ type: 'fields', items: [{ value: { titles: { ru: 'Приёмная' } } }, {}] }]
     })
 
     // Server identity: people see the name, and another server's same-named tool carries no card.

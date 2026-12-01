@@ -1,96 +1,105 @@
-import type { DialogistFact, DialogistRow } from './card'
+import type { DialogistRow } from './card'
+import { productPath } from './links'
 import {
   compact,
+  countFact,
   dateFact,
   fact,
+  fields,
   labeled,
   numberFact,
   type Payload,
   record,
   records,
   row,
+  termFact,
   text,
-  titlesOf,
   versionFact
 } from './read'
 import { listOf, rowList, type ViewBuilder } from './views'
 
-const kindFact = (value: unknown): DialogistFact | undefined => {
-  const kind = text(value, 40)
-  return kind ? { kind: 'term', group: 'agent_kind', value: kind } : undefined
-}
+const agentPath = (id: unknown) => productPath('agents', id)
+const robotPath = (id: unknown) => productPath('robots', id)
+const toolPath = (id: unknown) => productPath('tools', id)
 
 const agentStatus = (agent: Payload) =>
   agent.archived === true ? 'archived' : agent.active_version == null ? 'draft' : 'published'
 
 const agents: ViewBuilder = (payload) =>
-  rowList(listOf(payload, 'agents'), 'agents', (agent) =>
-    row(fact(agent.name), {
-      facts: compact([
-        kindFact(agent.kind),
-        versionFact(agent.active_version),
-        dateFact(agent.created_at, undefined, true)
-      ]),
-      status: agentStatus(agent)
-    })
+  rowList(
+    listOf(payload, 'agents'),
+    'agents',
+    (agent) =>
+      row(fact(agent.name), {
+        path: agentPath(agent.id),
+        facts: compact([
+          termFact('agent_kind', agent.kind),
+          versionFact(agent.active_version),
+          dateFact(agent.created_at, undefined, true)
+        ]),
+        status: agentStatus(agent)
+      }),
+    '/agents'
   )
 
-const agent: ViewBuilder = (payload) => {
+const agent: ViewBuilder = (payload, args) => {
   const body = record(payload)
   const name = text(body?.name)
   if (!body || !name) return undefined
   return {
     subject: name,
-    blocks: [
-      {
-        type: 'fields',
-        items: compact([
-          labeled('status', { kind: 'term', group: 'status', value: agentStatus(body) }),
-          labeled('version', versionFact(body.active_version)),
-          labeled('versions', numberFact(body.versions)),
-          labeled('kind', kindFact(body.kind)),
-          labeled('description', fact(body.description, undefined, 300)),
-          labeled('created', dateFact(body.created_at, undefined, true))
-        ])
-      }
-    ]
+    path: agentPath(body.id ?? args?.agent),
+    blocks: fields([
+      labeled('status', { kind: 'term', group: 'status', value: agentStatus(body) }),
+      labeled('version', versionFact(body.active_version)),
+      labeled('versions', numberFact(body.versions)),
+      labeled('kind', termFact('agent_kind', body.kind)),
+      labeled('description', fact(body.description, undefined, 300)),
+      labeled('created', dateFact(body.created_at, undefined, true))
+    ])
   }
 }
 
-/** The kinds' cards carry their names and descriptions in both languages; one still in the works says so. */
-const agentKinds: ViewBuilder = (payload) =>
-  rowList(listOf(payload, 'kinds'), 'items', (entry) => {
-    const card = record(entry.catalog)
-    const name = titlesOf(card?.name)
-    const description = titlesOf(card?.description)
-    return row(name ? { kind: 'text', text: name.en, titles: name } : fact(entry.kind), {
-      facts: compact([description ? { kind: 'text' as const, text: description.en, titles: description } : undefined]),
-      status: entry.status === 'wip' ? 'wip' : undefined
-    })
-  })
+/** The wizard answers the agent next to its version and robot; the plain call answers the agent. */
+const createdAgent: ViewBuilder = (payload) => {
+  const body = record(record(payload)?.agent) ?? record(payload)
+  const name = text(body?.name)
+  if (!body || !name) return undefined
+  return {
+    subject: name,
+    path: agentPath(body.id),
+    blocks: fields([
+      labeled('kind', termFact('agent_kind', body.kind)),
+      labeled('description', fact(body.description, undefined, 300))
+    ])
+  }
+}
 
-const versionRow = (version: Payload) =>
-  row(versionFact(version.number ?? version.version), {
-    facts: compact([fact(version.comment), dateFact(version.created_at, undefined, true)])
-  })
+/** Versions have no page of their own: the card opens the agent or the tool they belong to. */
+const ownerPath = (args: Payload | undefined) => (args?.tool ? toolPath(args.tool) : agentPath(args?.agent))
 
-const versions: ViewBuilder = (payload) => rowList(listOf(payload, 'versions'), 'versions', versionRow)
+const versions: ViewBuilder = (payload, args) =>
+  rowList(
+    listOf(payload, 'versions'),
+    'versions',
+    (version) =>
+      row(versionFact(version.number ?? version.version), {
+        facts: compact([fact(version.comment), dateFact(version.created_at, undefined, true)])
+      }),
+    ownerPath(args)
+  )
 
-const version: ViewBuilder = (payload) => {
+const version: ViewBuilder = (payload, args) => {
   const body = record(payload)
   const number = versionFact(body?.number ?? body?.version)
   if (!body || !number) return undefined
   return {
-    blocks: [
-      {
-        type: 'fields',
-        items: compact([
-          labeled('version', number),
-          labeled('comment', fact(body.comment, undefined, 300)),
-          labeled('created', dateFact(body.created_at))
-        ])
-      }
-    ]
+    path: ownerPath(args),
+    blocks: fields([
+      labeled('version', number),
+      labeled('comment', fact(body.comment, undefined, 300)),
+      labeled('created', dateFact(body.created_at))
+    ])
   }
 }
 
@@ -102,70 +111,102 @@ function robotStatus(robot: Payload): string | undefined {
 }
 
 function robotRow(robot: Payload): DialogistRow | undefined {
-  const agentVersion = record(robot.agent)?.version
   return row(fact(robot.name), {
-    facts: compact([fact(robot.code), versionFact(agentVersion)]),
+    path: robotPath(robot.id),
+    facts: compact([fact(robot.code), versionFact(record(robot.agent)?.version)]),
     status: robotStatus(robot),
     note: text(robot.era_error, 300)
   })
 }
 
-const robots: ViewBuilder = (payload) => rowList(listOf(payload, 'robots'), 'robots', robotRow)
+const robots: ViewBuilder = (payload) => rowList(listOf(payload, 'robots'), 'robots', robotRow, '/robots')
 
-const robot: ViewBuilder = (payload) => {
+const robot: ViewBuilder = (payload, args) => {
   const body = record(payload)
   const name = text(body?.name)
   if (!body || !name) return undefined
   const status = robotStatus(body)
-  const children = compact((records(body.children) ?? []).map((child) => row(fact(child.name))))
+  const children = compact(
+    (records(body.children) ?? []).map((child) => row(fact(child.name), { path: robotPath(child.id) }))
+  )
   return {
     subject: name,
+    path: robotPath(body.id ?? args?.robot),
     blocks: [
-      {
-        type: 'fields',
-        items: compact([
-          labeled('status', status ? { kind: 'term', group: 'status', value: status } : undefined),
-          labeled('error', fact(body.era_error, undefined, 300)),
-          labeled('version', versionFact(record(body.agent)?.version)),
-          labeled('versions', numberFact(body.versions)),
-          labeled('parent', fact(record(body.parent)?.name)),
-          labeled('description', fact(body.description, undefined, 300))
-        ])
-      },
+      ...fields([
+        labeled('status', status ? { kind: 'term', group: 'status', value: status } : undefined),
+        labeled('error', fact(body.era_error, undefined, 300)),
+        labeled('version', versionFact(record(body.agent)?.version)),
+        labeled('versions', numberFact(body.versions)),
+        labeled('parent', fact(record(body.parent)?.name)),
+        labeled('description', fact(body.description, undefined, 300))
+      ]),
       ...(children.length ? [{ type: 'rows' as const, rows: children }] : [])
     ]
   }
 }
 
-/** One turn of a test conversation; a failed turn carries an error code instead of a reply. */
-const testReply: ViewBuilder = (payload) => {
+const createdRobot: ViewBuilder = (payload) => {
   const body = record(payload)
-  const reply = text(body?.reply, 4000)
-  const error = text(body?.error, 200)
-  if (!body || (!reply && !error)) return undefined
-  const actions = records(body.actions)?.length
+  const name = text(body?.name)
+  if (!body || !name) return undefined
   return {
-    ...(actions && { total: { unit: 'items' as const, value: actions } }),
-    blocks: compact([
-      reply ? { type: 'quote' as const, text: reply } : undefined,
-      error ? { type: 'fields' as const, items: compact([labeled('error', fact(error))]) } : undefined
+    subject: name,
+    path: robotPath(body.id),
+    blocks: fields([
+      labeled('version', versionFact(record(body.agent)?.version)),
+      labeled('description', fact(body.description, undefined, 300))
     ])
   }
 }
 
-/** Closing a test conversation answers how it ended and, once built, its summary. */
-export const sessionEnd: ViewBuilder = (payload) => {
+const tools: ViewBuilder = (payload) =>
+  rowList(
+    listOf(payload, 'tools'),
+    'items',
+    (tool) =>
+      row(fact(tool.name) ?? fact(tool.code), {
+        path: toolPath(tool.id),
+        facts: compact([fact(tool.kind), countFact(tool.versions, 'versions')]),
+        status: tool.archived === true ? 'archived' : undefined
+      }),
+    '/tools'
+  )
+
+const tool: ViewBuilder = (payload, args) => {
   const body = record(payload)
-  if (!body || typeof body.ended !== 'boolean') return undefined
-  const summary = text(record(body.result)?.summary, 4000)
-  const outcome = labeled('outcome', fact(body.outcome))
+  const name = text(body?.name)
+  if (!body || !name) return undefined
   return {
-    blocks: compact([
-      outcome ? { type: 'fields' as const, items: [outcome] } : undefined,
-      summary ? { type: 'quote' as const, text: summary } : undefined,
-      !outcome && !summary ? { type: 'message' as const, message: 'done' as const } : undefined
+    subject: name,
+    path: toolPath(body.id ?? args?.tool),
+    blocks: fields([
+      labeled('status', body.archived === true ? { kind: 'term', group: 'status', value: 'archived' } : undefined),
+      labeled('type', fact(body.kind)),
+      labeled('versions', numberFact(body.versions)),
+      labeled('created', dateFact(body.created_at, undefined, true))
     ])
   }
 }
 
-export const forgeViews = { agent, agentKinds, agents, robot, robots, test_reply: testReply, version, versions }
+/** A tool made from a template or a scheme comes next to its first version. */
+const createdTool: ViewBuilder = (payload) => {
+  const body = record(record(payload)?.tool) ?? record(payload)
+  const name = text(body?.name)
+  if (!body || !name) return undefined
+  return { subject: name, path: toolPath(body.id), blocks: fields([labeled('type', fact(body.kind))]) }
+}
+
+export const forgeViews = {
+  agent,
+  agents,
+  createdAgent,
+  createdRobot,
+  createdTool,
+  robot,
+  robots,
+  tool,
+  tools,
+  version,
+  versions
+}

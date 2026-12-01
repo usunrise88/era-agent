@@ -13,51 +13,44 @@ import type {
 export const PRODUCT_NAMES = {
   atlas: 'Atlas',
   forge: 'Forge',
-  platform: 'Dialogist',
   polygon: 'Polygon',
   prism: 'Prism',
   secondchain: 'SecondChain'
 } as const
 
-export const VIEW_KEYS: Record<DialogistView, string> = {
-  account: 'message.tools.dialogist.view.account',
+const VIEW_KEYS: Record<DialogistView, string> = {
   agent: 'message.tools.dialogist.view.agent',
-  agent_kinds: 'message.tools.dialogist.view.agent_kinds',
   agents: 'message.tools.dialogist.view.agents',
   answer: 'message.tools.dialogist.view.answer',
   calls: 'message.tools.dialogist.view.calls',
-  chunks: 'message.tools.dialogist.view.chunks',
   comparison: 'message.tools.dialogist.view.comparison',
   comparisons: 'message.tools.dialogist.view.comparisons',
+  conversation: 'message.tools.dialogist.view.conversation',
+  costs: 'message.tools.dialogist.view.costs',
+  dashboard: 'message.tools.dialogist.view.dashboard',
   dashboards: 'message.tools.dialogist.view.dashboards',
-  endpoints: 'message.tools.dialogist.view.endpoints',
-  jobs: 'message.tools.dialogist.view.jobs',
   knowledge_base: 'message.tools.dialogist.view.knowledge_base',
   knowledge_bases: 'message.tools.dialogist.view.knowledge_bases',
   live: 'message.tools.dialogist.view.live',
-  models: 'message.tools.dialogist.view.models',
   passages: 'message.tools.dialogist.view.passages',
-  prompts: 'message.tools.dialogist.view.prompts',
-  result: 'message.tools.dialogist.view.result',
   robot: 'message.tools.dialogist.view.robot',
   robots: 'message.tools.dialogist.view.robots',
   run: 'message.tools.dialogist.view.run',
   run_report: 'message.tools.dialogist.view.run_report',
   runs: 'message.tools.dialogist.view.runs',
+  scenario: 'message.tools.dialogist.view.scenario',
   scenarios: 'message.tools.dialogist.view.scenarios',
-  secrets: 'message.tools.dialogist.view.secrets',
   session: 'message.tools.dialogist.view.session',
   sessions: 'message.tools.dialogist.view.sessions',
   sources: 'message.tools.dialogist.view.sources',
   statistics: 'message.tools.dialogist.view.statistics',
+  suite: 'message.tools.dialogist.view.suite',
   suites: 'message.tools.dialogist.view.suites',
-  templates: 'message.tools.dialogist.view.templates',
-  test_reply: 'message.tools.dialogist.view.test_reply',
+  tool: 'message.tools.dialogist.view.tool',
   tools: 'message.tools.dialogist.view.tools',
-  variables: 'message.tools.dialogist.view.variables',
+  usage: 'message.tools.dialogist.view.usage',
   version: 'message.tools.dialogist.view.version',
-  versions: 'message.tools.dialogist.view.versions',
-  voices: 'message.tools.dialogist.view.voices'
+  versions: 'message.tools.dialogist.view.versions'
 }
 
 const FIELD_KEYS: Record<DialogistField, string> = {
@@ -65,38 +58,52 @@ const FIELD_KEYS: Record<DialogistField, string> = {
   average_score: 'message.tools.dialogist.field.average_score',
   busy_robots: 'message.tools.dialogist.field.busy_robots',
   caller: 'message.tools.dialogist.field.caller',
+  calls: 'message.tools.dialogist.field.calls',
   change: 'message.tools.dialogist.field.change',
   chunks: 'message.tools.dialogist.field.chunks',
   comment: 'message.tools.dialogist.field.comment',
   configuration: 'message.tools.dialogist.field.configuration',
-  conversation_texts: 'message.tools.dialogist.field.conversation_texts',
+  configurations: 'message.tools.dialogist.field.configurations',
   created: 'message.tools.dialogist.field.created',
   description: 'message.tools.dialogist.field.description',
   dialogs: 'message.tools.dialogist.field.dialogs',
+  direction: 'message.tools.dialogist.field.direction',
   duration: 'message.tools.dialogist.field.duration',
-  email: 'message.tools.dialogist.field.email',
   ended_by: 'message.tools.dialogist.field.ended_by',
   error: 'message.tools.dialogist.field.error',
   failed: 'message.tools.dialogist.field.failed',
   goals: 'message.tools.dialogist.field.goals',
   kind: 'message.tools.dialogist.field.kind',
+  minutes: 'message.tools.dialogist.field.minutes',
   model: 'message.tools.dialogist.field.model',
+  month: 'message.tools.dialogist.field.month',
   name: 'message.tools.dialogist.field.name',
-  organization: 'message.tools.dialogist.field.organization',
   outcome: 'message.tools.dialogist.field.outcome',
   parent: 'message.tools.dialogist.field.parent',
   passed: 'message.tools.dialogist.field.passed',
   previous: 'message.tools.dialogist.field.previous',
   progress: 'message.tools.dialogist.field.progress',
+  repeats: 'message.tools.dialogist.field.repeats',
+  requests: 'message.tools.dialogist.field.requests',
+  robot: 'message.tools.dialogist.field.robot',
+  role: 'message.tools.dialogist.field.role',
+  runs: 'message.tools.dialogist.field.runs',
+  scenarios: 'message.tools.dialogist.field.scenarios',
   score: 'message.tools.dialogist.field.score',
+  sentiment: 'message.tools.dialogist.field.sentiment',
   sources: 'message.tools.dialogist.field.sources',
   started: 'message.tools.dialogist.field.started',
   status: 'message.tools.dialogist.field.status',
   suite: 'message.tools.dialogist.field.suite',
   time: 'message.tools.dialogist.field.time',
+  today: 'message.tools.dialogist.field.today',
+  tokens: 'message.tools.dialogist.field.tokens',
+  tokens_in: 'message.tools.dialogist.field.tokens_in',
+  tokens_out: 'message.tools.dialogist.field.tokens_out',
+  tool_calls: 'message.tools.dialogist.field.tool_calls',
+  turns: 'message.tools.dialogist.field.turns',
   type: 'message.tools.dialogist.field.type',
   updated: 'message.tools.dialogist.field.updated',
-  user: 'message.tools.dialogist.field.user',
   version: 'message.tools.dialogist.field.version',
   versions: 'message.tools.dialogist.field.versions',
   warnings: 'message.tools.dialogist.field.warnings'
@@ -108,7 +115,6 @@ const UNIT_KEYS: Record<DialogistUnit, string> = {
   chunks: 'message.tools.dialogist.unit.chunks',
   dialogs: 'message.tools.dialogist.unit.dialogs',
   items: 'message.tools.dialogist.unit.items',
-  jobs: 'message.tools.dialogist.unit.jobs',
   knowledge_bases: 'message.tools.dialogist.unit.knowledge_bases',
   passages: 'message.tools.dialogist.unit.passages',
   robots: 'message.tools.dialogist.unit.robots',
@@ -130,12 +136,14 @@ const STATUSES: Record<string, [tone: StatusTone, key: string]> = {
   disabled: ['idle', 'message.tools.dialogist.status.disabled'],
   done: ['ok', 'message.tools.dialogist.status.completed'],
   draft: ['idle', 'message.tools.dialogist.status.draft'],
+  ended: ['ok', 'message.tools.dialogist.status.completed'],
   error: ['error', 'message.tools.dialogist.status.error'],
   fail: ['error', 'message.tools.dialogist.status.not_passed'],
   failed: ['error', 'message.tools.dialogist.status.failed'],
   inactive: ['idle', 'message.tools.dialogist.status.inactive'],
   indexing: ['warn', 'message.tools.dialogist.status.indexing'],
   live: ['warn', 'message.tools.dialogist.status.live'],
+  lost: ['error', 'message.tools.dialogist.status.lost'],
   not_connected: ['idle', 'message.tools.dialogist.status.not_connected'],
   pass: ['ok', 'message.tools.dialogist.status.passed'],
   paused: ['warn', 'message.tools.dialogist.status.paused'],
@@ -153,13 +161,9 @@ const STATUSES: Record<string, [tone: StatusTone, key: string]> = {
   wip: ['idle', 'message.tools.dialogist.status.wip']
 }
 
-const TERM_KEYS: Record<'access' | 'agent_kind' | 'job_type' | 'side' | 'source_type', Record<string, string>> = {
-  access: {
-    allowed: 'message.tools.dialogist.access.allowed',
-    content: 'message.tools.dialogist.field.conversation_texts',
-    read: 'message.tools.dialogist.access.read',
-    write: 'message.tools.dialogist.access.write'
-  },
+type TermGroup = Exclude<Extract<DialogistFact, { kind: 'term' }>['group'], 'status'>
+
+const TERM_KEYS: Record<TermGroup, Record<string, string>> = {
   agent_kind: {
     autonomous: 'message.tools.dialogist.agent_kind.autonomous',
     classic: 'message.tools.dialogist.agent_kind.classic',
@@ -168,18 +172,28 @@ const TERM_KEYS: Record<'access' | 'agent_kind' | 'job_type' | 'side' | 'source_
     staged: 'message.tools.dialogist.agent_kind.staged',
     tandem: 'message.tools.dialogist.agent_kind.tandem'
   },
-  job_type: {
-    cleanup: 'message.tools.dialogist.job.cleanup',
-    crawl: 'message.tools.dialogist.job.crawl',
-    graph: 'message.tools.dialogist.job.graph',
-    hype: 'message.tools.dialogist.job.hype',
-    ingest: 'message.tools.dialogist.job.ingest',
-    optimize: 'message.tools.dialogist.job.optimize',
-    reindex: 'message.tools.dialogist.job.reindex'
+  direction: {
+    inbound: 'message.tools.dialogist.direction.inbound',
+    outbound: 'message.tools.dialogist.direction.outbound'
+  },
+  outcome: {
+    abandoned: 'message.tools.dialogist.outcome.abandoned',
+    no_dialog: 'message.tools.dialogist.outcome.no_dialog',
+    partial: 'message.tools.dialogist.outcome.partial',
+    resolved: 'message.tools.dialogist.outcome.resolved',
+    transferred: 'message.tools.dialogist.outcome.transferred',
+    unresolved: 'message.tools.dialogist.outcome.unresolved'
+  },
+  sentiment: {
+    negative: 'message.tools.dialogist.sentiment.negative',
+    neutral: 'message.tools.dialogist.sentiment.neutral',
+    positive: 'message.tools.dialogist.sentiment.positive'
   },
   side: {
     agent: 'message.tools.dialogist.side.agent',
+    caller: 'message.tools.dialogist.side.customer',
     customer: 'message.tools.dialogist.side.customer',
+    robot: 'message.tools.dialogist.side.agent',
     system: 'message.tools.dialogist.side.system'
   },
   source_type: {
@@ -299,43 +313,4 @@ export function formatLabel(label: DialogistLabel, t: TFunction, language: strin
 /** `count` picks the plural form; `value` is the same number with the language's digit grouping. */
 export function formatUnit(unit: DialogistUnit, count: number, t: TFunction, language: string): string {
   return t(UNIT_KEYS[unit], { count, value: formatNumber(count, language) })
-}
-
-export type DialogistErrorKind =
-  | 'conflict'
-  | 'failed'
-  | 'forbidden'
-  | 'invalid'
-  | 'not_found'
-  | 'rate_limited'
-  | 'unavailable'
-
-/** By status code first, then by the words any server would use; the exact text stays in the tool block. */
-const ERROR_PATTERNS: Array<[DialogistErrorKind, RegExp]> = [
-  ['rate_limited', /\b429\b|too many/i],
-  ['forbidden', /\b40[13]\b|forbidden|no right|no access|unauthori[sz]ed|permission/i],
-  ['not_found', /\b404\b|not found/i],
-  ['conflict', /\b409\b|conflict/i],
-  ['invalid', /\b4(00|22)\b|invalid/i],
-  ['unavailable', /\b50\d\b|unreachable|did not answer|timed? ?out|econn|network|disconnected|not connected/i]
-]
-
-export function classifyDialogistError(message: string): DialogistErrorKind {
-  return ERROR_PATTERNS.find(([, pattern]) => pattern.test(message))?.[0] ?? 'failed'
-}
-
-export const ERROR_KEYS: Record<DialogistErrorKind, { title: string; hint: string }> = {
-  conflict: { title: 'message.tools.dialogist.error.conflict', hint: 'message.tools.dialogist.error.conflict_hint' },
-  failed: { title: 'message.tools.dialogist.error.failed', hint: 'message.tools.dialogist.error.failed_hint' },
-  forbidden: { title: 'message.tools.dialogist.error.forbidden', hint: 'message.tools.dialogist.error.forbidden_hint' },
-  invalid: { title: 'message.tools.dialogist.error.invalid', hint: 'message.tools.dialogist.error.invalid_hint' },
-  not_found: { title: 'message.tools.dialogist.error.not_found', hint: 'message.tools.dialogist.error.not_found_hint' },
-  rate_limited: {
-    title: 'message.tools.dialogist.error.rate_limited',
-    hint: 'message.tools.dialogist.error.rate_limited_hint'
-  },
-  unavailable: {
-    title: 'message.tools.dialogist.error.unavailable',
-    hint: 'message.tools.dialogist.error.unavailable_hint'
-  }
 }

@@ -1,10 +1,8 @@
 import { isMcpContentBlock } from '@shared/utils/mcp'
 
 import { atlasViews } from './atlas'
-import type { DialogistBlock, DialogistCard, DialogistProduct, DialogistView } from './card'
-import { forgeViews, sessionEnd } from './forge'
-import { genericView } from './generic'
-import { platformViews } from './platform'
+import type { DialogistBlock, DialogistCard, DialogistFact, DialogistProduct, DialogistView } from './card'
+import { forgeViews } from './forge'
 import { polygonViews } from './polygon'
 import { prismViews } from './prism'
 import { record } from './read'
@@ -18,63 +16,81 @@ import type { PrismTitles, ViewBuilder } from './views'
 export const DIALOGIST_CARD_MAX_BYTES = 16 * 1024
 const MAX_ENTRIES: Record<string, number> = { rows: 100, passages: 20, table: 100, sources: 20 }
 
-const VIEWS: Record<string, [DialogistView, ViewBuilder]> = {
-  whoami: ['account', platformViews.account],
-  atlas_ask: ['answer', atlasViews.answer],
-  atlas_chunks_list: ['chunks', atlasViews.chunks],
-  atlas_jobs_list: ['jobs', atlasViews.jobs],
-  atlas_kb_get: ['knowledge_base', atlasViews.knowledge_base],
-  atlas_kb_list: ['knowledge_bases', atlasViews.knowledge_bases],
-  atlas_search: ['passages', atlasViews.passages],
-  atlas_sources_list: ['sources', atlasViews.sources],
-  forge_agent_get: ['agent', forgeViews.agent],
-  forge_agents_list: ['agents', forgeViews.agents],
-  forge_kinds_list: ['agent_kinds', forgeViews.agentKinds],
-  forge_knowledge_bases: ['knowledge_bases', atlasViews.knowledge_bases],
-  forge_robot_get: ['robot', forgeViews.robot],
-  forge_robots_list: ['robots', forgeViews.robots],
-  forge_session_end: ['result', sessionEnd],
-  forge_session_turn: ['test_reply', forgeViews.test_reply],
-  forge_tool_versions_list: ['versions', forgeViews.versions],
-  forge_version_get: ['version', forgeViews.version],
-  forge_versions_list: ['versions', forgeViews.versions],
-  polygon_comparison_get: ['comparison', polygonViews.comparison],
-  polygon_run_get: ['run', polygonViews.run],
-  polygon_run_report: ['run_report', polygonViews.run_report],
-  polygon_runs_list: ['runs', polygonViews.runs],
-  prism_live: ['live', prismViews.live],
-  prism_query: ['statistics', prismViews.statistics],
-  secondchain_calls_live: ['calls', secondchainViews.calls],
-  secondchain_robots_list: ['robots', secondchainViews.robots],
-  secondchain_session_get: ['session', secondchainViews.session],
-  secondchain_sessions_list: ['sessions', secondchainViews.sessions]
+interface CardTool {
+  view: DialogistView
+  build: ViewBuilder
+  /** The call makes the object its card shows. */
+  creates?: boolean
 }
 
-/** Reference lists drawn by the neutral view, under the name of what they list. */
-const LIST_TITLES: Record<string, DialogistView> = {
-  forge_models_list: 'models',
-  forge_secrets_list: 'secrets',
-  forge_templates_list: 'templates',
-  forge_tool_templates_list: 'templates',
-  forge_tools_list: 'tools',
-  forge_variables_list: 'variables',
-  forge_voices_list: 'voices',
-  polygon_comparisons_list: 'comparisons',
-  polygon_endpoints_list: 'endpoints',
-  polygon_prompts_list: 'prompts',
-  polygon_scenarios_list: 'scenarios',
-  polygon_suites_list: 'suites',
-  prism_dashboards_list: 'dashboards'
+const shows = (view: DialogistView, build: ViewBuilder): CardTool => ({ view, build })
+const creates = (view: DialogistView, build: ViewBuilder): CardTool => ({ view, build, creates: true })
+
+/**
+ * Every call that gets a card: an answer a person acts on, or an object the call made. All other tools
+ * (working steps, reference lists, test conversations, changes) stay the plain line of a tool call.
+ */
+const CARD_TOOLS: Record<string, CardTool> = {
+  atlas_ask: shows('answer', atlasViews.answer),
+  atlas_kb_create: creates('knowledge_base', atlasViews.createdKnowledgeBase),
+  atlas_kb_get: shows('knowledge_base', atlasViews.knowledgeBase),
+  atlas_kb_list: shows('knowledge_bases', atlasViews.knowledgeBases),
+  atlas_search: shows('passages', atlasViews.search),
+  atlas_sources_list: shows('sources', atlasViews.sources),
+  forge_agent_create: creates('agent', forgeViews.createdAgent),
+  forge_agent_get: shows('agent', forgeViews.agent),
+  forge_agents_list: shows('agents', forgeViews.agents),
+  forge_robot_create: creates('robot', forgeViews.createdRobot),
+  forge_robot_get: shows('robot', forgeViews.robot),
+  forge_robots_list: shows('robots', forgeViews.robots),
+  forge_tool_create: creates('tool', forgeViews.createdTool),
+  forge_tool_from_template: creates('tool', forgeViews.createdTool),
+  forge_tool_get: shows('tool', forgeViews.tool),
+  forge_tool_version_get: shows('version', forgeViews.version),
+  forge_tool_version_to_script: creates('tool', forgeViews.createdTool),
+  forge_tool_versions_list: shows('versions', forgeViews.versions),
+  forge_tools_list: shows('tools', forgeViews.tools),
+  forge_version_get: shows('version', forgeViews.version),
+  forge_versions_list: shows('versions', forgeViews.versions),
+  forge_wizard_instantiate: creates('agent', forgeViews.createdAgent),
+  polygon_batch_run: creates('run', polygonViews.createdRun),
+  polygon_comparison_create: creates('comparison', polygonViews.createdComparison),
+  polygon_comparison_get: shows('comparison', polygonViews.comparison),
+  polygon_comparisons_list: shows('comparisons', polygonViews.comparisons),
+  polygon_costs: shows('costs', polygonViews.costs),
+  polygon_run_create: creates('run', polygonViews.createdRun),
+  polygon_run_get: shows('run', polygonViews.run),
+  polygon_run_report: shows('run_report', polygonViews.report),
+  polygon_runs_list: shows('runs', polygonViews.runs),
+  polygon_scenario_create: creates('scenario', polygonViews.createdScenario),
+  polygon_scenario_get: shows('scenario', polygonViews.scenario),
+  polygon_scenarios_list: shows('scenarios', polygonViews.scenarios),
+  polygon_suite_get: shows('suite', polygonViews.suite),
+  polygon_suite_run: creates('run', polygonViews.createdRun),
+  polygon_suites_list: shows('suites', polygonViews.suites),
+  prism_conversation_get: shows('conversation', prismViews.conversation),
+  prism_dashboard_get: shows('dashboard', prismViews.dashboard),
+  prism_dashboard_save: creates('dashboard', prismViews.createdDashboard),
+  prism_dashboards_list: shows('dashboards', prismViews.dashboards),
+  prism_live: shows('live', prismViews.live),
+  prism_query: shows('statistics', prismViews.statistics),
+  prism_usage: shows('usage', prismViews.usage),
+  secondchain_calls_live: shows('calls', secondchainViews.calls),
+  secondchain_robots_list: shows('robots', secondchainViews.robots),
+  secondchain_session_get: shows('session', secondchainViews.session),
+  secondchain_sessions_list: shows('sessions', secondchainViews.sessions),
+  secondchain_usage: shows('usage', secondchainViews.usage)
 }
 
-const PRODUCTS: DialogistProduct[] = ['atlas', 'forge', 'polygon', 'prism', 'secondchain']
+function cardTool(toolName: string, args: unknown): CardTool | undefined {
+  // Saving over a dashboard that exists is a change to it, not a new one.
+  if (toolName === 'prism_dashboard_save' && record(args)?.dashboard) return undefined
+  return Object.hasOwn(CARD_TOOLS, toolName) ? CARD_TOOLS[toolName] : undefined
+}
 
-/** What a call is about before it has answered: the header of the running and failed states. */
-export function describeDialogistTool(toolName: string): { product: DialogistProduct; view: DialogistView } {
-  return {
-    product: PRODUCTS.find((product) => toolName.startsWith(`${product}_`)) ?? 'platform',
-    view: VIEWS[toolName]?.[0] ?? LIST_TITLES[toolName] ?? 'result'
-  }
+/** Whether a call may be drawn as a card at all, whatever an earlier version stored with its message. */
+export function hasDialogistCard(toolName: string, args?: unknown): boolean {
+  return !!cardTool(toolName, args)
 }
 
 function parseJson(value: string): { parsed: unknown } | undefined {
@@ -115,9 +131,6 @@ export function readDialogistPayload(response: unknown): unknown {
   return unwrapResult(response)
 }
 
-/** A cut-off JSON text says nothing reliable; the card points to the raw result instead. */
-const isBrokenJson = (payload: unknown) => typeof payload === 'string' && /^\s*[[{]/.test(payload)
-
 const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
 
 function entriesOf(block: DialogistBlock): unknown[] | undefined {
@@ -128,7 +141,7 @@ function entriesOf(block: DialogistBlock): unknown[] | undefined {
 }
 
 /** Caps every list, then drops entries from the longest one until the card fits; `more` counts them. */
-function bounded(card: DialogistCard): DialogistCard {
+function bounded(card: DialogistCard): DialogistCard | null {
   const blocks = card.blocks.map((block) => ({ ...block }))
   const drop = (block: DialogistBlock, keep: number) => {
     const entries = entriesOf(block)
@@ -146,15 +159,40 @@ function bounded(card: DialogistCard): DialogistCard {
     const longest = blocks.reduce<DialogistBlock | undefined>((found, block) => {
       return (entriesOf(block)?.length ?? 0) > (found ? entriesOf(found)!.length : 1) ? block : found
     }, undefined)
-    if (!longest) return { ...card, blocks: [{ type: 'message', message: 'raw_only' }] }
+    if (!longest) return null
     drop(longest, Math.floor(entriesOf(longest)!.length * 0.8))
   }
   return result
 }
 
+const isBlank = (value: DialogistFact) => value.kind === 'text' && value.text === '—'
+
+function saysSomething(block: DialogistBlock): boolean {
+  switch (block.type) {
+    case 'answer':
+      return !!block.text
+    case 'rows':
+      return block.rows.length > 0
+    case 'passages':
+      return block.items.length > 0
+    case 'stats':
+    case 'fields':
+      return block.items.some((item) => !isBlank(item.value))
+    case 'table':
+      return block.rows.some((cells) => cells.some((cell) => !isBlank(cell)))
+    case 'outcomes':
+      return block.passed + block.warned + block.failed > 0
+  }
+}
+
+/** An empty answer gets no card; a made object is news by its name or its page alone. */
+export function isDialogistCardShown(card: DialogistCard): boolean {
+  return card.created ? !!(card.subject || card.path || card.blocks.length) : card.blocks.some(saysSomething)
+}
+
 /**
- * The card for one successful Dialogist call. The caller has already checked that the tool belongs to
- * the managed server; this never throws, so a surprising payload cannot break a message or a tool call.
+ * The card for one successful Dialogist call, or none. The caller has already checked that the tool belongs
+ * to the managed server; this never throws, so a surprising payload cannot break a message or a tool call.
  */
 export function buildDialogistCard(
   toolName: string,
@@ -162,17 +200,23 @@ export function buildDialogistCard(
   args?: unknown,
   titles?: PrismTitles
 ): DialogistCard | null {
-  const { product, view } = describeDialogistTool(toolName)
-  const payload = readDialogistPayload(response)
-  if (payload === undefined || payload === null) return null
-  const base = { v: 1 as const, product }
-  if (isBrokenJson(payload)) return { ...base, view, blocks: [{ type: 'message', message: 'raw_only' }] }
-  const specific = VIEWS[toolName]?.[1]
+  const tool = cardTool(toolName, args)
+  if (!tool) return null
   try {
-    const body = specific?.(payload, record(args), titles)
-    if (body) return bounded({ ...base, view, ...body })
-    const fallback = genericView(payload, record(args))
-    return fallback ? bounded({ ...base, view: LIST_TITLES[toolName] ?? 'result', ...fallback }) : null
+    const body = tool.build(readDialogistPayload(response), record(args), titles)
+    if (!body) return null
+    // Absent values are dropped: a stored card and one built again must be the same object.
+    const { subject, path, ...rest } = body
+    const card = bounded({
+      v: 1,
+      product: toolName.slice(0, toolName.indexOf('_')) as DialogistProduct,
+      view: tool.view,
+      ...(tool.creates && { created: true }),
+      ...(subject && { subject }),
+      ...(path && { path }),
+      ...rest
+    })
+    return card && isDialogistCardShown(card) ? card : null
   } catch {
     return null
   }
