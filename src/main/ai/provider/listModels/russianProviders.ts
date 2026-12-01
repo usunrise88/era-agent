@@ -24,6 +24,9 @@ const isChatModel = ({ id, metadata }: RussianListedModel): boolean =>
     .split(/[-_. ]/)
     .some((word) => NON_CHAT_WORDS.has(word))
 
+/** These hosts' GigaChat models are not offered, whatever the id or the name spells it like. */
+const isGigaChat = ({ id, name }: RussianListedModel): boolean => /giga[-_. ]?chat/i.test(`${id} ${name ?? ''}`)
+
 /**
  * Yandex ids the catalog does not know whose tool calling its documentation or SDK shows.
  * Anything else carries no capability, so the picker reports it as unconfirmed.
@@ -70,6 +73,8 @@ export function describeRussianModel(
   model: RussianListedModel,
   options: { folderId?: string; findCatalogCapabilities: (modelId: string) => readonly string[] }
 ): RussianModelFacts | undefined {
+  if (isGigaChat(model)) return undefined
+
   let apiModelId = model.id
   if (preset === 'yandex') {
     // The list also holds embedding (`emb://`) and image models.

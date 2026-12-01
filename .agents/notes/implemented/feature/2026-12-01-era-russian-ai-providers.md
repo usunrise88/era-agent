@@ -18,7 +18,7 @@ Era is a Russian-market product whose users could reach Russian model hosts only
 
 **Yandex tool call ids need the shared fix.** YandexGPT uses the function name as the id. [Unique tool call ids](../bug-fix/2026-12-01-unique-tool-call-ids.md) covers it with every other chat completions server.
 
-**Model lists come from each host.** Only chat models are kept. Context windows come from the list where it has them and from the documentation for Yandex and MWS. A model gets the tools capability from the catalog or from the host's documentation; one without it is marked "Tools unconfirmed" rather than hidden.
+**Model lists come from each host.** Only chat models are kept, and GigaChat models are left out of all five lists by the owner's decision, matched by id or name. Context windows come from the list where it has them and from the documentation for Yandex and MWS. A model gets the tools capability from the catalog or from the host's documentation; one without it is marked "Tools unconfirmed" rather than hidden.
 
 **This metadata lives in app code, not in `provider-models.json`.** A downloaded catalog snapshot replaces that file.
 

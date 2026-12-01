@@ -268,6 +268,21 @@ describe('NeuralDeep', () => {
   })
 })
 
+// None of the added Russian providers offers GigaChat, however the host spells it.
+describe('GigaChat', () => {
+  it.each(['yandex', 'mws', 'cloudru', 'neuraldeep', 'justai'])('is left out of the %s list', async (id) => {
+    const ids = ['ai-sage/GigaChat3-10B-A1.8B', 'gigachat-3-702b', 'invented/giga_chat-max', 'invented/other-model']
+    listed = [
+      ...ids.map((model) => ({ id: id === 'yandex' ? `gpt://b1ginventedfolder/${model}` : model })),
+      { id: 'invented/renamed', name: 'GigaChat Ultra' }
+    ]
+
+    const models = await listing(provider(id, presetPath(id), 'b1ginventedfolder'))
+
+    expect(models.map((model) => model.id)).toEqual(['invented/other-model'])
+  })
+})
+
 describe('Just AI Caila', () => {
   it('adds no version to the adapter address', async () => {
     listed = [{ id: 'just-ai/openai-proxy/gpt-5.5' }]
