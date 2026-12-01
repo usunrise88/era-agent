@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { openConnectionCheck, showFailureToast } from '@renderer/components/failure/failureActions'
+import { openConnectionCheck, showFailureToast, toastLink } from '@renderer/components/failure/failureActions'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { getMcpServerDisplayName } from '@shared/utils/mcp'
@@ -15,7 +15,11 @@ export function useConnectionNotifications(): void {
     toast.warning({
       key: `mcp-stopped:${serverId}`,
       title: t('failure.mcp.title'),
-      description: t('failure.mcp.stopped', { name: getMcpServerDisplayName(name) }),
+      description: toastLink(
+        t('failure.mcp.stopped', { name: getMcpServerDisplayName(name) }),
+        t('connection_check.action.open'),
+        () => void openConnectionCheck()
+      ),
       timeout: MCP_STOPPED_TOAST_MS,
       action: {
         label: t('connection_check.action.reconnect'),
@@ -23,8 +27,7 @@ export function useConnectionNotifications(): void {
           ipcApi.request('mcp.server.restart', { serverId }).catch((error) => {
             showFailureToast(error, { source: 'mcp', operation: t('connection_check.action.reconnect_failed') })
           })
-      },
-      secondaryAction: { label: t('connection_check.action.open'), onClick: openConnectionCheck }
+      }
     })
   })
 

@@ -167,7 +167,13 @@ export function classifyFailure(error: unknown, source: FailureSource = 'app'): 
   if (facts.status === 407 || isProxyErrorMessage(text)) return 'proxy'
   if (OFFLINE.test(text)) return 'offline'
 
-  const status = facts.status ?? extractHttpStatus(facts.text)
+  // Line by line: agent runtimes put the status at the start of the message, after the name here.
+  const status =
+    facts.status ??
+    facts.text
+      .split('\n')
+      .map(extractHttpStatus)
+      .find((found) => found !== undefined)
   if (status === 408 || status === 504) return 'timeout'
   const category = classifyErrorCategory({ text, status, finishReason: facts.finishReason })
   const transport = category === 'network' || category === 'stream'

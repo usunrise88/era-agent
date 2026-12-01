@@ -106,6 +106,13 @@ describe('ErrorBlock in Era', () => {
     )
   })
 
+  it('does not guess a network cause for an unknown error of a stream', () => {
+    show(failure({ message: 'flux capacitor drifted', streamStage: 'response-stream' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('interrupted')
+  })
+
   it("keeps another provider's own remedy for its refused key", () => {
     show(failure({ message: 'Incorrect API key', statusCode: 401 }), 'openai')
 

@@ -137,7 +137,7 @@ async function checkAtlas(): Promise<Outcome> {
   try {
     const me = await atlas.getMe({ forceRefresh: true })
     const bases = await atlas.listKnowledgeBases({ limit: 1 })
-    return { status: 'ok', state: 'ok', values: { count: bases.total, role: me.role } }
+    return { status: 'ok', state: 'ok', values: { bases: bases.total, role: me.role } }
   } catch (error) {
     return failed(error, 'atlas')
   }
@@ -204,14 +204,19 @@ async function checkWebSession(): Promise<Outcome> {
 async function checkProxy(): Promise<Outcome> {
   const network = application.get('NetworkService')
   if (!network.isOnline()) return { status: 'error', state: 'offline', failure: 'offline' }
-  const url = authService()?.getIssuerUrl() ?? DIALOGIST_DEFAULT_ISSUER_URL
-  const { effective, mismatch } = await network.effectiveProxy(url)
-  // PAC style, `PROXY host:port; DIRECT`; it never carries credentials.
-  const proxy = effective.split(';')[0].trim()
-  if (mismatch) return { status: 'warning', state: mismatch, values: { proxy } }
-  return proxy === 'DIRECT' || !proxy
-    ? { status: 'ok', state: 'direct' }
-    : { status: 'ok', state: 'proxy', values: { proxy: proxy.replace(/^\S+\s+/, '') } }
+  const issuer = authService()?.getIssuerUrl() ?? DIALOGIST_DEFAULT_ISSUER_URL
+  const gateway = authService()?.getState().provisioning?.ai_gateway.base_url
+  // The ID server and the model gateway can be routed differently, e.g. by a bypass rule.
+  for (const url of gateway ? [issuer, gateway] : [issuer]) {
+    const { effective, mismatch } = await network.effectiveProxy(url)
+    // PAC style, `PROXY host:port; DIRECT`; it never carries credentials.
+    const proxy = effective.split(';')[0].trim()
+    if (mismatch) return { status: 'warning', state: mismatch, values: { proxy } }
+    if (proxy && proxy !== 'DIRECT') {
+      return { status: 'ok', state: 'proxy', values: { proxy: proxy.replace(/^\S+\s+/, '') } }
+    }
+  }
+  return { status: 'ok', state: 'direct' }
 }
 
 async function checkUpdate(): Promise<Outcome> {

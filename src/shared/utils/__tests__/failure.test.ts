@@ -17,6 +17,12 @@ const cases: Case[] = [
   ['exhausted quota stays billing', { message: 'insufficient_quota', statusCode: 429 }, 'model', 'unknown'],
   ['model 503', { message: 'Service Unavailable', statusCode: 503 }, 'dialogist_model', 'model_unavailable'],
   ['status only in the text', 'HTTP 500 from upstream', 'dialogist_model', 'model_unavailable'],
+  [
+    'an agent runtime message that opens with the status',
+    { name: 'Error', message: '500: {"error":{"message":"upstream worker crashed"}}', streamStage: 'response-stream' },
+    'dialogist_model',
+    'model_unavailable'
+  ],
   ['gateway timeout', { message: 'Gateway Timeout', statusCode: 504 }, 'dialogist_model', 'timeout'],
   [
     'aborted by a timeout signal',

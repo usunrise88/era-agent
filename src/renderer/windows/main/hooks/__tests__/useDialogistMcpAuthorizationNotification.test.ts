@@ -41,8 +41,7 @@ describe('useDialogistMcpAuthorizationNotification', () => {
     expect(toast.error).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'dialogist.mcp.authorization_failed',
-        details: 'OAuth metadata unavailable',
-        secondaryAction: expect.objectContaining({ onClick: expect.any(Function) })
+        details: 'OAuth metadata unavailable'
       })
     )
   })

@@ -2,6 +2,8 @@
  * What each kind of failure offers to do, shared by the message card, the inline notice and the
  * toast. The words come from `failure.<kind>.title|hint`.
  */
+import { createElement } from 'react'
+
 import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
@@ -141,6 +143,18 @@ export interface FailureToastOptions extends FailureActionContext {
   operation?: string
 }
 
+/** Long enough to read and act on, but it does not stay over the page's controls for good. */
+const FAILURE_TOAST_MS = 20_000
+
+/** A second way out under a toast's text: a second button would squeeze the text to a column. */
+export const toastLink = (text: string, label: string, onClick: () => void) =>
+  createElement(
+    'span',
+    null,
+    createElement('span', { className: 'block' }, text),
+    createElement('button', { type: 'button', className: 'cursor-pointer text-link hover:underline', onClick }, label)
+  )
+
 /** The toast for a failed operation that has no place of its own to show it. */
 export function showFailureToast(error: unknown, options: FailureToastOptions = {}): void {
   const kind = options.kind ?? classifyFailure(error, options.source)
@@ -152,18 +166,18 @@ export function showFailureToast(error: unknown, options: FailureToastOptions = 
   toast.error({
     key: `failure:${operation ?? ''}:${kind}`,
     title: operation ?? title,
-    description: operation && kind !== 'unknown' ? `${title}. ${hint}` : hint,
+    description: toastLink(
+      operation && kind !== 'unknown' ? `${title}. ${hint}` : hint,
+      i18n.t('error_report.action'),
+      () => void openFailureReport(`${title}\n${details}`)
+    ),
     details: details || undefined,
-    timeout: 0,
+    timeout: FAILURE_TOAST_MS,
     ...(action && {
       action: {
         label: i18n.t(FAILURE_ACTION_LABEL_KEYS[action]),
         onClick: () => void runFailureAction(action, options)
       }
-    }),
-    secondaryAction: {
-      label: i18n.t('error_report.action'),
-      onClick: () => openFailureReport(`${title}\n${details}`)
-    }
+    })
   })
 }

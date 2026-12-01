@@ -89,7 +89,7 @@ describe('connectionCheckService', () => {
       ['proxy', 'ok'],
       ['update', 'ok']
     ])
-    expect(items.atlas.values).toEqual({ count: 3, role: 'editor' })
+    expect(items.atlas.values).toEqual({ bases: 3, role: 'editor' })
     expect(items.mcp.values).toEqual({ connected: 1, total: 1, tools: 2 })
     expect(mocks.provisioning.refresh).not.toHaveBeenCalled()
     expect(mocks.runtime.restartServer).not.toHaveBeenCalled()
@@ -120,6 +120,20 @@ describe('connectionCheckService', () => {
     expect(items.model).toMatchObject({ status: 'error', failure: 'certificate' })
     expect(items.web_session).toMatchObject({ state: 'refused', error: 'web_session_not_allowed' })
     expect(items.proxy).toMatchObject({ state: 'offline', failure: 'offline' })
+  })
+
+  it('shows the proxy the model goes through, even when the ID server bypasses it', async () => {
+    mocks.auth.getState.mockReturnValue({
+      phase: 'signed-in',
+      provisioning: { ...provisioning, ai_gateway: { enabled: true, base_url: 'https://gateway.example.test/v1' } }
+    })
+    mocks.network.effectiveProxy.mockImplementation(async (url: string) => ({
+      effective: url.includes('gateway') ? 'PROXY proxy.example.test:3128; DIRECT' : 'DIRECT'
+    }))
+
+    const { proxy } = await check()
+
+    expect(proxy).toMatchObject({ state: 'proxy', values: { proxy: 'proxy.example.test:3128' } })
   })
 
   it('shows a server whose attempts ran out, and one that stopped answering', async () => {

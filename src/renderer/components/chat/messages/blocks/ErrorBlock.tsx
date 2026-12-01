@@ -275,6 +275,8 @@ const MessageErrorInfo: React.FC<{
     const ownWords = hasAppOwnedI18nKey || !!localModelFailure || claudeCodeExitCategory !== undefined
     const upstreamWords = ownWords || (source === 'model' && (kind === 'model_key' || kind === 'forbidden'))
     const named = kind !== 'unknown' && !upstreamWords
+    // "Response interrupted" is assumed for any unrecognised error of a stream; no cause is claimed here.
+    const assumed = !named && !upstreamWords && classification.category === 'stream'
     const canAskAi = canDiagnose && !named
     const retry = repeatQuestion
       ? () => repeatQuestion(message)
@@ -286,9 +288,9 @@ const MessageErrorInfo: React.FC<{
         className="my-2"
         error={error}
         kind={upstreamWords ? 'unknown' : kind}
-        title={named ? undefined : (canAskAi && aiSummary) || localizedErrorMessage}
+        title={named || assumed ? undefined : (canAskAi && aiSummary) || localizedErrorMessage}
         hint={
-          named ? undefined : ownWords ? (
+          named || assumed ? undefined : ownWords ? (
             <ErrorMessage error={error} category={classification.category} />
           ) : classification.category === 'unknown' ? (
             diagnosisError || undefined
