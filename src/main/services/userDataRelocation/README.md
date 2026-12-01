@@ -16,7 +16,7 @@ Era up to 0.4.1 shared the home folder with Cherry Studio, and installed Era use
 2. The folders are listed and free space is checked. Each is copied into `<target>.migrating/payload`; Chromium caches, lock files and the home's `cache` are left out, and symlinks are followed.
 3. The source must list the same files, sizes and times after the copy as before, and the copy the same files and sizes.
 4. In the copy only, stored paths under the old folders are rewritten (`profileDatabases.ts`) and every database under `Data/` passes `integrity_check`. Managed agent workspaces keep their old paths on purpose: `relocateSystemWorkspaces` moves them with their native history at startup.
-5. userData is renamed into place with a pending marker, then the home folder, which carries `profile.json`. That rename is the commit.
+5. userData is renamed into place with a pending marker, then the home folder, which carries `profile.json`. That rename is the commit. Renames are retried for about 20 seconds while a virus scanner holds the copy.
 
 A failure removes the copy, shows the reason and relaunches on the old folders with `--keep-shared-profile`; the next normal start tries again. An interrupted copy is discarded and restarted; after three interruptions in a row the version stays on the old folders. Only folders carrying this code's owner file or pending marker are ever removed, and a work folder that is empty or holds nothing but its owner file. The owner file and the marker are removed last, so a removal that stops halfway is finished by a later launch instead of the copy being taken for the profile. A committed profile drops a leftover marker at start.
 

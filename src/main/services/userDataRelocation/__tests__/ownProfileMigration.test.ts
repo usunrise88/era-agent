@@ -271,6 +271,14 @@ describe('migrateProfile', () => {
     })
   }
 
+  it('waits out a virus scanner holding the copy', async () => {
+    holdHomeCopy(8)
+
+    await run()
+
+    expect(exists(profile.target.home, PROFILE_RECORD_FILE)).toBe(true)
+  })
+
   // Entries of a read-only folder cannot be removed, like files another process holds on Windows.
   const hold = (directory: string) => fs.chmodSync(directory, 0o500)
   const release = (directory: string) => fs.chmodSync(directory, 0o700)

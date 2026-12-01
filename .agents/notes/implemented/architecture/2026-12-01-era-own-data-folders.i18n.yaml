@@ -1,5 +1,5 @@
 # Bilingual-pair consistency record (docs/dev/i18n/README.md).
 # After editing either side, update its counterpart and re-record with:
 #   pnpm docs:check-pairing --write .agents/notes/implemented/architecture/2026-12-01-era-own-data-folders.md
-2026-12-01-era-own-data-folders.md: 763b7babf4e3aacfa5145550de5dc346e20e86b0
-2026-12-01-era-own-data-folders.zh.md: 48c929cf888c06f9891fcf39d70f40b820c2586f
+2026-12-01-era-own-data-folders.md: 6d8df401944b417c3207331835a16cabeb5f8763
+2026-12-01-era-own-data-folders.zh.md: 2568f2e515758f028bbf541ed4b4661b161de16a

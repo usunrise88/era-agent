@@ -18,7 +18,7 @@ Electron names userData after `name` in the packaged `package.json`, which stays
 
 **Copy only what Era touched.** The database name is shared, so the signs are ones Cherry Studio never writes: a `0.x` line in `version.log` for an install, or for portable any packaged line (every Era release is `0.x`, Cherry's version log starts at 1.7), or a Dialogist ID credentials file. Mixed data is copied whole. Without a sign the new folders start empty.
 
-**One transaction before any service starts.** The launch holds the old folder's single-instance lock, copies into stage folders, checks that the source did not change and the copy is complete, rewrites stored paths, runs `integrity_check`, and renames into place; the home folder with `profile.json` is the commit. Any failure keeps the old folders and says why. Cleaning up removes the marker of an unfinished folder last, because a half-removed copy without it would be taken for the profile.
+**One transaction before any service starts.** The launch holds the old folder's single-instance lock, copies into stage folders, checks that the source did not change and the copy is complete, rewrites stored paths, runs `integrity_check`, and renames into place; the home folder with `profile.json` is the commit. Any failure keeps the old folders and says why. Cleaning up removes the marker of an unfinished folder last, because a half-removed copy without it would be taken for the profile, and renames wait about 20 seconds for a virus scanner.
 
 **Paths are rewritten in the copy, except managed agent workspaces.** A stored string that is a path under an old folder is repointed. `relocateSystemWorkspaces` already moves managed workspaces together with their Claude and Pi history and recognizes them by the old path, so those rows and their checkpoints are left to it.
 
@@ -55,6 +55,6 @@ Electron names userData after `name` in the packaged `package.json`, which stays
 - Regression — `src/main/core/paths/__tests__/dataProfile.test.ts`: the signs of Era data, clean install, commit, interruption, user-chosen folder, pending relocation, portable, dev and Cherry builds.
 - Regression — `src/main/services/__tests__/AppService.test.ts`: only an Era executable's autostart entry is removed.
 - Regression — `src/main/services/protocol/__tests__/ProtocolService.test.ts`, `scripts/__tests__/era-release.test.ts` and `src/renderer/pages/settings/DataSettings/__tests__/DataSettings.test.tsx`: the link scheme left to Cherry Studio.
-- Regression — `src/main/services/userDataRelocation/__tests__/ownProfileMigration.test.ts`: untouched source, busy folder, too little space, damaged database, concurrent writes, a half-done cleanup, interruption and relaunch arguments, and for portable the untouched data folder, the later path rewrite and its retry.
+- Regression — `src/main/services/userDataRelocation/__tests__/ownProfileMigration.test.ts`: untouched source, busy folder, too little space, damaged database, concurrent writes, a held rename, a half-done cleanup, interruption and relaunch arguments, and for portable the untouched data folder, the later path rewrite and its retry.
 - Regression — `src/main/services/userDataRelocation/__tests__/profileDatabases.test.ts`: rewritten paths on the migrated schema and the managed-workspace exception.
 - Not verified on Windows.

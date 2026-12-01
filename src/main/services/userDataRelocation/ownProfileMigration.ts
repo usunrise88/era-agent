@@ -47,6 +47,8 @@ const STAGE_PAYLOAD = 'payload'
 const STAGE_OWNER = 'owner.json'
 // A launch that dies mid-copy every time must not keep the app from starting.
 const MAX_INTERRUPTED_ATTEMPTS = 3
+// Windows virus scanners hold freshly written folders, and the copy carries executables: about 20 s in all.
+const RENAME_ATTEMPTS = 10
 const RM_OPTIONS = { recursive: true, force: true, maxRetries: 3, retryDelay: 100 } as const
 
 // Chromium rebuilds these; everything else is copied.
@@ -439,9 +441,8 @@ async function promote(payload: string, target: string): Promise<void> {
       await fsp.rename(payload, target)
       return
     } catch (error) {
-      // Windows virus scanners hold freshly written folders for a moment.
-      if (attempt === 5 || !['EPERM', 'EACCES', 'EBUSY'].some((code) => isErrno(error, code))) throw error
-      await sleep(attempt * 200)
+      if (attempt === RENAME_ATTEMPTS || !['EPERM', 'EACCES', 'EBUSY'].some((code) => isErrno(error, code))) throw error
+      await sleep(attempt * 500)
     }
   }
 }

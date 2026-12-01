@@ -18,7 +18,7 @@ Electron 以打包后 `package.json` 中的 `name` 命名 userData，而该值�
 
 **只在 Era 用过时复制。** 数据库名称是共用的，因此判断依据是 Cherry Studio 绝不会写入的内容：`version.log` 中的 `0.x` 记录（安装版只认安装记录，便携版认任意打包版记录；Era 的每个版本都是 `0.x`，Cherry 的版本记录从 1.7 开始），或 Dialogist ID 凭据文件。混合数据整体复制。没有任何标志时，新文件夹从空白开始。
 
-**在任何服务启动前完成一个事务。** 本次启动持有旧文件夹的单实例锁，复制到暂存文件夹，确认源数据未变化且副本完整，改写已存路径，执行 `integrity_check`，最后重命名到位；带有 `profile.json` 的主目录文件夹即提交点。任何失败都保留旧文件夹并说明原因。清理时最后才删除未完成文件夹的标记，因为缺少标记的半删除副本会被当作用户配置。
+**在任何服务启动前完成一个事务。** 本次启动持有旧文件夹的单实例锁，复制到暂存文件夹，确认源数据未变化且副本完整，改写已存路径，执行 `integrity_check`，最后重命名到位；带有 `profile.json` 的主目录文件夹即提交点。任何失败都保留旧文件夹并说明原因。清理时最后才删除未完成文件夹的标记，因为缺少标记的半删除副本会被当作用户配置；重命名会为杀毒软件等待约 20 秒。
 
 **只在副本中改写路径，受管智能体工作区除外。** 位于旧文件夹下的路径字符串会被指向新位置。`relocateSystemWorkspaces` 本来就会连同 Claude 和 Pi 的历史一起迁移受管工作区，并靠旧路径识别它们，因此这些行及其检查点交给它处理。
 
@@ -55,6 +55,6 @@ Electron 以打包后 `package.json` 中的 `name` 命名 userData，而该值�
 - 回归 — `src/main/core/paths/__tests__/dataProfile.test.ts`：Era 数据标志、全新安装、提交、中断、用户自选文件夹、待执行的数据迁移，以及便携版、开发版和 Cherry 版。
 - 回归 — `src/main/services/__tests__/AppService.test.ts`：只删除 Era 可执行文件的开机自启项。
 - 回归 — `src/main/services/protocol/__tests__/ProtocolService.test.ts`、`scripts/__tests__/era-release.test.ts` 和 `src/renderer/pages/settings/DataSettings/__tests__/DataSettings.test.tsx`：把链接协议留给 Cherry Studio。
-- 回归 — `src/main/services/userDataRelocation/__tests__/ownProfileMigration.test.ts`：源数据不变、文件夹被占用、空间不足、数据库损坏、并发写入、清理只完成一半、中断以及重启参数；便携版还包括数据文件夹保持不变、随后的路径改写及其重试。
+- 回归 — `src/main/services/userDataRelocation/__tests__/ownProfileMigration.test.ts`：源数据不变、文件夹被占用、空间不足、数据库损坏、并发写入、重命名被占用、清理只完成一半、中断以及重启参数；便携版还包括数据文件夹保持不变、随后的路径改写及其重试。
 - 回归 — `src/main/services/userDataRelocation/__tests__/profileDatabases.test.ts`：在迁移后的表结构上改写路径，以及受管工作区的例外。
 - 未在 Windows 上验证。
