@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { debounce } from 'es-toolkit/compat'
-import { Bug, Building, Github, Globe, MessageText, OpenBook, RssFeed, Star } from 'iconoir-react'
+import { Activity, Archive, Bug, Building, Github, Globe, MessageText, OpenBook, RssFeed, Star } from 'iconoir-react'
 import type { FC, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +20,7 @@ import { usePreference } from '@data/hooks/usePreference'
 import { getBrandAssets } from '@renderer/components/brand/brandAssets'
 import { BrandWordmark } from '@renderer/components/brand/BrandLogo'
 import { DoctorPopup } from '@renderer/components/doctor'
+import { openConnectionCheck } from '@renderer/components/failure/failureActions'
 import FeedbackDialog from '@renderer/components/feedback/FeedbackDialog'
 import LogoAvatar from '@renderer/components/icons/LogoAvatar'
 import {
@@ -391,6 +392,30 @@ const AboutSettings: FC = () => {
           onAction={() => setFeedbackOpen(true)}
         />
         <Divider className="my-3" />
+        {activeBrand.features.dialogistAuth && (
+          <>
+            <AboutActionRow
+              id="setting-about-connection-check"
+              icon={<Activity className="size-4.5" strokeWidth={1.65} />}
+              title={t('connection_check.title')}
+              actionLabel={t('connection_check.action.open')}
+              onAction={openConnectionCheck}
+            />
+            <Divider className="my-3" />
+          </>
+        )}
+        {!activeBrand.features.cherryServices && (
+          <>
+            <AboutActionRow
+              id="setting-about-error-report"
+              icon={<Archive className="size-4.5" strokeWidth={1.65} />}
+              title={t('error_report.title')}
+              actionLabel={t('error_report.action')}
+              onAction={() => void DoctorPopup.show({ initialPanel: 'report' })}
+            />
+            <Divider className="my-3" />
+          </>
+        )}
         <AboutActionRow
           icon={<Building className="size-4.5" strokeWidth={1.65} />}
           title={t('settings.about.enterprise.title')}

@@ -5,6 +5,7 @@ import type { DoctorAgentState } from '@shared/types/doctorAgent'
 import type { AbsoluteFilePath, FileType } from '@shared/types/file'
 import type { McpTool } from '@shared/types/mcp'
 import type { MarketplaceSkill } from '@shared/types/skillMarketplace'
+import type { FailureKind } from '@shared/utils/failure'
 
 import type { AgentSessionApiRetryState } from '../../ai/agentSessionApiRetry'
 import type { AgentSessionBackgroundTasks, AgentSessionTaskEvents } from '../../ai/agentSessionBackgroundTasks'
@@ -50,6 +51,8 @@ export type McpRuntimeStatus = {
   lastError?: string
   /** Set while `connecting` waits for the user to finish OAuth in the browser. */
   authorizing?: boolean
+  /** Set with `error` once no further automatic attempt is scheduled. */
+  retryStopped?: boolean
 }
 
 /**
@@ -201,6 +204,8 @@ export interface CacheKnowledgeUpload {
   /** Set once the base has accepted the file; a zip becomes one source per document. */
   sourceIds?: string[]
   error?: string
+  /** What the failed upload was classified as; absent for indexing failures. */
+  failure?: FailureKind
 }
 
 /** Unsubmitted AskUserQuestion answers, keyed per question index. Survives composer remounts. */

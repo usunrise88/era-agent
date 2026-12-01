@@ -96,6 +96,11 @@ function createController(overrides: ControllerOverrides = {}) {
   } satisfies DoctorController
 }
 
+// Report upload belongs to Cherry's services; Era's report is covered by ErrorReport tests.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('DoctorDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()

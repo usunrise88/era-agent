@@ -44,6 +44,31 @@ export const OpenAIModelsResponseSchema = z
     }
   })
 
+// === Russian providers (OpenAI-compatible with their own context and type fields) ===
+
+const RussianModelSchema = OpenAIModelSchema.extend({
+  /** NeuralDeep: the window of this key's plan. */
+  limit: z.looseObject({ context: optionalPositiveNumber }).optional().catch(undefined),
+  /** Cloud.ru */
+  metadata: z.looseObject({ type: z.string().optional() }).optional().catch(undefined)
+})
+
+export type RussianListedModel = z.output<typeof RussianModelSchema>
+
+export const RussianModelsResponseSchema = z
+  .looseObject({
+    data: z.array(
+      z.unknown().transform((model) => {
+        const parsed = RussianModelSchema.safeParse(model)
+        return parsed.success ? parsed.data : undefined
+      })
+    )
+  })
+  .transform((response) => {
+    const data = response.data.filter((model): model is RussianListedModel => model !== undefined)
+    return { ...response, data, skippedModelCount: response.data.length - data.length }
+  })
+
 // === Poe (OpenAI-compatible with declared endpoint paths) ===
 
 const PoeModelSchema = OpenAIModelSchema.extend({

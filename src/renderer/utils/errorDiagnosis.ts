@@ -34,7 +34,9 @@ function failureReason(error: unknown): string {
   return typeof code === 'string' && code ? `${detail} (code ${code})` : detail
 }
 
+// Without Cherry's services there is no consent to ask for: the click sends to the user's own model.
 async function requireDiagnosisPermission() {
+  if (!getActiveBrand().features.cherryServices) return
   const key = 'app.privacy.data_collection.enabled'
   if ((await preferenceService.getAuthoritative(key)) !== true || preferenceService.getCachedValue(key) === false) {
     throw new Error(i18n.t('error.diagnosis.free_model_unavailable'))

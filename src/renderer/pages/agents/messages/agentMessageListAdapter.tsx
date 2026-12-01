@@ -142,6 +142,8 @@ interface AgentMessageListParams {
   openExternalUrl?: MessageListActions['openExternalUrl']
   previewInputFile?: MessageListActions['previewInputFile']
   openDiagnosticReport?: MessageListActions['openDiagnosticReport']
+  /** Given by a surface that has this session's input field. */
+  runDialogistCardAction?: MessageListActions['runDialogistCardAction']
   diagnosticReport?: DiagnosticReportConfig
   getMessageSiblings?: MessageListState['getMessageSiblings']
   setActiveBranch?: MessageListActions['setActiveBranch']
@@ -213,6 +215,7 @@ export function useAgentMessageListProviderValue({
   openBrowserUrl,
   openExternalUrl,
   openDiagnosticReport,
+  runDialogistCardAction,
   diagnosticReport,
   deleteMessage,
   getMessageSiblings,
@@ -560,6 +563,13 @@ export function useAgentMessageListProviderValue({
     () => ({
       setActiveBranch: normalInteractionsEnabled ? setActiveBranch : undefined,
       resendUnsentMessage: normalInteractionsEnabled ? (message) => restoreUnsentMessage(message, true) : undefined,
+      repeatQuestion: normalInteractionsEnabled
+        ? (reply) => {
+            const index = messageItems.findIndex((item) => item.id === reply.id)
+            const question = messageItems.slice(0, index).findLast((item) => item.role === 'user')
+            if (question) restoreUnsentMessage(question, true)
+          }
+        : undefined,
       editUnsentMessage: normalInteractionsEnabled ? (message) => restoreUnsentMessage(message, false) : undefined,
       editLabel: t('agent.edit_resend.label'),
       canEditMessage: (message) =>
@@ -607,6 +617,7 @@ export function useAgentMessageListProviderValue({
       openArtifactFile,
       previewInputFile,
       openDiagnosticReport: normalInteractionsEnabled ? openDiagnosticReport : undefined,
+      runDialogistCardAction: normalInteractionsEnabled ? runDialogistCardAction : undefined,
       openCitationsPanel,
       isAgentToolFlowActive,
       openAgentToolFlow,
@@ -648,6 +659,7 @@ export function useAgentMessageListProviderValue({
       openArtifactFile,
       previewInputFile,
       openDiagnosticReport,
+      runDialogistCardAction,
       openBrowserUrl,
       openExternalUrl,
       isAgentToolFlowActive,
@@ -656,6 +668,7 @@ export function useAgentMessageListProviderValue({
       respondToolApproval,
       resolvePath,
       restoreUnsentMessage,
+      messageItems,
       selectionController.actions,
       updateRenderConfig
     ]

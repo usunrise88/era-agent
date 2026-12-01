@@ -18,6 +18,8 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { MCP_APP_SCHEME_DECLARATION } from '@main/ai/mcp/mcpAppResource'
 import { serviceList } from '@main/core/application/serviceRegistry'
+import { DATA_PROFILE } from '@main/core/paths/constants'
+import { getOwnIdentity } from '@main/core/paths/dataProfile'
 // Preboot phase — order matters. See core/preboot/README.md.
 import { prepareBackupRestoreSession, runBackupRestoreGate } from '@main/core/preboot/backupRestoreGate'
 import { configureChromiumFlags } from '@main/core/preboot/chromiumFlags'
@@ -30,7 +32,12 @@ import { runDataReset } from '@main/services/dataReset'
 import { initSentry } from '@main/services/errorReporting'
 import { CHERRY_MEDIA_SCHEME_DECLARATION } from '@main/services/mediaProtocol'
 import { configureRemoteDebugging } from '@main/services/remoteDebugging'
-import { runUserDataRelocation } from '@main/services/userDataRelocation'
+import {
+  claimSourceProfile,
+  repointStoredPaths,
+  runOwnProfileMigration,
+  runUserDataRelocation
+} from '@main/services/userDataRelocation'
 import { getApplicationId } from '@main/utils/appEdition'
 
 import { registerIpc } from './ipc'
@@ -39,7 +46,8 @@ import { versionService } from './services/VersionService'
 
 // should be the first to resolveUserDataLocation()
 resolveUserDataLocation()
-requireSingleInstance()
+if (DATA_PROFILE.kind === 'migrate') claimSourceProfile()
+else requireSingleInstance()
 configureChromiumFlags()
 configureRemoteDebugging()
 initCrashTelemetry()
@@ -62,6 +70,10 @@ const startApp = async () => {
   // "nothing happens for a while after the exe starts" is unanswerable from a log.
   const launchedAt = Date.now()
   const sinceLaunch = () => Date.now() - launchedAt
+
+  // A launch that moves the data to its own folder ends in a relaunch, before anything opens it.
+  if ((await runOwnProfileMigration()) === 'handled') return
+  repointStoredPaths()
 
   // Reset before backup, migration, or services open user data.
   runDataReset()
@@ -88,7 +100,9 @@ const startApp = async () => {
   // The toolkit uses the executable path in development, which can exceed Windows' AUMID limit.
   // Establish the edition identity before bootstrap creates windows or notifications.
   if (process.platform === 'win32') {
-    app.setAppUserModelId(`${getApplicationId()}${app.isPackaged ? '' : '.Development'}`)
+    // Era shares no AppUserModelId with Cherry Studio: it names the autostart entry too.
+    const appUserModelId = getOwnIdentity()?.appId ?? getApplicationId()
+    app.setAppUserModelId(`${appUserModelId}${app.isPackaged ? '' : '.Development'}`)
   }
 
   // Start lifecycle (BeforeReady runs parallel with app.whenReady)

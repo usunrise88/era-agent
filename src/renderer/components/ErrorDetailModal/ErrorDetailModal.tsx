@@ -42,6 +42,7 @@ import { formatAiSdkError, formatError, safeToString } from '@renderer/utils/err
 import type { DiagnosisContext } from '@renderer/utils/errorDiagnosis'
 import type { DoctorNavigateTarget, DoctorSubjectRef } from '@shared/types/doctor'
 import type { DoctorAgentIncident } from '@shared/types/doctorAgent'
+import { getActiveBrand } from '@shared/utils/brand'
 import { parseDataUrl } from '@shared/utils/dataUrl'
 import { doctorScopeKey } from '@shared/utils/doctor'
 
@@ -597,7 +598,7 @@ const ErrorDetailContent: React.FC<ErrorDetailContentInternalProps> = ({
           {showDiagnosticReportAction ? (
             <Button variant="outline" disabled={doctorCloseBlocked} onClick={openDiagnosticReport}>
               <FileUp size={14} />
-              {t('error.diagnostic_report.action')}
+              {t(getActiveBrand().features.cherryServices ? 'error.diagnostic_report.action' : 'error_report.action')}
             </Button>
           ) : null}
           {subject ? (

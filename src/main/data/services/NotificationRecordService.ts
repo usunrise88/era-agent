@@ -12,6 +12,7 @@ import {
 } from '@shared/data/api/schemas/notifications'
 import type { NotificationRecord, NotificationTarget } from '@shared/data/types/notification'
 import type { ConversationNavigationTarget } from '@shared/types/navigation'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { asNumericKey, decodeListCursor, encodeCursor, keysetOrdering } from './utils/keysetCursor'
 
@@ -21,7 +22,13 @@ export type CreateNotificationRecordInput = Pick<
 > & { target?: NotificationTarget | null; readAt?: number | null }
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000
-const visible = () => and(isNull(table.dismissedAt), gt(table.createdAt, Date.now() - RETENTION_MS))
+// Announcements are Cherry's; ones stored by an earlier version stay hidden until they expire.
+const visible = () =>
+  and(
+    isNull(table.dismissedAt),
+    gt(table.createdAt, Date.now() - RETENTION_MS),
+    getActiveBrand().features.cherryServices ? undefined : ne(table.kind, 'announcement')
+  )
 const notifyChanged = () =>
   notifyDataApiDataChange([
     { endpoint: '/notifications', kind: 'membership' },

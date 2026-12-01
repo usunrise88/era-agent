@@ -1,6 +1,13 @@
 import { isSafeExternalUrl } from '@shared/utils/externalUrlSafety'
 
-import type { DialogistFact, DialogistField, DialogistRow, DialogistTitles, DialogistUnit } from './card'
+import type {
+  DialogistBlock,
+  DialogistFact,
+  DialogistField,
+  DialogistRow,
+  DialogistTitles,
+  DialogistUnit
+} from './card'
 
 /** Tolerant readers: the products own these payloads, so a missing or renamed field is simply not shown. */
 
@@ -69,6 +76,25 @@ export function titlesOf(value: unknown): DialogistTitles | undefined {
   return ru && en ? { ru, en } : undefined
 }
 
+/** A text a product keeps per language, sometimes in one of them only, or as a plain string. */
+export function localized(value: unknown, label?: DialogistField, max?: number): DialogistFact | undefined {
+  const object = record(value)
+  if (!object) return fact(value, label, max)
+  const ru = text(object.ru, max)
+  const en = text(object.en, max)
+  const any = en ?? ru
+  if (!any) return undefined
+  return { kind: 'text', text: any, titles: { ru: ru ?? any, en: en ?? any }, ...(label && { label }) }
+}
+
+export function termFact(
+  group: Extract<DialogistFact, { kind: 'term' }>['group'],
+  value: unknown
+): DialogistFact | undefined {
+  const content = text(value, 40)
+  return content ? { kind: 'term', group, value: content } : undefined
+}
+
 export function numberFact(value: unknown, label?: DialogistField): DialogistFact | undefined {
   const number = num(value)
   return number === undefined ? undefined : { kind: 'number', value: number, ...(label && { label }) }
@@ -92,6 +118,12 @@ export function compact<T>(items: ReadonlyArray<T | undefined | null | false>): 
 
 export function labeled(field: DialogistField, value: DialogistFact | undefined) {
   return value && { label: { field }, value }
+}
+
+/** A block of the named values that are there; none when no value is. */
+export function fields(items: ReadonlyArray<ReturnType<typeof labeled>>): DialogistBlock[] {
+  const present = compact(items)
+  return present.length ? [{ type: 'fields', items: present }] : []
 }
 
 export function row(

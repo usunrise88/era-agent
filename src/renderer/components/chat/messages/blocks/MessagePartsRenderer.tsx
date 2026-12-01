@@ -1600,7 +1600,7 @@ const MessageProcessLayout = React.memo(function MessageProcessLayout({
           )
         })
       )}
-      <DialogistCards key="dialogist-cards" messageId={message.id} entries={entries} isActive={isActive} />
+      <DialogistCards key="dialogist-cards" messageId={message.id} entries={entries} />
       <MessageResultParts
         key="results"
         addressed={liveLayout?.tail}

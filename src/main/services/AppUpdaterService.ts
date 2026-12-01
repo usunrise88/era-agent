@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import path from 'node:path'
 
 import type { ProgressInfo, UpdateInfo } from 'builder-util-runtime'
 import { CancellationError, CancellationToken, HttpError } from 'builder-util-runtime'
@@ -31,7 +32,7 @@ import type { AppUpdaterNotAvailablePayload } from '@shared/ipc/schemas/app'
 import type { OutputFor } from '@shared/ipc/types'
 import type { AppEdition } from '@shared/types/appEdition'
 import type { FailureFacts } from '@shared/types/errorReporting'
-import { getActiveBrand } from '@shared/utils/brand'
+import { ERA_OWN_FOLDERS_SINCE, getActiveBrand } from '@shared/utils/brand'
 import { APP_NAME } from '@shared/utils/constants'
 import { isCancellation } from '@shared/utils/errorReporting'
 import {
@@ -498,6 +499,9 @@ export class AppUpdaterService extends BaseService {
     return {
       currentVersion: app.getVersion(),
       portableDirectory: portable ? application.getPath('app.portable_dir') : null,
+      ownDataFolder: [getActiveBrand().ownDataDirs?.home, getActiveBrand().ownDataDirs?.portableHome].includes(
+        path.basename(application.getPath('cherry.home'))
+      ),
       releases: releases.map((release) => {
         const asset = portable ? release.portable : release.installer
         return {
@@ -776,6 +780,10 @@ export class AppUpdaterService extends BaseService {
   }
 
   public quitAndInstall() {
+    // Releases without folders of their own register autostart under another name, so ours would stay behind.
+    if (isEraBuild() && this.chosenVersion && semver.lt(this.chosenVersion, ERA_OWN_FOLDERS_SINCE)) {
+      application.get('AppService').removeOwnLoginItem()
+    }
     if (isEraBuild() && this.isPortable()) {
       const file = this.portableFile
       if (!file || !existsSync(file)) {

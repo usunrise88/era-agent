@@ -109,7 +109,10 @@ export function loadBuiltinAgentDefinition(
       type: agentConfig.type,
       instructions: localizedInstructions ? applyBrandMacros(localizedInstructions, brand, language) : undefined,
       configuration: agentConfig.configuration,
-      skills: agentConfig.skills,
+      // `issue-reporter` files into Cherry Studio's tracker and feedback form.
+      skills: brand.features.cherryServices
+        ? agentConfig.skills
+        : agentConfig.skills?.filter((skill: string) => skill !== 'issue-reporter'),
       disabledTools: agentConfig.disabled_tools
     }
   } catch (error) {

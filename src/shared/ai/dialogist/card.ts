@@ -5,47 +5,41 @@ import * as z from 'zod'
  * so it holds data and closed vocabularies only: every word the UI says is translated by the renderer.
  */
 
-export const dialogistProductSchema = z.enum(['atlas', 'forge', 'polygon', 'prism', 'secondchain', 'platform'])
+export const dialogistProductSchema = z.enum(['atlas', 'forge', 'polygon', 'prism', 'secondchain'])
 
 export const dialogistViewSchema = z.enum([
-  'account',
   'agent',
-  'agent_kinds',
   'agents',
   'answer',
   'calls',
-  'chunks',
   'comparison',
   'comparisons',
+  'conversation',
+  'costs',
+  'dashboard',
   'dashboards',
-  'endpoints',
-  'jobs',
   'knowledge_base',
   'knowledge_bases',
   'live',
-  'models',
   'passages',
-  'prompts',
-  'result',
   'robot',
   'robots',
   'run',
   'run_report',
   'runs',
+  'scenario',
   'scenarios',
-  'secrets',
   'session',
   'sessions',
   'sources',
   'statistics',
+  'suite',
   'suites',
-  'templates',
-  'test_reply',
+  'tool',
   'tools',
-  'variables',
+  'usage',
   'version',
-  'versions',
-  'voices'
+  'versions'
 ])
 
 export const dialogistFieldSchema = z.enum([
@@ -53,38 +47,52 @@ export const dialogistFieldSchema = z.enum([
   'average_score',
   'busy_robots',
   'caller',
+  'calls',
   'change',
   'chunks',
   'comment',
   'configuration',
-  'conversation_texts',
+  'configurations',
   'created',
   'description',
   'dialogs',
+  'direction',
   'duration',
-  'email',
   'ended_by',
   'error',
   'failed',
   'goals',
   'kind',
+  'minutes',
   'model',
+  'month',
   'name',
-  'organization',
   'outcome',
   'parent',
   'passed',
   'previous',
   'progress',
+  'repeats',
+  'requests',
+  'robot',
+  'role',
+  'runs',
+  'scenarios',
   'score',
+  'sentiment',
   'sources',
   'started',
   'status',
   'suite',
   'time',
+  'today',
+  'tokens',
+  'tokens_in',
+  'tokens_out',
+  'tool_calls',
+  'turns',
   'type',
   'updated',
-  'user',
   'version',
   'versions',
   'warnings'
@@ -96,7 +104,6 @@ export const dialogistUnitSchema = z.enum([
   'chunks',
   'dialogs',
   'items',
-  'jobs',
   'knowledge_bases',
   'passages',
   'robots',
@@ -106,7 +113,15 @@ export const dialogistUnitSchema = z.enum([
   'versions'
 ])
 
-export const dialogistTermGroupSchema = z.enum(['access', 'agent_kind', 'job_type', 'side', 'source_type', 'status'])
+export const dialogistTermGroupSchema = z.enum([
+  'agent_kind',
+  'direction',
+  'outcome',
+  'sentiment',
+  'side',
+  'source_type',
+  'status'
+])
 
 /** A name the products give in both of their languages; the renderer picks by the interface language. */
 const titlesSchema = z.object({ ru: z.string(), en: z.string() })
@@ -132,7 +147,10 @@ const labelSchema = z.object({
 
 const rowSchema = z.object({
   title: factSchema,
+  /** A web address outside the products. */
   href: z.string().optional(),
+  /** The object's page, relative to its product's address. */
+  path: z.string().optional(),
   facts: z.array(factSchema).optional(),
   status: z.string().optional(),
   note: z.string().optional()
@@ -144,6 +162,7 @@ const passageSchema = z.object({
   text: z.string(),
   title: z.string().optional(),
   href: z.string().optional(),
+  path: z.string().optional(),
   context: z.string().optional()
 })
 
@@ -157,15 +176,17 @@ const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('stats'), items: z.array(labeledSchema) }),
   z.object({ type: z.literal('fields'), items: z.array(labeledSchema) }),
   z.object({ type: z.literal('table'), columns: z.array(labelSchema), rows: z.array(z.array(factSchema)), more }),
-  z.object({ type: z.literal('outcomes'), passed: z.number(), warned: z.number(), failed: z.number() }),
-  z.object({ type: z.literal('quote'), text: z.string() }),
-  z.object({ type: z.literal('message'), message: z.enum(['done', 'empty', 'not_connected', 'raw_only']) })
+  z.object({ type: z.literal('outcomes'), passed: z.number(), warned: z.number(), failed: z.number() })
 ])
 
 export const dialogistCardSchema = z.object({
   v: z.literal(1),
   product: dialogistProductSchema,
   view: dialogistViewSchema,
+  /** The page of what the card shows, relative to the product's address: the organization may move it. */
+  path: z.string().optional(),
+  /** The call made this object. */
+  created: z.boolean().optional(),
   subject: z.string().optional(),
   /** The span a statistics query covered. */
   period: z.object({ from: z.string(), to: z.string() }).optional(),

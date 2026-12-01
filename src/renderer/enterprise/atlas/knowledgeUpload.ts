@@ -5,6 +5,7 @@ import { loggerService } from '@logger'
 import { ipcApi } from '@renderer/ipc'
 import type { CacheKnowledgeUpload } from '@shared/data/cache/cacheValueTypes'
 import type { AtlasClientLimits, AtlasSource } from '@shared/ipc/schemas/atlas'
+import { classifyFailure, type FailureKind } from '@shared/utils/failure'
 
 const logger = loggerService.withContext('AtlasKnowledgeUpload')
 
@@ -27,6 +28,12 @@ export function rejectAtlasFile(
   if (supported.length && !supported.includes(extension)) return 'unsupported'
   if (limits?.max_file_size_mb && file.size > limits.max_file_size_mb * 1024 * 1024) return 'too_large'
   return null
+}
+
+/** An indexing job fails on the server, so only Atlas's own reasons are named. */
+export function indexingFailureKind(message: string): FailureKind {
+  const kind = classifyFailure(message, 'atlas')
+  return kind.startsWith('atlas_') ? kind : 'unknown'
 }
 
 /**
@@ -85,7 +92,9 @@ export async function addFilesToKnowledgeBase(
       logger.warn('Failed to add a chat file to a knowledge base', error as Error)
       updateUpload(sessionId, upload.id, {
         state: 'error',
-        error: error instanceof Error ? error.message : String(error)
+        error: error instanceof Error ? error.message : String(error),
+        // Named now: the status and code of the answer are not kept with the row.
+        failure: classifyFailure(error, 'atlas')
       })
     }
   }

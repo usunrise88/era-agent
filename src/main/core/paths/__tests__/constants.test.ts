@@ -70,10 +70,12 @@ beforeEach(() => {
 afterEach(() => {
   Object.defineProperty(process, 'platform', { value: REAL_PLATFORM, configurable: true })
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 
 describe('LOGS_DIR dev diversion', () => {
   it('packaged: ignores even an unsafe dev profile root and leaves platform defaults untouched', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     stubPlatform('darwin')
     vi.stubEnv('CS_DEV_PROFILE_ROOT', 'relative/profile')
     const { setAppLogsPath } = stubElectron({ isPackaged: true })

@@ -139,6 +139,8 @@ export type McpEventSchemas = {
     state: 'subscribed' | 'reconnecting' | 'unsupported' | 'closed' | 'updated'
   }
   'mcp.server.log': McpServerLogEntry & { serverId: string }
+  /** The automatic connection attempts for a server ran out. */
+  'mcp.server.retries_stopped': { serverId: string; name: string }
   'mcp.tool.call_progress': McpProgressEvent
   'mcp.interaction.requested': {
     serverId: string

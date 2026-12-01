@@ -4,8 +4,9 @@ import path from 'node:path'
 import { app } from 'electron'
 
 import { loggerService } from '@logger'
-import { DEV_PROFILE_ROOT, resolveDevUserDataPath } from '@main/core/paths/constants'
-import { isLinux, isPortable, isWin } from '@main/core/platform'
+import { DATA_PROFILE, DEV_PROFILE_ROOT, resolveDevUserDataPath } from '@main/core/paths/constants'
+import { getNormalizedExecutablePath, PROFILE_RECORD_FILE, writeProfileRecord } from '@main/core/paths/dataProfile'
+import { isPortable } from '@main/core/platform'
 import { bootConfigService } from '@main/data/bootConfig'
 
 const logger = loggerService.withContext('Preboot')
@@ -17,15 +18,7 @@ const logger = loggerService.withContext('Preboot')
  * dev profile-root mode keeps them under the configured root on every OS.
  */
 
-export function getNormalizedExecutablePath(): string {
-  if (isLinux && process.env.APPIMAGE) {
-    return path.join(path.dirname(process.env.APPIMAGE), 'cherry-studio.appimage')
-  }
-  if (isWin && isPortable) {
-    return path.join(process.env.PORTABLE_EXECUTABLE_DIR || '', 'cherry-studio-portable.exe')
-  }
-  return app.getPath('exe')
-}
+export { getNormalizedExecutablePath }
 
 export function canonicalizeUserDataPath(userDataPath: string): string {
   if (!path.isAbsolute(userDataPath)) {
@@ -62,11 +55,27 @@ export function resolveUserDataLocation(): void {
     return
   }
 
+  if (DATA_PROFILE.kind === 'own' && !fs.existsSync(path.join(DATA_PROFILE.home, PROFILE_RECORD_FILE))) {
+    try {
+      writeProfileRecord(DATA_PROFILE.home, { origin: 'fresh' })
+    } catch (error) {
+      logger.warn('Could not record the data profile', error as Error)
+    }
+  }
+
   const exe = getNormalizedExecutablePath()
   const resolved = bootConfigService.get('app.user_data_path')?.[exe]
   if (resolved && isUsableDataDir(resolved)) {
     app.setPath('userData', resolved)
     logger.info('userData set from BootConfig', { exe, resolved })
+    return
+  }
+
+  if (DATA_PROFILE.kind === 'own') {
+    // Electron rejects a userData folder that does not exist.
+    fs.mkdirSync(DATA_PROFILE.userData, { recursive: true })
+    app.setPath('userData', DATA_PROFILE.userData)
+    logger.info('userData set to the own data folder', { userData: DATA_PROFILE.userData })
     return
   }
 

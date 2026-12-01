@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-12-01-dialogist-business-cards.md
+2026-12-01-dialogist-business-cards.md: e467ff2a0b4eec71a6a494c347454444aa7de230
+2026-12-01-dialogist-business-cards.zh.md: b51d6ee4c12be1e2090ac00d4bb4bc10a5d64ba0

@@ -1,4 +1,4 @@
-export { buildDialogistCard, DIALOGIST_CARD_MAX_BYTES, describeDialogistTool } from './buildCard'
+export { buildDialogistCard, DIALOGIST_CARD_MAX_BYTES, hasDialogistCard, isDialogistCardShown } from './buildCard'
 export type {
   DialogistBlock,
   DialogistCard,
@@ -14,6 +14,7 @@ export type {
   DialogistView
 } from './card'
 export { dialogistCardSchema } from './card'
+export { resolveDialogistPath } from './links'
 export type { DialogistEntity, DialogistEntityList, DialogistMentionType } from './mention'
 export {
   describeDialogistMentions,

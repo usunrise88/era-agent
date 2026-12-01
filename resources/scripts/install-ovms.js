@@ -4,6 +4,9 @@ const os = require('os')
 const { execSync } = require('child_process')
 const { downloadWithPowerShell } = require('./download')
 
+// The running app's home folder; it differs between builds.
+const appHomeDir = process.env.APP_HOME_DIR || path.join(os.homedir(), '.cherrystudio')
+
 // Base URL for downloading OVMS binaries
 const OVMS_RELEASE_BASE_URL =
   'https://storage.openvinotoolkit.org/repositories/openvino_model_server/packages/2025.4.1/ovms_windows_python_on.zip'
@@ -25,7 +28,7 @@ const OVMS_EX_URL = 'https://gitcode.com/gcw_ggDjjkY3/kjfile/releases/download/d
  */
 function cleanOldOvmsInstallation() {
   console.log('Cleaning the existing OVMS installation...')
-  const csDir = path.join(os.homedir(), '.cherrystudio')
+  const csDir = appHomeDir
   const csOvmsDir = path.join(csDir, 'ovms')
   if (fs.existsSync(csOvmsDir)) {
     try {
@@ -60,7 +63,7 @@ async function installOvmsBase() {
   }
 
   // unzip the base package to the target directory
-  const csDir = path.join(os.homedir(), '.cherrystudio')
+  const csDir = appHomeDir
   const csOvmsDir = path.join(csDir, 'ovms')
   fs.mkdirSync(csOvmsDir, { recursive: true })
 
@@ -90,16 +93,17 @@ async function installOvmsBase() {
   }
 
   // copy {csOvmsBinDir}/setupvars.bat to {csOvmsBinDir}/run.bat, and append the following lines to run.bat:
-  // del %USERPROFILE%\.cherrystudio\ovms_log.log
-  // ovms.exe --config_path models/config.json --rest_port 8000 --log_level DEBUG --log_path %USERPROFILE%\.cherrystudio\ovms_log.log
+  // del "<app home>\ovms_log.log"
+  // ovms.exe --config_path models/config.json --rest_port 8000 --log_level DEBUG --log_path "<app home>\ovms_log.log"
+  const logFile = `"${path.join(appHomeDir, 'ovms_log.log')}"`
   const runBatPath = path.join(csOvmsBinDir, 'run.bat')
   try {
     fs.copyFileSync(path.join(csOvmsBinDir, 'setupvars.bat'), runBatPath)
     fs.appendFileSync(runBatPath, '\r\n')
-    fs.appendFileSync(runBatPath, 'del %USERPROFILE%\\.cherrystudio\\ovms_log.log\r\n')
+    fs.appendFileSync(runBatPath, `del ${logFile}\r\n`)
     fs.appendFileSync(
       runBatPath,
-      'ovms.exe --config_path models/config.json --rest_port 8000 --log_level DEBUG --log_path %USERPROFILE%\\.cherrystudio\\ovms_log.log\r\n'
+      `ovms.exe --config_path models/config.json --rest_port 8000 --log_level DEBUG --log_path ${logFile}\r\n`
     )
     console.log(`Created run.bat at: ${runBatPath}`)
   } catch (error) {
@@ -137,7 +141,7 @@ async function installOvmsExtra() {
   }
 
   // unzip the extra package to the target directory
-  const csDir = path.join(os.homedir(), '.cherrystudio')
+  const csDir = appHomeDir
   const csOvmsDir = path.join(csDir, 'ovms')
 
   try {

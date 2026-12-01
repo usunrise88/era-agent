@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { showFailureToast } from '@renderer/components/failure/failureActions'
 import { useIpcOn } from '@renderer/ipc'
-import { toast } from '@renderer/services/toast'
 
 /**
  * Surface a failed automatic Dialogist MCP authorization as a toast.
@@ -16,6 +16,6 @@ export function useDialogistMcpAuthorizationNotification(): void {
   const { t } = useTranslation()
 
   useIpcOn('dialogist.mcp.authorization_failed', ({ message }) => {
-    toast.error({ title: t('dialogist.mcp.authorization_failed'), description: message })
+    showFailureToast(message, { source: 'mcp', operation: t('dialogist.mcp.authorization_failed') })
   })
 }

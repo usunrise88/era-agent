@@ -22,6 +22,7 @@ import { useMultiplePreferences, usePreference } from '@data/hooks/usePreference
 import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
 import { useCherryCloudModelSelectorData } from '@renderer/components/cherryCloud/useCherryCloudModelSelectorData'
 import CopyButton from '@renderer/components/CopyButton'
+import { openConnectionCheck } from '@renderer/components/failure/failureActions'
 import {
   countStaleSelectedModelIds,
   hasStaleSelectedModelIds,
@@ -51,6 +52,7 @@ import { isValidProxyUrl } from '@renderer/utils/url'
 import { isManagedCherryCloudModel } from '@shared/data/presets/cherryai'
 import { isUniqueModelId, parseUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
 import type { OutputFor } from '@shared/ipc/types'
+import { getActiveBrand } from '@shared/utils/brand'
 import { defaultLanguage } from '@shared/utils/languages'
 import { isNonChatModel } from '@shared/utils/model'
 
@@ -522,6 +524,17 @@ const GeneralSettings: FC = () => {
             onCheckedChange={(checked) => void setAllowPrivateNetworkFetch(checked)}
           />
         </SettingRow>
+        {getActiveBrand().features.dialogistAuth && (
+          <>
+            <SettingDivider />
+            <SettingRow id="setting-general-connection-check" className="scroll-mt-6">
+              <SettingRowTitle>{t('connection_check.title')}</SettingRowTitle>
+              <Button type="button" variant="outline" onClick={() => void openConnectionCheck()}>
+                {t('connection_check.action.open')}
+              </Button>
+            </SettingRow>
+          </>
+        )}
       </SettingGroup>
       <SettingGroup theme={theme}>
         <SettingTitle>{t('settings.general.sections.runtime')}</SettingTitle>
@@ -695,7 +708,8 @@ const GeneralSettings: FC = () => {
             </SettingRow>
           </>
         )}
-        {enableDeveloperMode && clientId ? (
+        {/* The client ID identifies an install to Cherry's services only. */}
+        {enableDeveloperMode && clientId && getActiveBrand().features.cherryServices ? (
           <>
             <SettingDivider />
             <SettingRow className="gap-3">

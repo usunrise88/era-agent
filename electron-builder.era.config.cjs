@@ -24,6 +24,9 @@ module.exports = async function createEraEditionConfig() {
       appBrand: 'era'
     },
 
+    // The base hook plus an updater cache folder of Era's own.
+    beforePack: 'scripts/packaging/era-before-pack.js',
+
     // Era ships its updates from GitHub releases, not Cherry's managed feed. The Cherry
     // build keeps the generic provider from electron-builder.yml.
     publish: [

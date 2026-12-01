@@ -12,15 +12,15 @@ Reading the projected output instead would not have been enough. The text a mode
 
 ## Decision
 
-The Durable MCP bridge builds a card view model in Main from the whole structured result, only for a successful call to the managed server (`installSource: builtin`, name `@cherry/dialogist`). The model is versioned (`v: 1`), capped at 16 KB, holds names rather than ids, and never throws. A shape the builder does not know gets a neutral view.
+The Durable MCP bridge builds a card view model in Main from the whole structured result, only for a successful call to the managed server (`installSource: builtin`, name `@cherry/dialogist`). The model is versioned (`v: 1`), capped at 16 KB, holds names rather than ids, and never throws. Which calls get a card, and where a card opens, is decided in [Dialogist business cards](../feature/2026-12-01-dialogist-business-cards.md); a shape the builder does not know gets no card.
 
-The card travels in the tool result's `details.dialogistCard` and ends up in `resultProviderMetadata.cherry.dialogistCard`. The tool `output` is unchanged, so the model reads the same bytes and history replay is unaffected. The transport projection keeps the card when it archives the rest of an oversized part.
+The card travels in the tool result's `details.dialogistCard` and ends up in `resultProviderMetadata.cherry.dialogistCard`. The tool `output` is unchanged, so the model reads the same bytes and history replay is unaffected. The transport projection keeps the card when it archives the rest of an oversized part. A managed-server call without a card has no `details`: a second copy of the structured result would push a large `codemode` result over the limit that keeps it.
 
-The renderer draws cards between the work steps and the answer text, so they are visible without opening anything; arguments and the raw answer stay in each call's tool block. The gate is the configured server, never the tool name. A part without a stored card (another runtime, an older message) builds one from the response it still carries, and an answer that was cut off points to the raw result.
+The renderer draws cards between the work steps and the answer text, so they are visible without opening anything; arguments and the raw answer stay in each call's tool block. The gate is the configured server, never the tool name. A part without a stored card (another runtime, an older message) builds one from the response it still carries; an answer that was cut off draws none.
 
 State words map one by one to a tone; an unknown word is shown neutrally.
 
-A Prism query answers with column ids only. Their names for people come from Prism's catalog: from the model's own `prism_catalog` call when there was one, otherwise the bridge calls `prism_catalog` once, with a five-second limit, while drawing a `prism_query` result. A failure is logged and the columns keep names read from their ids.
+A Prism query answers with column ids only, and a journal conversation names its robot by id. Their names for people come from Prism's catalog: from the model's own `prism_catalog` call when there was one, otherwise the bridge calls `prism_catalog` once, with a five-second limit, while drawing a `prism_query` or `prism_conversation_get` result. A failure is logged, the columns keep names read from their ids and the robot is left out.
 
 ## Alternatives considered
 
@@ -36,9 +36,9 @@ A Prism query answers with column ids only. Their names for people come from Pri
 
 Persisted messages gain `resultProviderMetadata.cherry.dialogistCard`. A stored card of a version the app cannot read is ignored in favor of the response. A card is a snapshot of the call: improving a view does not redraw stored cards.
 
-Drawing statistics can add one read-only `prism_catalog` call that the model did not make. The Claude Code runtime and the assistant chat store no card, so they draw from the response only, without catalog names.
+Drawing statistics or a journal conversation can add one read-only `prism_catalog` call that the model did not make. The Claude Code runtime and the assistant chat store no card, so they draw from the response only, without catalog names.
 
-Views follow the products' field names. A renamed field disappears from the card rather than failing, and an unrecognized answer falls back to the neutral view. A product link appears only when provisioning gave that product a URL.
+Views follow the products' field names. A renamed field disappears from the card rather than failing, and an unrecognized answer has no card. A product link appears only when provisioning gave that product a URL.
 
 ## Verification
 

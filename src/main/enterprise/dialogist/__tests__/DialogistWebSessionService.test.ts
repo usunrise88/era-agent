@@ -84,6 +84,7 @@ describe('DialogistWebSessionService', () => {
   let stateListeners: Set<(next: any) => void>
   let getAccessToken: ReturnType<typeof vi.fn>
   let openWebsite: ReturnType<typeof vi.fn>
+  const broadcast = vi.fn()
   let fetchFn: ReturnType<typeof vi.fn>
   let host: EventEmitter
   let hostContents: unknown
@@ -145,6 +146,7 @@ describe('DialogistWebSessionService', () => {
       getWindow: (id: string) => (id === SENDER ? { webContents: hostContents } : undefined)
     })
     MockApplicationUtils.setService('MainWindowService', { openWebsite })
+    MockApplicationUtils.setService('IpcApiService', { broadcast })
 
     service = new DialogistWebSessionService({ fetchFn: fetchFn as never })
     await service._doInit()
@@ -263,6 +265,36 @@ describe('DialogistWebSessionService', () => {
     await open(attachGuest(), `${FORGE}/`)
 
     expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why a product was left signed out, until a hand-over succeeds', async () => {
+    const guest = attachGuest()
+    guest.answers = [refused('web_session_ticket_invalid'), refused('web_session_ticket_invalid')]
+    await open(guest)
+
+    expect(broadcast).toHaveBeenCalledExactlyOnceWith('dialogist.web_session.failed', {
+      reason: 'web_session_ticket_invalid'
+    })
+    expect(service.getHandoffFailure()?.reason).toBe('web_session_ticket_invalid')
+
+    electron.partition.cookies.get.mockResolvedValue([])
+    await open(attachGuest())
+    expect(service.getHandoffFailure()).toBeNull()
+  })
+
+  it('reports a ticket the server will not issue, with its status', async () => {
+    fetchFn.mockResolvedValue(new Response('', { status: 503 }))
+    await open(attachGuest())
+
+    expect(service.getHandoffFailure()?.reason).toContain('HTTP 503')
+  })
+
+  it('does not call a server that hands nothing over a failure', async () => {
+    delete state.provisioning.web_session
+    await open(attachGuest())
+
+    expect(service.getSupport()).toBe('unsupported')
+    expect(broadcast).not.toHaveBeenCalled()
   })
 
   it('loads only product and ID addresses, and only into a guest of the caller', async () => {

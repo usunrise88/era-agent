@@ -3,6 +3,7 @@ import { isLoginBasedProvider } from '@shared/utils/provider'
 
 import ApiHost from './ApiHost'
 import ApiKey from './ApiKey'
+import ProviderProjectField from './ProviderProjectField'
 
 export interface AuthenticationSectionContentProps {
   providerId: string
@@ -34,6 +35,7 @@ export function AuthenticationSectionContent({
         onOpenApiSetup={onOpenApiSetup}
         onContinueApiSetup={onContinueApiSetup}
       />
+      <ProviderProjectField providerId={providerId} />
       <ApiHost providerId={providerId} onRequestModelPullGuide={onRequestModelPullGuide} />
     </>
   )

@@ -23,6 +23,7 @@ application.getPath('invalid.key')
 | File | Role |
 |------|------|
 | `constants.ts` | Earliest path constants (`CHERRY_HOME`, `BOOT_CONFIG_PATH`, `LOGS_DIR`) and dev-profile isolation — used before the registry exists; imported directly by the pre-registry bootstrappers (`LoggerService`, `BootConfigService`) |
+| `dataProfile.ts` | Which data folders a launch uses: a packaged build of a brand with `ownDataDirs` keeps its own home and temp (installed also its userData; portable keeps `data`), and migrates once from the shared ones |
 | `legacyProfilePaths.ts` | Resolves read-only probe paths within a recorded legacy profile, including custom directories outside the active userData root |
 | `pathRegistry.ts` | `buildPathRegistry()` + `shouldAutoEnsure` + `PathKey` / `PathMap` types. Imported directly by `Application.ts`. ESLint-enforced key format |
 
@@ -32,7 +33,7 @@ application.getPath('invalid.key')
 
 | Namespace | Ownership | Examples |
 |-----------|-----------|----------|
-| `cherry.*` | Generic infra under `{cherryHome}` (`~/.cherrystudio` by default) | `cherry.home`, `cherry.bin` |
+| `cherry.*` | Generic infra under `{cherryHome}` (`~/.cherrystudio` by default; `~/.era-agent` for installed Era, `era-agent-home` beside `data` for portable) | `cherry.home`, `cherry.bin` |
 | `sys.*` | OS-managed directories | `sys.home`, `sys.temp`, `sys.downloads` |
 | `app.*` | Electron app: install dir, userData, database, logs, temp root | `app.userdata`, `app.database.file` |
 | `feature.*` | Cherry-owned feature data (grouped by feature) | `feature.files.data`, `feature.mcp.oauth` |
@@ -151,7 +152,7 @@ No object literals besides the registry itself — the ESLint rule validates eve
 - Calling `application.getPath()` before `initPathRegistry()` throws
 - `LoggerService` and `BootConfigService` bypass the registry — they read from `paths/constants.ts` directly (they run before the registry exists)
 - Unpackaged runs can set `CS_DEV_PROFILE_ROOT` to keep Cherry home, BootConfig, legacy config discovery, Electron `userData`, and logs below one absolute non-root directory
-- Isolated development profiles do not register the global `cherrystudio://` handler. Direct launch arguments and protocol events still route within the instance.
+- Isolated development profiles do not register the global link scheme handler (`cherrystudio://`, `era-agent://` in Era). Direct launch arguments and protocol events still route within the instance.
 
 ## Testing
 

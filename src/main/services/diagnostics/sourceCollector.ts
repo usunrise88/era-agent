@@ -15,6 +15,7 @@ import {
 } from '@main/utils/file'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
 
+import { createArchiveRedactor } from './redaction'
 import type {
   CrashDumpInventory,
   DiagnosticFileSourceKind,
@@ -343,7 +344,9 @@ export function sourceStats(candidates: readonly SourceCandidate[]): SourceStats
 export async function stageSourceCandidate(
   candidate: SourceCandidate,
   range: DiagnosticTimeRange,
-  destination: AbsoluteFilePath
+  destination: AbsoluteFilePath,
+  /** Safe by default: a caller that knows the configured secrets passes its own. */
+  redact: (line: string) => string = createArchiveRedactor().line
 ): Promise<StagedSource> {
   const snapshot = await openReadableFileSnapshot(candidate.sourcePath)
   const writer = createAtomicWriteStream(destination)
@@ -351,6 +354,7 @@ export async function stageSourceCandidate(
   // Observe writer failures immediately while the read loop may still be awaiting another event.
   void completion.catch(() => undefined)
   let bytes = 0
+  let writtenBytes = 0
   let malformedLineCount = 0
 
   try {
@@ -364,7 +368,12 @@ export async function stageSourceCandidate(
       }
       if (!classified) continue
       bytes += classified.data.length
-      if (!writer.write(classified.data)) await once(writer, 'drain')
+      const raw = classified.data.toString('utf8')
+      const redacted = redact(raw)
+      // The untouched line keeps its original bytes.
+      const data = redacted === raw ? classified.data : Buffer.from(redacted, 'utf8')
+      writtenBytes += data.length
+      if (!writer.write(data)) await once(writer, 'drain')
     }
     if (bytes !== candidate.eligibleBytes || malformedLineCount !== candidate.malformedLineCount) {
       throw new SourceChangedError()
@@ -373,7 +382,7 @@ export async function stageSourceCandidate(
     await completion
     return {
       archiveName: candidate.archiveName,
-      bytes,
+      bytes: writtenBytes,
       kind: candidate.kind,
       malformedLineCount,
       path: destination

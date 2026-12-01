@@ -4,11 +4,14 @@ import type { PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PopupHost } from '@renderer/components/PopupHost'
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
 
 // Progress lives in the cache: the real one, so that updates reach the component.
 vi.unmock('@data/CacheService')
 vi.unmock('@data/hooks/useCache')
+// The card's "Add file" shows its dialog through the real popup host.
+vi.mock('@renderer/services/popup', async (importOriginal) => await importOriginal())
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -16,7 +19,7 @@ vi.mock('react-i18next', () => ({
   })
 }))
 
-import { ChatKnowledgeUpload } from '../ChatKnowledgeUpload'
+import { addPickedFilesToKnowledgeBase, ChatKnowledgeUpload } from '../ChatKnowledgeUpload'
 import { readUploadProgress, rejectAtlasFile } from '../knowledgeUpload'
 
 const requestMock = vi.mocked(window.api.ipcApi.request)
@@ -108,6 +111,22 @@ describe('ChatKnowledgeUpload', () => {
     expect(uploadCalls()).toEqual([['atlas.sources.upload_files', { kbId: 'kb-1', filePaths: ['/work/график.pdf'] }]])
   })
 
+  it('adds files picked for one base to that base, with the same limits and no other base offered', async () => {
+    const picked = ['график.pdf', 'запись.mp4'].map((name) => ({ ...attachment(name), id: name, created_at: '' }))
+    window.api.file.select = vi.fn().mockResolvedValue(picked)
+    render(<PopupHost />)
+
+    const added = addPickedFilesToKnowledgeBase('session-card', { id: 'kb-9', name: 'Каталог' })
+
+    expect(await screen.findByText('atlas.chat_upload.dialog_description_base:{"name":"Каталог"}')).toBeInTheDocument()
+    expect(screen.queryByText('atlas.chat_upload.base_label')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'запись.mp4' })).toBeDisabled()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'common.add' }))
+    await added
+
+    expect(uploadCalls()).toEqual([['atlas.sources.upload_files', { kbId: 'kb-9', filePaths: ['/work/график.pdf'] }]])
+  })
+
   it('follows indexing until it is ready', async () => {
     sourceAnswers = [[source('src-1', 'processing')], [source('src-1', 'ready')]]
     show([attachment('график.pdf')])
@@ -118,22 +137,26 @@ describe('ChatKnowledgeUpload', () => {
     expect(await screen.findByText('atlas.chat_upload.state.ready', {}, { timeout: 6000 })).toBeInTheDocument()
   }, 10_000)
 
-  it('shows the reason indexing failed', async () => {
+  it("claims no reason Atlas did not give, and keeps Atlas's own text under details", async () => {
     sourceAnswers = [[source('src-1', 'error', 'В файле нет текста')]]
     show([attachment('скан.pdf')])
 
     await addToBase()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('В файле нет текста')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('atlas.error.indexing_failed')
+    expect(alert).not.toHaveTextContent('В файле нет текста')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'common.detail' }))
+    expect(alert).toHaveTextContent('В файле нет текста')
   })
 
-  it('shows why the base refused a file', async () => {
-    upload = () => Promise.reject(new Error('Knowledge base is deactivated'))
+  it('words a refusal Atlas is known for, whether the upload or the indexing hit it', async () => {
+    upload = () => Promise.reject(new Error('Knowledge base is deactivated; reactivate it to ingest'))
     show([attachment('график.pdf')])
 
     await addToBase()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Knowledge base is deactivated')
+    expect(await screen.findByRole('alert')).toHaveTextContent('failure.atlas_kb_inactive.title')
   })
 })
 

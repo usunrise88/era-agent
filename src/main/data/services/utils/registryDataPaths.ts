@@ -11,6 +11,7 @@ import {
   REMOTE_REGISTRY_FILES,
   type RemoteRegistryFileName
 } from '@cherrystudio/provider-registry/node'
+import { getActiveBrand } from '@shared/utils/brand'
 
 /**
  * Completion marker written last after both remote-safe model metadata files.
@@ -29,7 +30,8 @@ export interface OverrideSnapshotRejection {
 
 function inspectOverrideSnapshot(): { manifest: CatalogManifest } | { rejection: OverrideSnapshotRejection } | null {
   const manifestPath = application.getPath('feature.provider_registry.override', OVERRIDE_MANIFEST)
-  if (!existsSync(manifestPath)) return null
+  // Without Cherry's download the catalog ships with the release, so an older downloaded copy must not shadow it.
+  if (!getActiveBrand().features.cherryServices || !existsSync(manifestPath)) return null
 
   let manifest: CatalogManifest
   try {

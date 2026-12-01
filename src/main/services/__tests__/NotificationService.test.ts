@@ -186,6 +186,11 @@ function changeBudgetPreference(key: string, value: number | boolean): void {
   subscription?.[1](key, value, previous)
 }
 
+// Cherry Studio's services exist only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('NotificationService', () => {
   const dbh = setupTestDatabase()
   let service: InstanceType<typeof NotificationService>

@@ -122,6 +122,8 @@ beforeEach(async () => {
   MockMainPreferenceServiceUtils.resetMocks()
   vi.stubEnv('DEV', false)
   vi.stubGlobal('__APP_EDITION__', 'global')
+  // Crash reporting exists only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   makeElectronTransportMock.mockReturnValue({ send: sendMock, flush: flushMock })
   MockMainPreferenceServiceUtils.setPreferenceValue('app.privacy.data_collection.enabled', false)
   MockMainPreferenceServiceUtils.setPreferenceValue('app.privacy.policy_version', '')

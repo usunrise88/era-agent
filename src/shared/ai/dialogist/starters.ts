@@ -1,6 +1,6 @@
 import type { DialogistProduct } from './card'
 
-export type DialogistStarterProduct = Exclude<DialogistProduct, 'platform'>
+export type DialogistStarterProduct = DialogistProduct
 
 interface Starter {
   id: string

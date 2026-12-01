@@ -35,6 +35,7 @@ import type { OutputFor } from '@shared/ipc/types'
 import type { FileUrlString } from '@shared/types/file'
 
 import type { ActionAvailabilityInput } from '../actions/actionTypes'
+import type { DialogistCardAction } from './tools/mcp/dialogist/dialogistCardActions'
 
 export type { MessageUiState } from '@renderer/types/message'
 
@@ -404,6 +405,8 @@ export interface MessageListActions {
   resendUnsentMessage?: (message: MessageListItem) => void
   /** Moves such a withdrawn user message back into the composer. */
   editUnsentMessage?: (message: MessageListItem) => void
+  /** Sends again the user message that the failed reply answered. */
+  repeatQuestion?: (reply: MessageListItem) => void
   loadOlder?: () => void
   bindRuntime?: (runtime: MessageListRuntime) => void | (() => void)
   bindMessageRuntime?: (messageId: string, runtime: MessageRuntime) => void | (() => void)
@@ -436,6 +439,8 @@ export interface MessageListActions {
   openExternalUrl?: (url: string) => void | Promise<void>
   /** Opens a Dialogist product address as its mini app; `false` when the address is no product's. */
   openDialogistProductUrl?: (url: string) => boolean
+  /** Carries out what a Dialogist card offers; absent where the conversation has no input field. */
+  runDialogistCardAction?: (action: DialogistCardAction) => void | Promise<void>
   navigateToRoute?: (target: { path: string; query?: Record<string, string> }) => void | Promise<void>
   openUserProfile?: () => void | Promise<void>
   /** Opens or closes the profile of the conversation's current Assistant or Agent. */

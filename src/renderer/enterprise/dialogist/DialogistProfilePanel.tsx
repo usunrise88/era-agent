@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   CheckCircle2,
   ExternalLink,
@@ -27,6 +28,8 @@ import {
   SelectValue,
   Skeleton
 } from '@cherrystudio/ui'
+import { loginFailureKind, openConnectionCheck } from '@renderer/components/failure/failureActions'
+import { FailureNotice } from '@renderer/components/failure/FailureNotice'
 import { openExternalWebsite } from '@renderer/services/website'
 import { DIALOGIST_DEFAULT_ISSUER_URL } from '@shared/data/presets/dialogist'
 
@@ -148,7 +151,6 @@ export function DialogistProfilePanel() {
   }
 
   if (state?.phase !== 'signed-in') {
-    const displayedError = issuerValidationError || actionError
     return (
       <div className="space-y-6" data-testid="dialogist-profile-signed-out">
         <div className="rounded-xl border border-border bg-card p-6">
@@ -202,12 +204,20 @@ export function DialogistProfilePanel() {
               <p className="text-muted-foreground text-xs">{t('dialogist.auth.issuer_hint')}</p>
             </div>
 
-            {displayedError ? (
+            {issuerValidationError ? (
               <div
                 role="alert"
                 className="rounded-lg border border-error-border bg-error-subtle px-3 py-2 text-error-subtle-foreground text-xs">
-                {displayedError}
+                {issuerValidationError}
               </div>
+            ) : actionError ? (
+              <FailureNotice error={actionError} kind={loginFailureKind(actionError)} />
+            ) : state?.sessionExpiredError ? (
+              <FailureNotice
+                error={state.sessionExpiredError}
+                kind="dialogist_signed_out"
+                title={t('failure.dialogist_signed_out.expired')}
+              />
             ) : null}
 
             <RowFlex className="items-center gap-2">
@@ -224,6 +234,9 @@ export function DialogistProfilePanel() {
                   {t('common.cancel')}
                 </Button>
               ) : null}
+              <Button type="button" variant="ghost" onClick={() => void openConnectionCheck()}>
+                {t('connection_check.action.open')}
+              </Button>
             </RowFlex>
           </ColFlex>
         </div>
@@ -333,11 +346,12 @@ export function DialogistProfilePanel() {
         </div>
 
         {state.provisioningError ? (
-          <div
-            role="alert"
-            className="mb-3 rounded-lg border border-error-border bg-error-subtle px-3 py-2 text-error-subtle-foreground text-xs">
-            {state.provisioningError}
-          </div>
+          <FailureNotice
+            className="mb-3"
+            error={state.provisioningError}
+            source="dialogist"
+            retry={refreshProvisioning}
+          />
         ) : null}
 
         {provisioning ? (
@@ -362,10 +376,16 @@ export function DialogistProfilePanel() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-border-subtle border-t pt-4">
-        <Button type="button" variant="outline" size="sm" onClick={() => void openExternalWebsite(portalUrl)}>
-          <ExternalLink className="size-3.5" aria-hidden />
-          {t('dialogist.profile.open_portal')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => void openExternalWebsite(portalUrl)}>
+            <ExternalLink className="size-3.5" aria-hidden />
+            {t('dialogist.profile.open_portal')}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void openConnectionCheck()}>
+            <Activity className="size-3.5" aria-hidden />
+            {t('connection_check.action.open')}
+          </Button>
+        </div>
 
         <Button
           type="button"

@@ -99,7 +99,12 @@ const providerKeyMap = {
   zai: 'provider.zai',
   'local-embedding': 'provider.local-embedding',
   opencode: 'provider.opencode',
-  comfyui: 'provider.comfyui'
+  comfyui: 'provider.comfyui',
+  yandex: 'provider.yandex',
+  mws: 'provider.mws',
+  cloudru: 'provider.cloudru',
+  neuraldeep: 'provider.neuraldeep',
+  justai: 'provider.justai'
 } as const
 
 /**

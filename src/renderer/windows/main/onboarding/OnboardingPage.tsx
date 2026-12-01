@@ -103,6 +103,8 @@ export default function OnboardingPage({
   const isCnEdition = appEdition === 'cn'
   const shouldUseCherryAccountLogin = isCnEdition && enableCherryAccountLogin
   const isDialogistBrand = getActiveBrand().features.dialogistAuth
+  // Consent belongs to Cherry's services; without them nothing is asked or recorded.
+  const asksPrivacyConsent = getActiveBrand().features.cherryServices
   const {
     state: dialogistState,
     login: dialogistLogin,
@@ -187,6 +189,7 @@ export default function OnboardingPage({
   }
 
   const persistPrivacyChoice = useCallback(async (): Promise<boolean> => {
+    if (!asksPrivacyConsent) return true
     setIsUpdatingPrivacy(true)
     try {
       if (privacyAccepted && policyVersion === LATEST_PRIVACY_POLICY_VERSION) {
@@ -205,7 +208,7 @@ export default function OnboardingPage({
     } finally {
       setIsUpdatingPrivacy(false)
     }
-  }, [policyVersion, privacyAccepted, t, updateOnboardingPreferences])
+  }, [asksPrivacyConsent, policyVersion, privacyAccepted, t, updateOnboardingPreferences])
 
   const updatePrivacyAcceptance = useCallback(
     async (accepted: boolean): Promise<boolean> => {
@@ -589,7 +592,7 @@ export default function OnboardingPage({
             )}
           </div>
 
-          {step === 'welcome' && (
+          {step === 'welcome' && asksPrivacyConsent && (
             <div className="nodrag flex shrink-0 justify-center px-6 py-3">
               <div className="flex max-w-full items-center gap-2 text-center text-muted-foreground text-xs leading-relaxed">
                 <Checkbox
@@ -616,13 +619,15 @@ export default function OnboardingPage({
         </section>
       </div>
 
-      <PrivacyPolicyDialog
-        open={showPrivacyPolicy}
-        onAccept={() => handlePrivacyPolicyChoice(true)}
-        onDecline={() => handlePrivacyPolicyChoice(false)}
-        acceptButtonText={t('onboarding.privacy.accept_and_continue')}
-        isPending={isUpdatingPrivacy}
-      />
+      {asksPrivacyConsent && (
+        <PrivacyPolicyDialog
+          open={showPrivacyPolicy}
+          onAccept={() => handlePrivacyPolicyChoice(true)}
+          onDecline={() => handlePrivacyPolicyChoice(false)}
+          acceptButtonText={t('onboarding.privacy.accept_and_continue')}
+          isPending={isUpdatingPrivacy}
+        />
+      )}
       <Dialog
         open={showNoCloudModelsDialog}
         onOpenChange={(open) => !open && openProviderSetupAfterCloudModelUnavailable()}>

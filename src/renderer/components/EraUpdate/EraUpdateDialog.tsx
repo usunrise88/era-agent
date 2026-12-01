@@ -31,7 +31,7 @@ import {
 import { cn } from '@renderer/utils/style'
 import { appUpdateErrorCodes } from '@shared/ipc/errors/appUpdate'
 import { IpcError } from '@shared/ipc/errors/IpcError'
-import { getActiveBrand } from '@shared/utils/brand'
+import { ERA_OWN_FOLDERS_SINCE, getActiveBrand } from '@shared/utils/brand'
 import { stripReleaseNotesHeading } from '@shared/utils/releaseNotes'
 
 const logger = loggerService.withContext('EraUpdateDialog')
@@ -79,6 +79,7 @@ export function EraUpdateDialog({ version, releaseInfo, open, onClose }: EraUpda
   const release = choices?.releases.find((candidate) => candidate.version === version)
   const currentVersion = choices?.currentVersion ?? __APP_RELEASE_VERSION__
   const isDowngrade = !!valid(version) && !!valid(currentVersion) && lt(version, currentVersion)
+  const leavesOwnData = isDowngrade && !!choices?.ownDataFolder && lt(version, ERA_OWN_FOLDERS_SINCE)
   const portableDirectory = choices?.portableDirectory ?? null
   const portable = portableDirectory !== null
   const sizeBytes = release?.sizeBytes || releaseInfo?.files?.[0]?.size || 0
@@ -185,7 +186,14 @@ export function EraUpdateDialog({ version, releaseInfo, open, onClose }: EraUpda
         <div className="flex min-h-0 flex-col gap-3 text-sm">
           {isDowngrade ? (
             <>
-              <Alert type="warning" message={t('update.era.rollback.warning', { version: currentVersion })} />
+              <Alert
+                type="warning"
+                message={
+                  leavesOwnData
+                    ? t(portable ? 'update.era.rollback.own_home_warning' : 'update.era.rollback.own_data_warning')
+                    : t('update.era.rollback.warning', { version: currentVersion })
+                }
+              />
               {size && (
                 <p className="m-0 text-muted-foreground">
                   {t(portable ? 'update.era.rollback.size_portable' : 'update.era.rollback.size', { size })}

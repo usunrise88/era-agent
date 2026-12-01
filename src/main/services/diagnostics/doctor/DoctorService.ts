@@ -36,6 +36,7 @@ import {
   type DoctorConnectivityResult,
   type DoctorConnectivitySubject
 } from '@shared/types/doctorConnectivity'
+import { getActiveBrand } from '@shared/utils/brand'
 import { doctorScopeKey, doctorStateCacheKey } from '@shared/utils/doctor'
 
 import { collectDiagnosticSystemInfo } from '../systemInfo'
@@ -45,6 +46,11 @@ import { doctorCheckRegistry } from './registry'
 import type { DoctorContext, DoctorEngineDefinition, DoctorFixOutcome } from './types'
 
 const TIERS_FOR_RUN: Record<DoctorRunTier, readonly DoctorTier[]> = { quick: ['quick'], live: ['quick', 'live'] }
+const CHERRY_SERVICE_CHECKS = new Set<DoctorCheckId>([
+  'network-endpoint-registry',
+  'network-endpoint-cloud',
+  'network-endpoint-diagnostics'
+])
 
 /** Probes shared between the checks of one run (`DoctorContext.share`); the first caller's signal drives them. */
 type RunMemo = Map<string, Promise<unknown>>
@@ -221,7 +227,12 @@ export class DoctorService extends BaseService {
   private defaultCheckIds(tier: DoctorRunTier, subject: DoctorSubject | null): DoctorCheckId[] {
     return (Object.keys(DOCTOR_CHECK_CATALOG) as DoctorCheckId[]).filter((id) => {
       const meta = DOCTOR_CHECK_CATALOG[id]
-      return !('includeByDefault' in meta) && TIERS_FOR_RUN[tier].includes(meta.tier) && applies(meta.scope, subject)
+      return (
+        !('includeByDefault' in meta) &&
+        TIERS_FOR_RUN[tier].includes(meta.tier) &&
+        applies(meta.scope, subject) &&
+        (getActiveBrand().features.cherryServices || !CHERRY_SERVICE_CHECKS.has(id))
+      )
     })
   }
 

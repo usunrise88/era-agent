@@ -118,8 +118,16 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
         <ItemGroup className="min-h-0 gap-3 overflow-y-auto px-2">
           <FeedbackOption
             icon={<FileArchive className="size-5" />}
-            title={t('settings.about.feedback.diagnostics.title')}
-            description={t('settings.about.feedback.diagnostics.description')}
+            title={t(
+              getActiveBrand().features.cherryServices
+                ? 'settings.about.feedback.diagnostics.title'
+                : 'error_report.entry'
+            )}
+            description={t(
+              getActiveBrand().features.cherryServices
+                ? 'settings.about.feedback.diagnostics.description'
+                : 'error_report.entry_description'
+            )}
             onSelect={() =>
               selectOption(async () => {
                 await DoctorPopup.show({ initialPanel: 'report' })

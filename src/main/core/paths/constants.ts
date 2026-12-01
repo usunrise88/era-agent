@@ -2,7 +2,7 @@
 //
 // CONSTRAINTS:
 //   - No business-module dependencies (no @shared / @main / business code).
-//   - Only node built-ins and `electron` are allowed.
+//   - Only node built-ins, `electron` and the dependency-free `./dataProfile` are allowed.
 //   - Electron's `app.getPath()` is safe at this layer: it works at module
 //     import time, before `app.whenReady()`. Verified by LoggerService which
 //     constructs at module load and consumes LOGS_DIR through this file.
@@ -11,14 +11,22 @@
 //   - src/main/core/logger/LoggerService.ts          → uses LOGS_DIR
 //   - src/main/data/bootConfig/BootConfigService.ts  → uses BOOT_CONFIG_PATH
 //   - src/main/core/paths/pathRegistry.ts            → re-exposes LOGS_DIR as 'app.logs'
-//   - src/main/core/preboot/userDataLocation.ts      → uses resolveDevUserDataPath
+//   - src/main/core/preboot/userDataLocation.ts      → uses resolveDevUserDataPath, DATA_PROFILE
 
 import os from 'node:os'
 import path from 'node:path'
 
 import { app } from 'electron'
 
-export const CHERRY_HOME_DIRNAME = '.cherrystudio'
+import {
+  type DataProfile,
+  getOwnIdentity,
+  getPortableLogsDir,
+  readDataProfile,
+  SHARED_HOME_DIRNAME
+} from './dataProfile'
+
+export const CHERRY_HOME_DIRNAME = SHARED_HOME_DIRNAME
 
 function resolveDevProfileRoot(): string | undefined {
   if (app.isPackaged) return undefined
@@ -34,9 +42,12 @@ function resolveDevProfileRoot(): string | undefined {
 }
 
 export const DEV_PROFILE_ROOT = resolveDevProfileRoot()
+export const DATA_PROFILE: DataProfile = DEV_PROFILE_ROOT ? { kind: 'shared' } : readDataProfile()
 export const CHERRY_HOME = DEV_PROFILE_ROOT
   ? path.join(DEV_PROFILE_ROOT, CHERRY_HOME_DIRNAME)
-  : path.join(os.homedir(), CHERRY_HOME_DIRNAME)
+  : DATA_PROFILE.kind === 'own'
+    ? DATA_PROFILE.home
+    : path.join(os.homedir(), CHERRY_HOME_DIRNAME)
 export const BOOT_CONFIG_PATH = path.join(CHERRY_HOME, 'boot-config.json')
 
 const DEFAULT_DEV_USER_DATA_SUFFIX = 'Dev'
@@ -95,6 +106,17 @@ if (!app.isPackaged) {
       : process.platform === 'darwin'
         ? app.getPath('logs') + resolveDevUserDataSuffix()
         : path.join(resolveDevUserDataPath(), 'logs')
+  )
+} else if (DATA_PROFILE.kind === 'migrate') {
+  // The folder being copied must not change under the copy.
+  app.setAppLogsPath(path.join(app.getPath('temp'), getOwnIdentity()!.tempDirName, 'migration-logs'))
+} else if (getPortableLogsDir()) {
+  app.setAppLogsPath(getPortableLogsDir()!)
+} else if (DATA_PROFILE.kind === 'own') {
+  app.setAppLogsPath(
+    process.platform === 'darwin'
+      ? path.join(os.homedir(), 'Library', 'Logs', path.basename(DATA_PROFILE.userData))
+      : path.join(DATA_PROFILE.userData, 'logs')
   )
 }
 

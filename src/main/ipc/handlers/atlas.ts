@@ -3,6 +3,7 @@ import { AtlasApiError, AtlasNotConfiguredError } from '@main/enterprise/atlas/A
 import { IpcError, IpcErrorCode } from '@shared/ipc/errors/IpcError'
 import type { atlasRequestSchemas } from '@shared/ipc/schemas/atlas'
 import type { IpcHandlersFor } from '@shared/ipc/types'
+import { classifyFailure } from '@shared/utils/failure'
 
 function getAtlasService() {
   const service = application.getOptional('AtlasKnowledgeService')
@@ -28,7 +29,10 @@ function toIpcError(error: unknown): never {
       ...(error.retryAfterSeconds !== null ? { retryAfterSeconds: error.retryAfterSeconds } : {})
     })
   }
-  throw error
+  // Statuses, error names and causes are lost over IPC, so the kind is named here.
+  throw new IpcError(IpcErrorCode.INTERNAL, error instanceof Error ? error.message : String(error), {
+    failure: classifyFailure(error, 'atlas')
+  })
 }
 
 async function runAtlas<T>(fn: () => Promise<T>): Promise<T> {

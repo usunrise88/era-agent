@@ -1,5 +1,9 @@
+import { createElement } from 'react'
+
 import { getToastUtilities, type ToastLabels } from '@cherrystudio/ui'
 import i18n from '@renderer/i18n/resolver'
+import { ipcApi } from '@renderer/ipc'
+import type { SerializedError } from '@renderer/types/error'
 import { getCherryCloudErrorPresentation } from '@renderer/utils/cherryCloudErrorPresentation'
 import { isAbortError, providerErrorText } from '@renderer/utils/error'
 import { classifyError, type ErrorCategory } from '@renderer/utils/errorClassifier'
@@ -9,7 +13,11 @@ import {
   errorToastPresentations,
   serializeToastError
 } from '@renderer/utils/errorToast'
+import { isDialogistProviderId } from '@shared/data/presets/dialogist'
 import type { Provider } from '@shared/data/types/provider'
+import { getActiveBrand } from '@shared/utils/brand'
+import { DOCTOR_OPEN_QUERY_PARAM } from '@shared/utils/doctor'
+import { classifyFailure, type FailureKind } from '@shared/utils/failure'
 
 import { openSettingsTab } from './mainWindowNavigation'
 import { openExternalWebsite } from './website'
@@ -46,8 +54,61 @@ export interface ErrorToastContext {
   isCurrent?: () => boolean
 }
 
+/** Failures of another provider that its upstream wording would misname. */
+const ERA_WORDED_KINDS: ReadonlySet<FailureKind> = new Set(['disk_full', 'provider_setup', 'model_no_tools'])
+
+/**
+ * Era's own wording for a Dialogist failure and the kinds above, as its message cards word it;
+ * other providers keep theirs, because their remedies are their own.
+ */
+function eraFailureToast(error: SerializedError, context: ErrorToastContext): string | undefined {
+  if (!getActiveBrand().features.dialogistAuth) return undefined
+  const dialogist = context.provider !== undefined && isDialogistProviderId(context.provider.id)
+  const source = dialogist ? 'dialogist_model' : context.provider ? 'model' : 'app'
+  const kind = classifyFailure(error, source)
+  if (kind === 'unknown' || (!dialogist && !ERA_WORDED_KINDS.has(kind))) return undefined
+  const { retry } = context.actions ?? {}
+  const providerId = context.provider?.id
+  return notifications.error({
+    key: context.key,
+    title: i18n.t(`failure.${kind}.title`),
+    // The report link sits under the hint: a second button would squeeze the text.
+    description: createElement(
+      'span',
+      null,
+      createElement('span', { className: 'block' }, i18n.t(`failure.${kind}.hint`)),
+      createElement(
+        'button',
+        {
+          type: 'button',
+          className: 'cursor-pointer text-link hover:underline',
+          onClick: () => openSettingsTab(`/settings/about?${DOCTOR_OPEN_QUERY_PARAM}=report`)
+        },
+        i18n.t('error_report.action')
+      )
+    ),
+    details: providerErrorText(error),
+    action:
+      kind === 'dialogist_signed_out'
+        ? {
+            label: i18n.t('failure.action.sign_in'),
+            onClick: () => void ipcApi.request('dialogist.auth.login', undefined)
+          }
+        : kind === 'provider_setup' && providerId
+          ? {
+              label: i18n.t('error.diagnosis.go_to_settings'),
+              onClick: () => openSettingsTab(`/settings/provider?id=${encodeURIComponent(providerId)}`)
+            }
+          : retry && ['rate_limit', 'model_unavailable', 'timeout', 'network', 'offline'].includes(kind)
+            ? { label: i18n.t('common.retry'), onClick: () => void retry() }
+            : undefined
+  })
+}
+
 function errorFromException(error: unknown, context: ErrorToastContext = {}): string {
   const serialized = serializeToastError(error)
+  const eraKey = eraFailureToast(serialized, context)
+  if (eraKey !== undefined) return eraKey
   const classification = classifyError(serialized, context.provider?.id)
   const category = context.category ?? classification.category
   const provider = context.provider

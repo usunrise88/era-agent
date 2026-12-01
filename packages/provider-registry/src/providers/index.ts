@@ -10,6 +10,7 @@ import p_baidu_cloud from './baidu-cloud'
 import p_burncloud from './burncloud'
 import p_cerebras from './cerebras'
 import p_claude_code from './claude-code'
+import p_cloudru from './cloudru'
 import p_comfyui from './comfyui'
 import p_copilot from './copilot'
 import p_dashscope from './dashscope'
@@ -25,6 +26,7 @@ import p_grok_cli from './grok-cli'
 import p_groq from './groq'
 import p_huggingface from './huggingface'
 import p_jina from './jina'
+import p_justai from './justai'
 import p_lanyun from './lanyun'
 import p_litellm from './litellm'
 import p_lmstudio from './lmstudio'
@@ -36,6 +38,8 @@ import p_mistral from './mistral'
 import p_modelscope from './modelscope'
 import p_moonshot from './moonshot'
 import p_moonshot_global from './moonshot-global'
+import p_mws from './mws'
+import p_neuraldeep from './neuraldeep'
 import p_new_api from './new-api'
 import p_nvidia from './nvidia'
 import p_ocoolai from './ocoolai'
@@ -64,6 +68,7 @@ import type { Provider } from './types'
 import p_vertexai from './vertexai'
 import p_voyageai from './voyageai'
 import p_xirang from './xirang'
+import p_yandex from './yandex'
 import p_zai from './zai'
 import p_zhipu from './zhipu'
 
@@ -135,5 +140,10 @@ export const PROVIDERS: Provider[] = [
   p_comfyui,
   p_mimo,
   p_zai,
-  p_minimax_global
+  p_minimax_global,
+  p_yandex,
+  p_mws,
+  p_cloudru,
+  p_neuraldeep,
+  p_justai
 ]

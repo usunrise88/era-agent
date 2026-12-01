@@ -1,10 +1,15 @@
 import { MockUsePreferenceUtils } from '@test-mocks/renderer/usePreference'
 import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LATEST_PRIVACY_POLICY_VERSION } from '@shared/utils/constants'
 
 import { useIsPrivacyUpdateRequired } from '../useIsPrivacyUpdateRequired'
+
+// Cherry Studio's services exist only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
 
 describe('useIsPrivacyUpdateRequired', () => {
   beforeEach(() => {

@@ -11,7 +11,7 @@ import {
   type RemoteRegistryFileName
 } from '@cherrystudio/provider-registry/node'
 import { loggerService } from '@logger'
-import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { BaseService, Conditional, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
 import { notifyDataApiDataChange } from '@main/data/dataApiDataChange'
 import { providerRegistryService } from '@main/data/services/ProviderRegistryService'
 import { probeOverrideSnapshot, readActiveOverrideManifest } from '@main/data/services/utils/registryDataPaths'
@@ -19,6 +19,7 @@ import { writeProviderRegistrySnapshot } from '@main/services/providerRegistrySn
 import { regionService } from '@main/services/RegionService'
 import { generateUserAgent } from '@main/utils/systemInfo'
 import type { DataApiDataChangeEffect } from '@shared/data/api/types'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('ProviderRegistryUpdaterService')
 
@@ -83,6 +84,7 @@ interface StagedFile {
  */
 @Injectable('ProviderRegistryUpdaterService')
 @ServicePhase(Phase.WhenReady)
+@Conditional(when(() => getActiveBrand().features.cherryServices, 'Cherry model catalog'))
 export class ProviderRegistryUpdaterService extends BaseService {
   protected onReady(): void {
     // Dev/test never auto-download — an override under userData would silently

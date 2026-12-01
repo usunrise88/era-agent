@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Button } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import { ErrorFallbackCopyButton, ErrorFallbackDetails } from '@renderer/components/ErrorFallbackDetails'
+import { ErrorReportButton } from '@renderer/components/feedback/ErrorReportButton'
 import { ipcApi } from '@renderer/ipc'
 
 const logger = loggerService.withContext('ErrorBoundary')
@@ -29,6 +30,7 @@ const DefaultFallback: ComponentType<FallbackProps> = (props: FallbackProps): Re
               {t('error.boundary.default.reload')}
             </Button>
             <ErrorFallbackCopyButton error={error} />
+            <ErrorReportButton />
             <Button variant="outline" size="sm" onClick={debug}>
               {t('error.boundary.default.devtools')}
             </Button>

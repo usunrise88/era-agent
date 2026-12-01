@@ -169,6 +169,9 @@ export const ProviderSettingsSchema = z.object({
   // Azure-specific
   apiVersion: z.string().optional(),
 
+  /** Cloud folder (Yandex) or project (MWS) the key works in. Not a secret. */
+  projectId: z.string().optional(),
+
   // Anthropic
   cacheControl: z
     .object({

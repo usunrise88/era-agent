@@ -18,6 +18,7 @@ import { useExitPresence } from '@renderer/hooks/useExitPresence'
 import { loggerService } from '@renderer/services/LoggerService'
 import { toast } from '@renderer/services/toast'
 import { DOCTOR_STATUS_LABEL_KEYS, formatDoctorReportForCopy } from '@renderer/utils/doctor'
+import { getActiveBrand } from '@shared/utils/brand'
 import { doctorCheckTitleKey } from '@shared/utils/doctor'
 
 import { DoctorAgentAccordionItem } from './DoctorAgentAccordionItem'
@@ -128,7 +129,7 @@ export function DoctorChecksPanel({ controller }: { readonly controller: DoctorC
             ) : null}
             <DropdownMenuItem onSelect={() => controller.setPanel('export')}>
               <Download className="size-4" />
-              {t('settings.doctor.panels.export')}
+              {t(getActiveBrand().features.cherryServices ? 'settings.doctor.panels.export' : 'error_report.entry')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={controller.isInteracting} onSelect={() => void controller.toggleDevTools()}>

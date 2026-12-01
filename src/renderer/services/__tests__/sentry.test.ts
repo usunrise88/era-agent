@@ -33,6 +33,11 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+// Cherry Studio's services exist only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('renderer Sentry initialization', () => {
   it('forwards repeated and distinct failures through the SDK for main-process policy', async () => {
     initSentry()

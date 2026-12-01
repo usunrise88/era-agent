@@ -16,6 +16,7 @@ const release = (host: string, version = '0.1.2') => ({
 
 describe('getAndroidDownloadUrl', () => {
   beforeEach(() => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     vi.mocked(net.fetch).mockReset()
   })
 

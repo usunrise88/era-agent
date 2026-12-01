@@ -6,8 +6,11 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { createLatestReconciler, type LatestReconciler } from '@main/core/concurrency/latestReconciler'
 import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { getOwnIdentity } from '@main/core/paths/dataProfile'
 import { isDev, isLinux, isMac, isPortable, isWin } from '@main/core/platform'
+import { getApplicationId } from '@main/utils/appEdition'
 import { atomicWriteFile, ensureDir, remove } from '@main/utils/file'
+import { listOwnExecutables } from '@main/utils/ownExecutables'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 import { getActiveBrand } from '@shared/utils/brand'
 
@@ -68,6 +71,7 @@ export class AppService extends BaseService {
       }
 
       app.setLoginItemSettings(settings)
+      if (isWin && getOwnIdentity()) this.removeSharedLoginItem()
     } else if (isLinux) {
       const autostartDir = AbsoluteFilePathSchema.parse(application.getPath('sys.appdata.autostart'))
       const desktopFile = AbsoluteFilePathSchema.parse(
@@ -102,6 +106,24 @@ export class AppService extends BaseService {
       } else {
         await remove(desktopFile)
         logger.info('Removed autostart desktop file for Linux')
+      }
+    }
+  }
+
+  /** Removes the entry under this build's own name, e.g. before going back to a release that cannot. */
+  public removeOwnLoginItem(): void {
+    if (isWin && getOwnIdentity()) app.setLoginItemSettings({ openAtLogin: false })
+  }
+
+  // Up to 0.4.1 Era registered under Cherry Studio's name; only an entry for an Era executable is ours to remove.
+  private removeSharedLoginItem(): void {
+    const name = getApplicationId()
+    for (const executable of listOwnExecutables()) {
+      // Windows lists only the entries that start the executable asked about.
+      const items = app.getLoginItemSettings({ path: executable }).launchItems ?? []
+      if (items.some((item) => item.name === name && item.path.toLowerCase() === executable.toLowerCase())) {
+        app.setLoginItemSettings({ openAtLogin: false, name })
+        return
       }
     }
   }

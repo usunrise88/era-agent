@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import useSWR from 'swr'
 
 import { useInvalidateCache } from '@data/hooks/useDataApi'
+import { loginFailureKind, showFailureToast } from '@renderer/components/failure/failureActions'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
-import { toast } from '@renderer/services/toast'
 import type { DialogistAuthState, DialogistLoginResult } from '@shared/ipc/schemas/dialogist'
 import { getActiveBrand } from '@shared/utils/brand'
 
@@ -72,7 +72,7 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
         if (result.outcome === 'failed') {
           const message = result.error || t('dialogist.auth.sign_in_failed')
           setActionError(message)
-          toast.error(message)
+          showFailureToast(message, { kind: loginFailureKind(message) })
         } else if (result.outcome === 'signed-in') {
           invalidateProvisionedCaches()
         }
@@ -80,7 +80,7 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
       } catch (err) {
         const message = err instanceof Error ? err.message : t('dialogist.auth.sign_in_failed')
         setActionError(message)
-        toast.error(message)
+        showFailureToast(message, { kind: loginFailureKind(message) })
         return null
       } finally {
         setPendingAction((prev) => (prev === 'login' ? null : prev))
@@ -113,7 +113,7 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
     } catch (err) {
       const message = err instanceof Error ? err.message : t('dialogist.auth.logout_failed')
       setActionError(message)
-      toast.error(message)
+      showFailureToast(err, { source: 'dialogist', operation: t('dialogist.auth.logout_failed') })
     } finally {
       setPendingAction((prev) => (prev === 'logout' ? null : prev))
     }
@@ -130,7 +130,7 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
       } catch (err) {
         const message = err instanceof Error ? err.message : t('dialogist.auth.invalid_issuer')
         setActionError(message)
-        toast.error(message)
+        showFailureToast(err, { source: 'dialogist', operation: t('dialogist.auth.invalid_issuer') })
         return null
       } finally {
         setPendingAction((prev) => (prev === 'set_issuer' ? null : prev))
@@ -150,7 +150,7 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
       } catch (err) {
         const message = err instanceof Error ? err.message : t('dialogist.auth.switch_org_failed')
         setActionError(message)
-        toast.error(message)
+        showFailureToast(err, { source: 'dialogist', operation: t('dialogist.auth.switch_org_failed') })
       } finally {
         setPendingAction((prev) => (prev === 'switch_org' ? null : prev))
       }
@@ -168,7 +168,7 @@ export function useDialogistAuth(enabled = getActiveBrand().features.dialogistAu
     } catch (err) {
       const message = err instanceof Error ? err.message : t('dialogist.provisioning.refresh_failed')
       setActionError(message)
-      toast.error(message)
+      showFailureToast(err, { source: 'dialogist', operation: t('dialogist.provisioning.refresh_failed') })
     } finally {
       setPendingAction((prev) => (prev === 'refresh' ? null : prev))
     }

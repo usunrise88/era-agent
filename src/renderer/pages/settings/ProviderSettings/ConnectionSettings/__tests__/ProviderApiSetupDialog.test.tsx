@@ -264,6 +264,25 @@ describe('ProviderApiSetupDialog', () => {
     expect(enableProviderMock).not.toHaveBeenCalled()
   })
 
+  it('asks for the Yandex folder apart from the key and saves it before loading models', async () => {
+    provider = { id: 'yandex', name: 'Yandex AI Studio', presetProviderId: 'yandex', isEnabled: false, apiKeys: [] }
+    const user = userEvent.setup()
+    render(<ProviderApiSetupDialog providerId="yandex" initialStep="api-key" onClose={vi.fn()} />)
+    const next = screen.getByRole('button', { name: 'settings.provider.api_setup.next' })
+
+    await user.type(screen.getByLabelText('settings.provider.api_key.label'), 'invented-key')
+    expect(next).toBeDisabled()
+
+    await user.type(screen.getByLabelText('settings.provider.project.yandex.label'), ' b1ginventedfolder ')
+    await user.click(next)
+
+    await waitFor(() => expect(fetchResolvedProviderModelsMock).toHaveBeenCalledWith('yandex'))
+    expect(updateProviderMock).toHaveBeenCalledWith({ providerSettings: { projectId: 'b1ginventedfolder' } })
+    expect(updateProviderMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
+      updateApiKeysMock.mock.invocationCallOrder[0]
+    )
+  })
+
   it('can save the key and close without loading models', async () => {
     const onClose = vi.fn()
     render(<ProviderApiSetupDialog providerId="openai" initialStep="api-key" onClose={onClose} />)

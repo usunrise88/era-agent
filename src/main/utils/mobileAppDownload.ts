@@ -1,6 +1,8 @@
 import { net } from 'electron'
 import * as z from 'zod'
 
+import { getActiveBrand } from '@shared/utils/brand'
+
 const releaseSchema = z.object({
   draft: z.literal(false).optional(),
   prerelease: z.literal(false),
@@ -8,6 +10,7 @@ const releaseSchema = z.object({
 })
 
 export async function getAndroidDownloadUrl(country: string): Promise<string> {
+  if (!getActiveBrand().features.cherryServices) throw new Error('The mobile app is not part of this build')
   const inChina = country.toUpperCase() === 'CN'
   const host = inChina ? 'gitcode.com' : 'github.com'
   const endpoint = inChina

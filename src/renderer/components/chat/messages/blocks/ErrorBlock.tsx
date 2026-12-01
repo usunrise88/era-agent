@@ -7,6 +7,7 @@ import { Button } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
+import { FailureNotice } from '@renderer/components/failure/FailureNotice'
 import { useTimer } from '@renderer/hooks/useTimer'
 import { getHttpMessageLabelKey, getProviderLabelKey } from '@renderer/i18n/label'
 import type { SerializedError } from '@renderer/types/error'
@@ -20,6 +21,9 @@ import {
   getLocalModelResolutionFailure,
   isUnattributedClaudeCodeExit
 } from '@renderer/utils/errorClassifier'
+import { isDialogistProviderId } from '@shared/data/presets/dialogist'
+import { getActiveBrand } from '@shared/utils/brand'
+import { classifyFailure } from '@shared/utils/failure'
 
 import { useMessageListActions } from '../MessageListProvider'
 import type { MessageListItem } from '../types'
@@ -138,8 +142,15 @@ const MessageErrorInfo: React.FC<{
   error: Props['error']
   message: MessageListItem
 }> = ({ partId, error, message }) => {
-  const { diagnoseMessageError, removeMessageErrorPart, openErrorDetail, navigateErrorTarget, notifyError } =
-    useMessageListActions()
+  const {
+    diagnoseMessageError,
+    removeMessageErrorPart,
+    openErrorDetail,
+    navigateErrorTarget,
+    notifyError,
+    regenerateMessage,
+    repeatQuestion
+  } = useMessageListActions()
   const { setTimeoutTimer } = useTimer()
   const { t, i18n } = useTranslation()
   const [dataCollectionEnabled] = usePreference('app.privacy.data_collection.enabled')
@@ -190,7 +201,7 @@ const MessageErrorInfo: React.FC<{
   ])
 
   const canDiagnose =
-    dataCollectionEnabled &&
+    (dataCollectionEnabled || !getActiveBrand().features.cherryServices) &&
     claudeCodeExitCategory === undefined &&
     !hasAppOwnedI18nKey &&
     classification.category === 'unknown' &&
@@ -254,6 +265,64 @@ const MessageErrorInfo: React.FC<{
   const canOpenDetail = !!openErrorDetail
   const canRemoveErrorPart = !!removeMessageErrorPart
   const canNavigate = !!classification.navTarget && !!navigateErrorTarget && !cherryCloudQuotaRejection
+
+  // Era words a failure by what the person can do about it; see `@shared/utils/failure`.
+  if (getActiveBrand().features.dialogistAuth) {
+    const source = providerId && isDialogistProviderId(providerId) ? 'dialogist_model' : 'model'
+    const kind = classifyFailure(error, source)
+    // The throwing code's own words, or a model that is gone, say more than a kind would. So does
+    // the upstream heading for another provider's refused key: its remedy is that provider's.
+    const ownWords = hasAppOwnedI18nKey || !!localModelFailure || claudeCodeExitCategory !== undefined
+    const upstreamWords = ownWords || (source === 'model' && (kind === 'model_key' || kind === 'forbidden'))
+    const named = kind !== 'unknown' && !upstreamWords
+    // "Response interrupted" is assumed for any unrecognised error of a stream; no cause is claimed here.
+    const assumed = !named && !upstreamWords && classification.category === 'stream'
+    const canAskAi = canDiagnose && !named
+    const retry = repeatQuestion
+      ? () => repeatQuestion(message)
+      : regenerateMessage && message.role === 'assistant'
+        ? () => regenerateMessage(message.id)
+        : undefined
+    return (
+      <FailureNotice
+        className="my-2"
+        error={error}
+        kind={upstreamWords ? 'unknown' : kind}
+        title={named || assumed ? undefined : (canAskAi && aiSummary) || localizedErrorMessage}
+        hint={
+          named || assumed ? undefined : ownWords ? (
+            <ErrorMessage error={error} category={classification.category} />
+          ) : classification.category === 'unknown' ? (
+            diagnosisError || undefined
+          ) : null
+        }
+        retry={retry}
+        providerId={providerId}
+        chatTopicId={message.topicId}
+        onDismiss={canRemoveErrorPart ? onRemoveErrorPart : undefined}
+        detailsFooter={
+          canOpenDetail && (
+            <button
+              type="button"
+              className="mt-1 cursor-pointer text-link text-xs hover:underline"
+              onClick={showErrorDetail}>
+              {t('failure.all_fields')}
+            </button>
+          )
+        }>
+        {canAskAi && (
+          <Button size="sm" type="button" variant="ghost" disabled={isDiagnosing} onClick={onDiagnose}>
+            {t(isDiagnosing ? 'error.diagnosis.ai_loading' : 'error.diagnosis.ai_button')}
+          </Button>
+        )}
+        {!named && canNavigate && (
+          <Button size="sm" type="button" variant="outline" onClick={onNavigate}>
+            {t('error.diagnosis.go_to_settings')}
+          </Button>
+        )}
+      </FailureNotice>
+    )
+  }
 
   return (
     <div

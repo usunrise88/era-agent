@@ -21,6 +21,7 @@ import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { IpcError } from '@shared/ipc/errors/IpcError'
 import { skillErrorCodes } from '@shared/ipc/errors/skill'
+import { getActiveBrand } from '@shared/utils/brand'
 import { normalizeSubscriptionUrl } from '@shared/utils/skillSubscription'
 
 import { SKILL_REGISTRY_SOURCES } from './RegistrySkillsCatalog'
@@ -59,15 +60,17 @@ export function SkillSubscriptionBar({
         className="min-w-0 flex-1"
         contentProps={{ className: 'flex! items-center gap-2' }}
         aria-label={t('marketplace.subscription.sources')}>
-        <Button
-          size="sm"
-          variant={sourceId === null ? 'default' : 'ghost'}
-          className="shrink-0 rounded-full focus-visible:underline"
-          style={sourceId === null ? { backgroundColor: 'var(--primary)' } : undefined}
-          aria-pressed={sourceId === null}
-          onClick={() => onSelect(null)}>
-          {t('marketplace.curated')}
-        </Button>
+        {getActiveBrand().features.cherryServices ? (
+          <Button
+            size="sm"
+            variant={sourceId === null ? 'default' : 'ghost'}
+            className="shrink-0 rounded-full focus-visible:underline"
+            style={sourceId === null ? { backgroundColor: 'var(--primary)' } : undefined}
+            aria-pressed={sourceId === null}
+            onClick={() => onSelect(null)}>
+            {t('marketplace.curated')}
+          </Button>
+        ) : null}
         {SKILL_REGISTRY_SOURCES.map((source) => (
           <Button
             key={source}

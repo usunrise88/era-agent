@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Button, Flex, Form, ScrollArea, SegmentedControl, Switch, Tabs, TabsContent } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import CollapsibleSearchBar from '@renderer/components/CollapsibleSearchBar'
+import { FailureNotice } from '@renderer/components/failure/FailureNotice'
 import DeleteIcon from '@renderer/components/icons/DeleteIcon'
 import {
   buildMcpSchema,
@@ -652,6 +653,22 @@ const McpSettingsContent: React.FC<McpSettingsContentProps> = ({ server, updateM
                 </Flex>
               </SettingTitle>
               <SettingDivider className="mb-0" />
+              {server.isActive && runtimeStatus.retryStopped && (
+                <FailureNotice
+                  className="mt-3"
+                  kind="unknown"
+                  title={t('connection_check.server.stopped')}
+                  hint={t('failure.mcp.stopped_hint')}
+                  details={runtimeStatus.lastError}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    loading={loadingServer === server.id}
+                    onClick={() => void retryConnection()}>
+                    {t('connection_check.action.reconnect')}
+                  </Button>
+                </FailureNotice>
+              )}
               <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
                 <SegmentedControl<TabKey>
                   value={activeTabValue}

@@ -11,6 +11,7 @@ import { buildAssistantCatalogTabs, useAssistantCatalogPresets } from '@renderer
 import { useBuiltinMcpCatalog } from '@renderer/hooks/useBuiltinMcpCatalog'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import type { MarketplaceResourceType, MarketplaceView } from '@renderer/types/marketplace'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { MarketplaceCategoryFilter } from './MarketplaceComponents'
 import { MARKETPLACE_CATEGORY_KEYS } from './marketplaceLabels'
@@ -18,7 +19,7 @@ import { MarketplaceMcp } from './MarketplaceMcp'
 import { MarketplaceSkills } from './MarketplaceSkills'
 import { buildMarketplaceTemplates } from './marketplaceTemplateCatalog'
 import { MarketplaceTemplates } from './MarketplaceTemplates'
-import { RegistrySkillsCatalog } from './RegistrySkillsCatalog'
+import { RegistrySkillsCatalog, SKILL_REGISTRY_SOURCES } from './RegistrySkillsCatalog'
 import { SkillSubscriptionBar } from './SkillSubscriptionBar'
 import { useMarketplace } from './useMarketplace'
 
@@ -37,7 +38,9 @@ export default function MarketplacePage() {
   const { mcpView, mcpProvider } = marketplaceRoute.useSearch()
   const [selectedType, setSelectedType] = useState<MarketplaceView>('all')
   const resourceType = mcpView || mcpProvider ? 'mcp' : selectedType
-  const [sourceId, setSourceId] = useState<string | null>(null)
+  // null is the Cherry catalog; a build without it starts on the first public registry instead.
+  const defaultSkillSource = getActiveBrand().features.cherryServices ? null : SKILL_REGISTRY_SOURCES[0]
+  const [sourceId, setSourceId] = useState<string | null>(defaultSkillSource)
   const [queries, setQueries] = useState<Record<MarketplaceView, string>>({
     all: '',
     skill: '',
@@ -56,8 +59,8 @@ export default function MarketplacePage() {
     })
   }
   const query = queries[resourceType]
-  const skillSourceId = resourceType === 'skill' ? sourceId : null
-  const registrySource = skillSourceId === 'skills.sh' || skillSourceId === 'claude-plugins.dev' ? skillSourceId : null
+  const skillSourceId = resourceType === 'skill' ? sourceId : defaultSkillSource
+  const registrySource = SKILL_REGISTRY_SOURCES.find((source) => source === skillSourceId) ?? null
   const skills = useMarketplace(
     registrySource ? null : skillSourceId,
     !registrySource && (resourceType === 'all' || resourceType === 'skill')
@@ -93,18 +96,19 @@ export default function MarketplacePage() {
     mcp: mcp.presets.length,
     all: null
   }
-  const curatedCounts = [skills.curatedCount, counts.agent, counts.mcp]
+  // A public registry reports no total, so only what ships with the app is counted without the Cherry catalog.
+  const curatedCounts = [defaultSkillSource ? 0 : skills.curatedCount, counts.agent, counts.mcp]
   if (curatedCounts.every((count) => count !== null))
     counts.all = curatedCounts.reduce<number>((sum, count) => sum + (count ?? 0), 0)
   const browse = (type: MarketplaceResourceType) => {
     setQueries((current) => ({ ...current, [type]: query }))
-    if (type === 'skill') setSourceId(null)
+    if (type === 'skill') setSourceId(defaultSkillSource)
     if (type === 'agent') setTemplateCategory('')
     selectResourceType(type)
   }
   const renderCatalog = (type: MarketplaceResourceType, preview = false) => {
-    if (type === 'skill' && !preview && registrySource)
-      return <RegistrySkillsCatalog source={registrySource} query={query} active />
+    if (type === 'skill' && registrySource)
+      return <RegistrySkillsCatalog source={registrySource} query={query} preview={preview} active />
     if (type === 'skill')
       return (
         <MarketplaceSkills market={skills} query={query} category={curatedSkillCategory} preview={preview} active />
@@ -185,7 +189,7 @@ export default function MarketplacePage() {
               sourceId={sourceId}
               active
               refreshing={skills.catalog.isValidating}
-              onSelect={setSourceId}
+              onSelect={(id) => setSourceId(id ?? defaultSkillSource)}
               onRefresh={() => void skills.catalog.mutate().catch(() => {})}
             />
           ) : resourceType === 'mcp' ? (

@@ -31,7 +31,7 @@ const logger = loggerService.withContext('useDialogistMentions')
 /** Rows past this are reached by typing a part of the name. */
 const ENTITY_ITEM_LIMIT = 50
 
-const TYPE_KEYS: Record<DialogistMentionType, string> = {
+export const DIALOGIST_MENTION_TYPE_KEYS: Record<DialogistMentionType, string> = {
   knowledge_base: 'chat.input.dialogist_mention.type.knowledge_base',
   robot: 'chat.input.dialogist_mention.type.robot',
   agent: 'chat.input.dialogist_mention.type.agent',
@@ -88,6 +88,18 @@ function entityTraits(entity: DialogistEntity, t: TFunction, language: string): 
     entity.code !== entity.name && entity.code,
     entity.chunks !== undefined && formatUnit('chunks', entity.chunks, t, language)
   ].filter((trait): trait is string => !!trait)
+}
+
+/** The chip an `@type:name` mention is written as; the object's id travels only in the token id. */
+export function createDialogistMentionToken(
+  type: DialogistMentionType,
+  entityId: string,
+  name: string,
+  description: string
+) {
+  const label = dialogistMentionLabel(type, name)
+  const id = dialogistMentionTokenId(type, entityId)
+  return { id, kind: 'reference' as const, label, promptText: label, description }
 }
 
 /**
@@ -166,19 +178,19 @@ export function useDialogistMentions(agentMcpIds: readonly string[] | undefined)
       details: { traits: string; line: string } | undefined
     ): ComposerSuggestionItem => {
       const Icon = DIALOGIST_MENTION_ICONS[type]
-      const id = dialogistMentionTokenId(type, entity.id)
       return {
-        id,
+        id: dialogistMentionTokenId(type, entity.id),
         label: entity.name,
         description: details?.line,
         icon: <Icon size={16} />,
         command: ({ editor }) => {
-          const label = dialogistMentionLabel(type, entity.name)
-          const description = [stateRef.current.t(TYPE_KEYS[type]), details?.traits].filter(Boolean).join(' · ')
+          const description = [stateRef.current.t(DIALOGIST_MENTION_TYPE_KEYS[type]), details?.traits]
+            .filter(Boolean)
+            .join(' · ')
           editor
             .chain()
             .focus()
-            .insertComposerToken({ id, kind: 'reference', label, promptText: label, description })
+            .insertComposerToken(createDialogistMentionToken(type, entity.id, entity.name, description))
             .insertContent(' ')
             .run()
         }
@@ -213,9 +225,12 @@ export function useDialogistMentions(agentMcpIds: readonly string[] | undefined)
         const needle = query.trim().toLowerCase()
         // By the start of a word, so that searching files is not padded with types.
         const types = DIALOGIST_MENTION_TYPES.filter((type) =>
-          [type, ...type.split('_'), t(TYPE_KEYS[type]), ...t(TYPE_KEYS[type]).split(' ')].some((word) =>
-            word.toLowerCase().startsWith(needle)
-          )
+          [
+            type,
+            ...type.split('_'),
+            t(DIALOGIST_MENTION_TYPE_KEYS[type]),
+            ...t(DIALOGIST_MENTION_TYPE_KEYS[type]).split(' ')
+          ].some((word) => word.toLowerCase().startsWith(needle))
         )
         if (!types.length || bound === undefined) return []
         // An Agent without the server keeps its menu as it was, until a person reaches for a type.
@@ -228,7 +243,7 @@ export function useDialogistMentions(agentMcpIds: readonly string[] | undefined)
           return {
             id: `dialogist-type:${type}`,
             label: `@${type}:`,
-            description: t(TYPE_KEYS[type]),
+            description: t(DIALOGIST_MENTION_TYPE_KEYS[type]),
             icon: <Icon size={16} />,
             command: ({ editor }) => {
               editor

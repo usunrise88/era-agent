@@ -43,6 +43,7 @@ import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { cn } from '@renderer/utils/style'
 import type { OutputFor } from '@shared/ipc/types'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { MobileAppDownload } from './MobileAppDownload'
 import { MobileAppShowcase } from './MobileAppShowcase'
@@ -62,7 +63,10 @@ const DeviceConnectionsSettings: FC = () => {
   const { theme } = useTheme()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [step, setStep] = usePersistCache('settings.device_connections.step')
+  const [savedStep, setStep] = usePersistCache('settings.device_connections.step')
+  // The app to download is Cherry's, so a build without Cherry's services goes straight to pairing.
+  const offersMobileApp = getActiveBrand().features.cherryServices
+  const step = !offersMobileApp && savedStep === 'download' ? 'connect' : savedStep
   const { apiGatewayConfig, apiGatewayRunning, apiGatewayLoading } = useApiGateway()
   const [advertisedEndpoint, setAdvertisedEndpoint] = usePreference(
     'feature.remote_access.advertised_endpoint',
@@ -308,7 +312,11 @@ const DeviceConnectionsSettings: FC = () => {
           />
         </DialogContent>
       </Dialog>
-      <div className="mt-6 grid min-w-0 flex-1 items-stretch gap-8 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div
+        className={cn(
+          'mt-6 grid min-w-0 flex-1 items-stretch gap-8',
+          offersMobileApp && '@3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'
+        )}>
         {!onboardingComplete && step === 'download' && isLoadingDevices ? (
           <div role="status" className="text-muted-foreground text-sm">
             {t('common.loading')}
@@ -352,7 +360,7 @@ const DeviceConnectionsSettings: FC = () => {
                       <SettingRowTitle>{t('deviceConnections.pairing.title')}</SettingRowTitle>
                       <div className="mt-1 text-foreground-tertiary text-xs leading-5">
                         {t('deviceConnections.pairing.hint')}{' '}
-                        {onboardingComplete && (
+                        {offersMobileApp && onboardingComplete && (
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button variant="link" className="h-auto p-0 text-xs">
@@ -598,7 +606,7 @@ const DeviceConnectionsSettings: FC = () => {
                 </SectionFields>
               </SettingGroup>
             </Sections>
-            {!onboardingComplete && (
+            {offersMobileApp && !onboardingComplete && (
               <div className="mt-4 text-center">
                 <Button variant="ghost" size="sm" onClick={() => setStep('download')}>
                   {t('deviceConnections.downloadMobile')}
@@ -607,7 +615,7 @@ const DeviceConnectionsSettings: FC = () => {
             )}
           </div>
         )}
-        <MobileAppShowcase />
+        {offersMobileApp && <MobileAppShowcase />}
       </div>
     </SettingsContentColumn>
   )

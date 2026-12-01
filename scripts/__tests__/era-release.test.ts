@@ -32,6 +32,9 @@ function runStep(name: string, cwd: string, env: Record<string, string> = {}) {
 
 describe('Era packaging config', () => {
   let config: {
+    protocols: { schemes: string[] }[]
+    linux: { mimeTypes: string[] }
+    beforePack: string
     releaseInfo: { releaseNotes: string }
     extraResources: { from: string; to: string }[]
   }
@@ -42,7 +45,31 @@ describe('Era packaging config', () => {
 
   it('writes the Era release notes into latest.yml, not the inherited Cherry Studio ones', () => {
     expect(config.releaseInfo.releaseNotes).toBe(notes)
-    expect(config.releaseInfo.releaseNotes).not.toContain('Cherry Studio')
+    // The inherited notes are bilingual and open with Cherry's version; Era's may name Cherry in a sentence.
+    expect(notes).toMatch(/^### Что изменилось в \d+\.\d+\.\d+\n/)
+    expect(notes).not.toContain('<!--LANG:')
+  })
+
+  // Both app-update.yml and the NSIS installer take the folder name from this getter.
+  it('keeps downloaded updates out of the folder Cherry Studio uses', () => {
+    const { AppInfo } = builderRequire('app-builder-lib/out/appInfo')
+    const appInfo = Object.create(AppInfo.prototype, { info: { value: { metadata: { name: 'CherryStudio' } } } })
+    expect(appInfo.updaterCacheDirName).toBe('cherrystudio-updater')
+
+    require(path.join(projectRoot, config.beforePack)).applyEraUpdaterCache(appInfo)
+
+    expect(appInfo.updaterCacheDirName).toBe('era-agent-updater')
+  })
+
+  // A macOS or Linux package would otherwise claim Cherry Studio's links from the inherited lists.
+  it('packages no claim on the Cherry Studio link scheme', () => {
+    // The hook edits the lists it is given, so it gets copies of the shared config's.
+    const packaged = { protocols: [...config.protocols], linux: { mimeTypes: [...config.linux.mimeTypes] } }
+
+    require(path.join(projectRoot, config.beforePack)).dropCherryScheme(packaged)
+
+    expect(packaged.protocols.flatMap(({ schemes }) => schemes)).toEqual(['era-agent'])
+    expect(packaged.linux.mimeTypes).toEqual(['x-scheme-handler/era-agent'])
   })
 
   it.each(['LICENSE', 'NOTICE.txt'])('ships the vendored open-webSearch %s with the app', (file) => {

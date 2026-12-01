@@ -24,6 +24,7 @@ import { apiReleases, type FakeRelease, fakePortable } from '../eraUpdate/__test
 const state = vi.hoisted(() => ({
   isWin: true,
   activeTasks: false,
+  removeOwnLoginItem: vi.fn(),
   trackAppUpdate: vi.fn(),
   broadcastToType: vi.fn()
 }))
@@ -73,6 +74,7 @@ vi.mock('@application', async () => {
     if (name === 'AnalyticsService') return { trackAppUpdate: state.trackAppUpdate }
     if (name === 'IpcApiService') return { broadcastToType: state.broadcastToType }
     if (name === 'RuntimeActivityService') return { hasActiveTasks: () => state.activeTasks }
+    if (name === 'AppService') return { removeOwnLoginItem: state.removeOwnLoginItem }
     return get(name)
   })
   return result
@@ -277,6 +279,21 @@ describe('AppUpdaterService in the Era build', () => {
       service.quitAndInstall()
       await vi.waitFor(() => expect(application.quitAndStart).toHaveBeenCalledWith(file))
       expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+    })
+
+    // A release from before Era had names of its own cannot see this autostart entry, so it would be
+    // left starting the newer file at every sign-in.
+    it.each([
+      { version: '0.4.1', removed: true },
+      { version: '9.2.0', removed: false }
+    ])('restarting into $version removes its own autostart entry: $removed', async ({ version, removed }) => {
+      releases = [{ version, portable: fakePortable(version) }]
+      const service = portable()
+      await service.downloadEraRelease(version)
+
+      service.quitAndInstall()
+
+      expect(state.removeOwnLoginItem.mock.calls.length > 0).toBe(removed)
     })
 
     it('says when agent tasks would be interrupted by a restart', async () => {

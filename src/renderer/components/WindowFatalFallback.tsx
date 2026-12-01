@@ -3,6 +3,7 @@ import type { FallbackProps } from 'react-error-boundary'
 
 import { Alert, Button } from '@cherrystudio/ui'
 import { ErrorFallbackCopyButton, ErrorFallbackDetails } from '@renderer/components/ErrorFallbackDetails'
+import { ErrorReportButton } from '@renderer/components/feedback/ErrorReportButton'
 import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
 
@@ -32,6 +33,7 @@ export const WindowFatalFallback = ({ error }: FallbackProps) => {
       />
       <div className="flex items-center gap-2">
         <ErrorFallbackCopyButton error={error} />
+        <ErrorReportButton />
         <Button size="sm" onClick={() => void ipcApi.request('system.toggle_dev_tools')}>
           {i18n.t('error.boundary.default.devtools')}
         </Button>

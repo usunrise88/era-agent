@@ -139,7 +139,8 @@ export const INTERNAL_FEATURES = [
   providerUrlContextFeature,
   qwenAnthropicWebToolsFeature,
   terminalToolFailureFeature,
-  steerYieldFeature
+  steerYieldFeature,
+  uniqueToolCallIdsFeature        // must stay last: its adapter runs closest to the model
 ]
 ```
 
