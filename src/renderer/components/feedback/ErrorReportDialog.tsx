@@ -233,9 +233,13 @@ export function ErrorReportDialog({
                 />
               </div>
               <div className="rounded-lg bg-muted px-3 py-2.5 text-xs leading-5">
-                <ul className="m-0 list-disc pl-4">
+                {/* The app's base styles remove list markers, so the bullets are drawn here. */}
+                <ul className="m-0 p-0">
                   {contents.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item} className="flex gap-2">
+                      <span aria-hidden="true">•</span>
+                      <span>{item}</span>
+                    </li>
                   ))}
                 </ul>
                 <p className="m-0 mt-2 text-muted-foreground">{t('error_report.redaction_note')}</p>
