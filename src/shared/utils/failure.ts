@@ -11,6 +11,9 @@ export const FAILURE_KINDS = [
   'dialogist_login',
   'forbidden',
   'model_key',
+  'provider_setup',
+  'model_quota',
+  'model_no_tools',
   'rate_limit',
   'model_unavailable',
   'service_unavailable',
@@ -42,6 +45,12 @@ export const FAILURE_KINDS = [
 ] as const
 
 export type FailureKind = (typeof FAILURE_KINDS)[number]
+
+/**
+ * Ends the message of a request refused for a missing folder or project: agent runtimes hand
+ * only the message on, in whatever language it was written.
+ */
+export const PROVIDER_SETUP_MARK = '[provider_project_required]'
 
 /** Where the failed request went: a 401 or a 5xx means something different at each. */
 export type FailureSource = 'dialogist' | 'dialogist_model' | 'model' | 'atlas' | 'mcp' | 'app'
@@ -116,6 +125,8 @@ const CERTIFICATE =
   /err_(?:cert|ssl)_|self[_ -]signed|cert_has_expired|cert_not_yet_valid|cert_altname|certificate_verify_failed|unable_to_verify_leaf_signature|unable to verify the first certificate|unable to get (?:local )?issuer certificate|certificate has expired/
 const OFFLINE = /err_internet_disconnected|enetunreach|enetdown|err_network_io_suspended/
 const TIMEOUT = /timed ?out|\btimeout\b|timeouterror|etimedout|err_timed_out|err_connection_timed_out/
+/** MWS's code, and the sentences other OpenAI-compatible hosts answer tools with. */
+const NO_TOOLS = /tool_calling_unsupported|does not support (?:tools|function calling|tool calling)/
 
 const ATLAS_CODES: Readonly<Record<string, FailureKind>> = {
   atlas_not_configured: 'atlas_not_configured',
@@ -157,6 +168,7 @@ export function classifyFailure(error: unknown, source: FailureSource = 'app'): 
   if (facts.kind) return facts.kind
 
   const text = facts.text.toLowerCase()
+  if (text.includes(PROVIDER_SETUP_MARK)) return 'provider_setup'
   if (DISK_FULL.test(text)) return 'disk_full'
   if (SIGNED_OUT.test(text)) return 'dialogist_signed_out'
   if (source === 'atlas') {
@@ -175,6 +187,7 @@ export function classifyFailure(error: unknown, source: FailureSource = 'app'): 
       .map(extractHttpStatus)
       .find((found) => found !== undefined)
   if (status === 408 || status === 504) return 'timeout'
+  if (source === 'model' && NO_TOOLS.test(text)) return 'model_no_tools'
   const category = classifyErrorCategory({ text, status, finishReason: facts.finishReason })
   const transport = category === 'network' || category === 'stream'
   if (REFRESH_FAILED.test(text) && !transport && category !== 'proxy') return 'dialogist_refresh'
@@ -191,6 +204,9 @@ export function classifyFailure(error: unknown, source: FailureSource = 'app'): 
       return 'forbidden'
     case 'rate_limit':
       return 'rate_limit'
+    case 'quota':
+      // The account with the provider; Dialogist budgets have no words of their own yet.
+      return source === 'model' ? 'model_quota' : 'unknown'
     case 'server':
       return source === 'model' || source === 'dialogist_model' ? 'model_unavailable' : 'service_unavailable'
     case 'proxy':

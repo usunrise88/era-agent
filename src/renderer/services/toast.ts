@@ -17,7 +17,7 @@ import { isDialogistProviderId } from '@shared/data/presets/dialogist'
 import type { Provider } from '@shared/data/types/provider'
 import { getActiveBrand } from '@shared/utils/brand'
 import { DOCTOR_OPEN_QUERY_PARAM } from '@shared/utils/doctor'
-import { classifyFailure } from '@shared/utils/failure'
+import { classifyFailure, type FailureKind } from '@shared/utils/failure'
 
 import { openSettingsTab } from './mainWindowNavigation'
 import { openExternalWebsite } from './website'
@@ -54,16 +54,21 @@ export interface ErrorToastContext {
   isCurrent?: () => boolean
 }
 
+/** Failures of another provider that its upstream wording would misname. */
+const ERA_WORDED_KINDS: ReadonlySet<FailureKind> = new Set(['disk_full', 'provider_setup', 'model_no_tools'])
+
 /**
- * Era's own wording for a Dialogist failure or a full disk, as its message cards word it; other
- * providers keep theirs, because their remedies are their own.
+ * Era's own wording for a Dialogist failure and the kinds above, as its message cards word it;
+ * other providers keep theirs, because their remedies are their own.
  */
 function eraFailureToast(error: SerializedError, context: ErrorToastContext): string | undefined {
   if (!getActiveBrand().features.dialogistAuth) return undefined
   const dialogist = context.provider !== undefined && isDialogistProviderId(context.provider.id)
-  const kind = classifyFailure(error, dialogist ? 'dialogist_model' : 'app')
-  if (kind === 'unknown' || (!dialogist && kind !== 'disk_full')) return undefined
+  const source = dialogist ? 'dialogist_model' : context.provider ? 'model' : 'app'
+  const kind = classifyFailure(error, source)
+  if (kind === 'unknown' || (!dialogist && !ERA_WORDED_KINDS.has(kind))) return undefined
   const { retry } = context.actions ?? {}
+  const providerId = context.provider?.id
   return notifications.error({
     key: context.key,
     title: i18n.t(`failure.${kind}.title`),
@@ -89,9 +94,14 @@ function eraFailureToast(error: SerializedError, context: ErrorToastContext): st
             label: i18n.t('failure.action.sign_in'),
             onClick: () => void ipcApi.request('dialogist.auth.login', undefined)
           }
-        : retry && ['rate_limit', 'model_unavailable', 'timeout', 'network', 'offline'].includes(kind)
-          ? { label: i18n.t('common.retry'), onClick: () => void retry() }
-          : undefined
+        : kind === 'provider_setup' && providerId
+          ? {
+              label: i18n.t('error.diagnosis.go_to_settings'),
+              onClick: () => openSettingsTab(`/settings/provider?id=${encodeURIComponent(providerId)}`)
+            }
+          : retry && ['rate_limit', 'model_unavailable', 'timeout', 'network', 'offline'].includes(kind)
+            ? { label: i18n.t('common.retry'), onClick: () => void retry() }
+            : undefined
   })
 }
 

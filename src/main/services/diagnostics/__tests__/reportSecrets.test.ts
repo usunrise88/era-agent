@@ -19,6 +19,7 @@ import { mcpServerService } from '@data/services/McpServerService'
 import { messageService } from '@data/services/MessageService'
 import { providerService } from '@data/services/ProviderService'
 import { topicService } from '@data/services/TopicService'
+import { RUSSIAN_PROVIDER_PRESETS } from '@shared/data/presets/russianProviders'
 
 import { DiagnosticBundleService } from '../DiagnosticBundleService'
 
@@ -46,6 +47,12 @@ const SECRET = {
   searchKey: 'invented-search-value-92',
   proxy: 'inventedProxyPw42',
   gateway: 'invented-gateway-value-18',
+  // The Russian providers' keys, each configured under its preset.
+  yandex: 'invented-yandex-value-4411',
+  mws: 'invented-mws-value-4422',
+  cloudru: 'invented-cloudru-value-4433',
+  neuraldeep: 'invented-neuraldeep-value-4444',
+  justai: 'invented-justai-value-4455',
   // Never configured: recognized by their shape or the name beside them.
   sk: 'sk-' + 'proj-invented0123456789abcdefgh',
   dialogist: 'dmcp_' + 'inventedtoken12345',
@@ -60,7 +67,10 @@ const SECRET = {
   argToken: 'invented-argument-value-27',
   flag: 'invented-flag-value-58',
   quoted: 'invented words behind a quote',
-  sessionKey: 'invented-session-key-value-73'
+  sessionKey: 'invented-session-key-value-73',
+  // Never configured, as after a key was replaced: Yandex and MWS keys have a shape of their own.
+  yandexShaped: 'AQVN' + 'inventedInventedInventedInvented012345',
+  mwsShaped: 'v1.mws' + 'InventedInventedInvented.invented-0123456789'
 }
 
 const CHAT_TEXT = 'invented chat sentence about a purple lighthouse'
@@ -80,7 +90,9 @@ const LEAKY_TEXT = [
   `proxy password ${SECRET.proxy}`,
   `spawn server --api-key ${SECRET.flag} --port 80`,
   `password="${SECRET.quoted}"`,
-  `session_key=${SECRET.sessionKey}`
+  `session_key=${SECRET.sessionKey}`,
+  `Unauthorized: ${RUSSIAN_PROVIDER_PRESETS.map((id) => SECRET[id]).join(' ')}`,
+  `revoked ${SECRET.yandexShaped} then ${SECRET.mwsShaped} was refused`
 ]
 
 function dayOf(timestamp: number): string {
@@ -102,9 +114,12 @@ describe('report archive secrets', () => {
       'app.temp': path.join(workDir, 'temp'),
       'app.crash_dumps': path.join(workDir, 'crashes'),
       'feature.trace': path.join(workDir, 'traces'),
-      'sys.downloads': path.join(workDir, 'downloads')
+      'sys.downloads': path.join(workDir, 'downloads'),
+      // Preset providers are checked against the edition in the packaged package.json.
+      'app.root': path.join(workDir, 'root')
     }
     await Promise.all(Object.values(roots).map((dir) => mkdir(dir, { recursive: true })))
+    await writeFile(path.join(roots['app.root'], 'package.json'), '{}')
     vi.mocked(application.getPath).mockImplementation((key: string, fileName?: string) => {
       const root = roots[key] ?? workDir
       return fileName ? path.join(root, fileName) : root
@@ -129,6 +144,10 @@ describe('report archive secrets', () => {
 
     providerService.create({ providerId: 'invented-llm', name: 'Invented LLM' })
     providerService.addApiKey('invented-llm', SECRET.providerKey, 'main')
+    for (const preset of RUSSIAN_PROVIDER_PRESETS) {
+      providerService.create({ providerId: preset, presetProviderId: preset, name: `Invented ${preset}` })
+      providerService.addApiKey(preset, SECRET[preset], 'main')
+    }
     mcpServerService.create({
       name: 'invented-tools',
       type: 'stdio',
@@ -258,6 +277,9 @@ describe('report archive secrets', () => {
     expect(files['chats/messages.jsonl']).toContain(CHAT_TEXT)
     expect(files['description.txt']).toContain('It broke.')
     expect(files['settings/providers.json']).toContain('Invented LLM')
+    for (const preset of RUSSIAN_PROVIDER_PRESETS) {
+      expect(files['settings/providers.json']).toContain(`Invented ${preset}`)
+    }
     expect(files['settings/mcp-servers.json']).toContain('invented-mcp')
     expect(JSON.parse(files['chats/messages.jsonl']).role).toBe('user')
   })

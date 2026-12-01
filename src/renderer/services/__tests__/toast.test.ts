@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import enUS from '@renderer/i18n/locales/en-us.json'
+import { PROVIDER_SETUP_MARK } from '@shared/utils/failure'
 
 vi.mock('@renderer/services/toast', (importOriginal) => importOriginal())
 vi.mock('@cherrystudio/ui', async () => import('@cherrystudio/ui/components/primitives/toast'))
@@ -66,4 +67,16 @@ it('keeps Cloud rate limits retryable even when their text mentions quota', asyn
   expect(shown.action?.label).toBe(enUS['toast.error.retry'])
   await shown.action!.onClick()
   expect(retry).toHaveBeenCalledOnce()
+})
+
+it('names an unfinished provider setup instead of blaming the network, with the way to its settings', () => {
+  const key = toast.errorFromException(
+    { name: 'Error', message: `Укажите ID каталога. ${PROVIDER_SETUP_MARK}`, streamStage: 'response-stream' },
+    { provider: { id: 'yandex', name: 'Yandex AI Studio' } }
+  )
+
+  expect(toast.getToastQueue().toasts.find((item) => item.key === key)).toMatchObject({
+    title: enUS['failure.provider_setup.title'],
+    action: { label: enUS['error.diagnosis.go_to_settings'], onClick: expect.any(Function) }
+  })
 })

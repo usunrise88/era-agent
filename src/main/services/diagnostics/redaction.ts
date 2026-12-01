@@ -67,6 +67,9 @@ const TEXT_RULES: ReadonlyArray<readonly [RegExp, string]> = [
     REDACTED
   ],
   [/\bAKIA[0-9A-Z]{16}\b/g, REDACTED],
+  // Yandex Cloud and MWS API keys.
+  [/\bAQVN[A-Za-z0-9_-]{35,}/g, REDACTED],
+  [/\bv1\.mws[A-Za-z0-9._-]{20,}/g, REDACTED],
   [/\b\d{6,12}:AA[A-Za-z0-9_-]{30,}/g, REDACTED],
   // Query parameters whose names are too short to redact in prose.
   [

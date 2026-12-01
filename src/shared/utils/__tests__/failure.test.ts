@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { IpcError, IpcErrorCode } from '@shared/ipc/errors/IpcError'
 
-import { classifyFailure, type FailureKind, type FailureSource } from '../failure'
+import { classifyFailure, type FailureKind, type FailureSource, PROVIDER_SETUP_MARK } from '../failure'
 
 type Case = [label: string, error: unknown, source: FailureSource, expected: FailureKind]
 
@@ -14,7 +14,28 @@ const cases: Case[] = [
   ['a 401 from elsewhere', { message: 'Unauthorized', status: 401 }, 'app', 'unknown'],
   ['gateway 403', { message: 'Forbidden', statusCode: 403 }, 'dialogist_model', 'forbidden'],
   ['429', { message: 'Too Many Requests', statusCode: 429 }, 'dialogist_model', 'rate_limit'],
-  ['exhausted quota stays billing', { message: 'insufficient_quota', statusCode: 429 }, 'model', 'unknown'],
+  ['exhausted quota stays billing', { message: 'insufficient_quota', statusCode: 429 }, 'model', 'model_quota'],
+  ['quota of the Dialogist gateway', { message: 'insufficient_quota', statusCode: 429 }, 'dialogist_model', 'unknown'],
+  [
+    'an empty NeuralDeep wallet, as the agent runtime words it',
+    '402: {"error":{"message":"Кошелёк пуст (0,00 ₽)","code":"402"}}',
+    'model',
+    'model_quota'
+  ],
+  [
+    'a Yandex folder left empty, in any language',
+    `Yandex AI Studio: укажите ID каталога в настройках провайдера. ${PROVIDER_SETUP_MARK}`,
+    'model',
+    'provider_setup'
+  ],
+  [
+    'MWS refusing tools for a model',
+    '400: {"error":{"code":"TOOL_CALLING_UNSUPPORTED","message":"tools are not accepted"}}',
+    'model',
+    'model_no_tools'
+  ],
+  ['MWS context overflow', '400: {"error":{"code":"CONTEXT_EXCEEDED","message":"x"}}', 'model', 'context_overflow'],
+  ['MWS rate limit', '429: {"error":{"code":"RATE_LIMITED","message":"Too Many Requests"}}', 'model', 'rate_limit'],
   ['model 503', { message: 'Service Unavailable', statusCode: 503 }, 'dialogist_model', 'model_unavailable'],
   ['status only in the text', 'HTTP 500 from upstream', 'dialogist_model', 'model_unavailable'],
   [
