@@ -70,9 +70,9 @@ const HINT_KEYS: Readonly<Record<string, string>> = {
   'web_session.misaddressed': 'connection_check.hint.web_session',
   'mcp.stopped': 'failure.mcp.stopped_hint',
   'mcp.connecting': 'connection_check.hint.connecting',
-  'proxy.apply_failed': 'connection_check.hint.proxy',
-  'proxy.custom_without_url': 'connection_check.hint.proxy',
-  'proxy.system_read_failed': 'connection_check.hint.proxy'
+  'proxy.apply_failed': 'failure.proxy.hint',
+  'proxy.custom_without_url': 'failure.proxy.hint',
+  'proxy.system_read_failed': 'failure.proxy.hint'
 }
 
 const needsSignIn = (item: ConnectionCheckItem) =>
