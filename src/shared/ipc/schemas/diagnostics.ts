@@ -3,6 +3,7 @@ import * as z from 'zod'
 import { DiagnosticProcessingStatusSchema } from '@shared/data/types/diagnosticReport'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 import { DIAGNOSTIC_DESCRIPTION_MAX_BYTES, diagnosticDescriptionByteLength } from '@shared/utils/diagnostics'
+import { FAILURE_KINDS } from '@shared/utils/failure'
 
 import { defineRoute } from '../define'
 
@@ -85,7 +86,67 @@ const diagnosticUploadResultSchema = z.discriminatedUnion('status', [
   diagnosticRetainedUploadSchema.extend({ status: z.literal('submission_unknown') })
 ])
 
+export const CONNECTION_CHECK_ITEM_IDS = [
+  'dialogist',
+  'model',
+  'atlas',
+  'mcp',
+  'web_session',
+  'proxy',
+  'update'
+] as const
+export type ConnectionCheckItemId = (typeof CONNECTION_CHECK_ITEM_IDS)[number]
+
+const connectionCheckItemSchema = z.object({
+  id: z.enum(CONNECTION_CHECK_ITEM_IDS),
+  status: z.enum(['ok', 'warning', 'error', 'off']),
+  /** Which sentence describes the item: `connection_check.state.<id>.<state>`. */
+  state: z.string(),
+  values: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  failure: z.enum(FAILURE_KINDS).optional(),
+  /** The original text of the failure. */
+  error: z.string().optional(),
+  servers: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        state: z.enum(['connected', 'connecting', 'error']),
+        toolCount: z.number().int().nonnegative(),
+        retryStopped: z.boolean(),
+        error: z.string().optional()
+      })
+    )
+    .optional()
+})
+export type ConnectionCheckItem = z.infer<typeof connectionCheckItemSchema>
+
+const connectionCheckResultSchema = z.object({
+  checkedAt: z.number(),
+  items: z.array(connectionCheckItemSchema)
+})
+export type ConnectionCheckResult = z.infer<typeof connectionCheckResultSchema>
+
+const modelTrialResultSchema = z.object({
+  checkedAt: z.number(),
+  modelName: z.string(),
+  latencyMs: z.number().int().nonnegative().optional(),
+  failure: z.enum(FAILURE_KINDS).optional(),
+  error: z.string().optional()
+})
+export type ModelTrialResult = z.infer<typeof modelTrialResultSchema>
+
 export const diagnosticsRequestSchemas = {
+  /** Reads the state of every connection; changes nothing and sends nothing billable. */
+  'diagnostics.connection.check': defineRoute({
+    input: z.void(),
+    output: connectionCheckResultSchema
+  }),
+  /** One short request to the default model; it costs what the model charges for it. */
+  'diagnostics.connection.trial_model': defineRoute({
+    input: z.void(),
+    output: modelTrialResultSchema
+  }),
   'diagnostics.bundle.inspect': defineRoute({
     input: z.object({ range: diagnosticRangeSchema }).strict(),
     output: z.object({

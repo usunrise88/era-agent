@@ -140,7 +140,8 @@ const CONDITIONAL_SERVICES = new Set([
   'CherryCloudService',
   'CherryCloudNotificationService',
   'DialogistAuthService',
-  'DialogistProvisioningService'
+  'DialogistProvisioningService',
+  'DialogistWebSessionService'
 ])
 
 /** Type for per-service overrides */

@@ -38,6 +38,7 @@ import {
   stageChatRecords
 } from './chatRecordCollector'
 import { cherryDiagnosticUploadClient } from './CherryDiagnosticUploadClient'
+import { connectionCheckService } from './connectionCheck'
 import { createArchiveRedactor } from './redaction'
 import {
   buildScanReport,
@@ -930,6 +931,11 @@ export class DiagnosticBundleService {
     const crashDumps = await collectCrashDumpInventory(range, collection.warnings)
     const system = await collectDiagnosticSystemInfo(collection.warnings)
     const settingsEntries = input.includeSettings ? collectSettingsEntries(redactor, collection.warnings) : []
+    // The state of the connections belongs to the settings the report was asked to include.
+    if (input.includeSettings && getActiveBrand().features.dialogistAuth) {
+      const check = redactor.value(await connectionCheckService.snapshot())
+      settingsEntries.push({ name: 'connection-check.json', content: `${JSON.stringify(check, null, 2)}\n` })
+    }
     const description = input.description?.trim()
     const included = {
       chatRecords: includedChatStats,

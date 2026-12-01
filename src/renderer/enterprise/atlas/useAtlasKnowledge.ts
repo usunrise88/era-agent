@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import useSWR from 'swr'
 
+import { showFailureToast } from '@renderer/components/failure/failureActions'
 import { useDialogistAuth } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
@@ -158,8 +159,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         toast.success(t('atlas.toast.kb_created'))
         return created
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.save_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -186,8 +186,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         toast.success(t('atlas.toast.kb_updated'))
         return updated
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.save_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -204,8 +203,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await mutateKbs()
         toast.success(t('atlas.toast.kb_deleted'))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.delete_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -223,8 +221,11 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await Promise.all([mutateSources(), mutateKbs(), mutateIndexing()])
         toast.success(t('atlas.toast.files_uploaded', { count: filePaths.length }))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, {
+          source: 'atlas',
+          operation: t('atlas.error.upload_failed'),
+          retry: () => uploadFiles(kbId, filePaths)
+        })
         throw err
       } finally {
         setMutating(false)
@@ -250,8 +251,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await Promise.all([mutateSources(), mutateKbs(), mutateIndexing()])
         toast.success(t('atlas.toast.url_added'))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.save_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -268,8 +268,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await Promise.all([mutateSources(), mutateKbs(), mutateIndexing()])
         toast.success(t('atlas.toast.note_added'))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.save_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -290,8 +289,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await Promise.all([mutateSources(), mutateKbs(), mutateIndexing()])
         toast.success(t('atlas.toast.note_updated'))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.save_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -308,8 +306,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await Promise.all([mutateSources(), mutateKbs(), mutateIndexing()])
         toast.success(t('atlas.toast.source_deleted'))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.delete_failed') })
         throw err
       } finally {
         setMutating(false)
@@ -326,8 +323,11 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
         await Promise.all([mutateSources(), mutateKbs(), mutateIndexing()])
         toast.success(t('atlas.toast.reindex_started'))
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, {
+          source: 'atlas',
+          operation: t('atlas.error.reindex_failed'),
+          retry: () => reindexSource(kbId, sourceId)
+        })
         throw err
       } finally {
         setMutating(false)
@@ -341,8 +341,7 @@ export function useAtlasKnowledge(selectedKbId?: string, sourceFilters: AtlasSou
       try {
         await ipcApi.request('atlas.open_webui', kbId ? { kbId } : undefined)
       } catch (err) {
-        const message = err instanceof Error ? err.message : t('common.error')
-        toast.error(message)
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.open_failed') })
       }
     },
     [t]

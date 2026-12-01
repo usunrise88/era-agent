@@ -560,6 +560,13 @@ export function useAgentMessageListProviderValue({
     () => ({
       setActiveBranch: normalInteractionsEnabled ? setActiveBranch : undefined,
       resendUnsentMessage: normalInteractionsEnabled ? (message) => restoreUnsentMessage(message, true) : undefined,
+      repeatQuestion: normalInteractionsEnabled
+        ? (reply) => {
+            const index = messageItems.findIndex((item) => item.id === reply.id)
+            const question = messageItems.slice(0, index).findLast((item) => item.role === 'user')
+            if (question) restoreUnsentMessage(question, true)
+          }
+        : undefined,
       editUnsentMessage: normalInteractionsEnabled ? (message) => restoreUnsentMessage(message, false) : undefined,
       editLabel: t('agent.edit_resend.label'),
       canEditMessage: (message) =>
@@ -656,6 +663,7 @@ export function useAgentMessageListProviderValue({
       respondToolApproval,
       resolvePath,
       restoreUnsentMessage,
+      messageItems,
       selectionController.actions,
       updateRenderConfig
     ]

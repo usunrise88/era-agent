@@ -152,6 +152,8 @@ export class DialogistAuthService extends BaseService {
   private provisioning: DialogistProvisioning | null = null
 
   private sessionGeneration = 0
+  private sessionExpiredError: string | null = null
+  private refreshFailure: string | null = null
   private refreshPromise: Promise<string | null> | null = null
   private activeLogin: { controller: AbortController; promise: Promise<DialogistLoginResult> } | null = null
   private activeTransport: LoopbackCallbackTransport | null = null
@@ -214,8 +216,14 @@ export class DialogistAuthService extends BaseService {
       provisioningStatus: this.provisioningStatus,
       provisioningError: this.provisioningError,
       lastSyncedAt: this.lastSyncedAt,
-      provisioning: this.provisioning
+      provisioning: this.provisioning,
+      ...(this.sessionExpiredError !== null && { sessionExpiredError: this.sessionExpiredError })
     }
+  }
+
+  /** Why the access token could not be refreshed last time; null once a refresh or sign-in succeeded. */
+  public getRefreshFailure(): string | null {
+    return this.refreshFailure
   }
 
   public updateProvisioningSnapshot(snapshot: {
@@ -251,6 +259,7 @@ export class DialogistAuthService extends BaseService {
     }
 
     const hadSession = Boolean(this.credentials)
+    this.sessionExpiredError = null
     this.issuerUrl = normalized
     this.credentialStore.setIssuerUrl(normalized)
 
@@ -364,6 +373,8 @@ export class DialogistAuthService extends BaseService {
       }
 
       this.sessionGeneration += 1
+      this.sessionExpiredError = null
+      this.refreshFailure = null
       this.credentials = stored
       this.credentialStore.save(stored)
       this.productTokenCache.clear()
@@ -454,6 +465,7 @@ export class DialogistAuthService extends BaseService {
               : {})
         }
 
+        this.refreshFailure = null
         this.credentials = updated
         this.credentialStore.save(updated)
         this.phase = 'signed-in'
@@ -466,11 +478,15 @@ export class DialogistAuthService extends BaseService {
         if (isTerminalRefreshFailure(error)) {
           logger.warn('Dialogist refresh token rejected; clearing session', error as Error)
           this.clearLocalSessionState()
+          const { message, body } = error as DialogistOAuthHttpError
+          this.sessionExpiredError = body ? `${message}: ${body}` : message
           this._onSessionChanged.fire({ signedIn: false })
           this.broadcastState()
           return null
         }
-        throw new DialogistAuthTransientError('Failed to refresh Dialogist access token', error)
+        const transient = new DialogistAuthTransientError('Failed to refresh Dialogist access token', error)
+        this.refreshFailure = `${transient.message}: ${error instanceof Error ? error.message : String(error)}`
+        throw transient
       } finally {
         if (this.refreshPromise === promise) {
           this.refreshPromise = null
@@ -604,6 +620,8 @@ export class DialogistAuthService extends BaseService {
 
   private clearLocalSessionState(): void {
     this.sessionGeneration += 1
+    this.sessionExpiredError = null
+    this.refreshFailure = null
     this.refreshPromise = null
     this.credentials = null
     this.phase = 'signed-out'

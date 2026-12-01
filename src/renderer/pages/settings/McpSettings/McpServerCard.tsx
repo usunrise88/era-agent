@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Badge, Button, Switch, Tooltip } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
+import { showFailureToast } from '@renderer/components/failure/failureActions'
 import DeleteIcon from '@renderer/components/icons/DeleteIcon'
 import ContentPopup from '@renderer/components/popups/ContentPopup'
 import { useMcpRuntimeStatus } from '@renderer/hooks/useMcpRuntimeStatus'
@@ -223,6 +224,22 @@ const McpServerCard: FC<McpServerCardProps> = ({ server, onEdit }) => {
             className={server.isActive ? 'text-foreground' : 'text-muted-foreground'}>
             {getMcpServerDisplayName(server.name)}
           </ServerNameText>
+          {server.isActive && runtimeStatus.retryStopped && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-6 shrink-0 px-2 text-xs"
+              title={t('connection_check.server.stopped')}
+              onClick={(event) => {
+                event.stopPropagation()
+                void ipcApi.request('mcp.server.restart', { serverId: server.id }).catch((error) => {
+                  showFailureToast(error, { source: 'mcp', operation: t('connection_check.action.reconnect_failed') })
+                })
+              }}>
+              {t('connection_check.action.reconnect')}
+            </Button>
+          )}
         </ServerNameCell>
 
         <MutedCell>{version || '—'}</MutedCell>

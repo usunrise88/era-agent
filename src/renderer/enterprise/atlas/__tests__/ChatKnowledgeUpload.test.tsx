@@ -118,22 +118,26 @@ describe('ChatKnowledgeUpload', () => {
     expect(await screen.findByText('atlas.chat_upload.state.ready', {}, { timeout: 6000 })).toBeInTheDocument()
   }, 10_000)
 
-  it('shows the reason indexing failed', async () => {
+  it("claims no reason Atlas did not give, and keeps Atlas's own text under details", async () => {
     sourceAnswers = [[source('src-1', 'error', 'В файле нет текста')]]
     show([attachment('скан.pdf')])
 
     await addToBase()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('В файле нет текста')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('atlas.error.indexing_failed')
+    expect(alert).not.toHaveTextContent('В файле нет текста')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'common.detail' }))
+    expect(alert).toHaveTextContent('В файле нет текста')
   })
 
-  it('shows why the base refused a file', async () => {
-    upload = () => Promise.reject(new Error('Knowledge base is deactivated'))
+  it('words a refusal Atlas is known for, whether the upload or the indexing hit it', async () => {
+    upload = () => Promise.reject(new Error('Knowledge base is deactivated; reactivate it to ingest'))
     show([attachment('график.pdf')])
 
     await addToBase()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Knowledge base is deactivated')
+    expect(await screen.findByRole('alert')).toHaveTextContent('failure.atlas_kb_inactive.title')
   })
 })
 

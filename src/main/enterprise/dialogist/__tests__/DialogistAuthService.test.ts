@@ -233,10 +233,15 @@ describe('DialogistAuthService', () => {
     await expect(service.getAccessToken()).rejects.toThrow(DialogistAuthTransientError)
     expect(service.getState().phase).toBe('signed-in')
     expect(store.get()).not.toBeNull()
+    // A refresh that failed for now is told apart from one the server rejected.
+    expect(service.getRefreshFailure()).toContain('503')
+    expect(service.getState().sessionExpiredError).toBeUndefined()
 
     await expect(service.getAccessToken()).resolves.toBeNull()
     expect(service.getState().phase).toBe('signed-out')
     expect(store.get()).toBeNull()
+    expect(service.getState().sessionExpiredError).toContain('invalid_grant')
+    await expect(service.logout()).resolves.not.toHaveProperty('sessionExpiredError')
   })
 
   it('caches product tokens strictly in RAM with 45s margin and clears on switchOrg and logout', async () => {

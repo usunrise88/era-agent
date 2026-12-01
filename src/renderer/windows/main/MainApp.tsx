@@ -39,6 +39,7 @@ import { getActiveBrand } from '@shared/utils/brand'
 import { useAppUpdateHandler } from './hooks/useAppUpdateHandler'
 import { useAutoBackupEvents } from './hooks/useAutoBackupEvents'
 import { useCherryCloudSubscriptionReminder } from './hooks/useCherryCloudSubscriptionReminder'
+import { useConnectionNotifications } from './hooks/useConnectionNotifications'
 import { useDialogistMcpAuthorizationNotification } from './hooks/useDialogistMcpAuthorizationNotification'
 import { useTopicNamingErrorNotification } from './hooks/useTopicNamingErrorNotification'
 import { PrivacyPolicyUpdateGate } from './privacy/PrivacyPolicyUpdateGate'
@@ -101,6 +102,7 @@ function MainWindowRuntime(): null {
   useStorageMonitorNotification()
   useTopicNamingErrorNotification()
   useDialogistMcpAuthorizationNotification()
+  useConnectionNotifications()
   useCherryCloudSubscriptionReminder()
 
   return null

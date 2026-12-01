@@ -404,6 +404,8 @@ export interface MessageListActions {
   resendUnsentMessage?: (message: MessageListItem) => void
   /** Moves such a withdrawn user message back into the composer. */
   editUnsentMessage?: (message: MessageListItem) => void
+  /** Sends again the user message that the failed reply answered. */
+  repeatQuestion?: (reply: MessageListItem) => void
   loadOlder?: () => void
   bindRuntime?: (runtime: MessageListRuntime) => void | (() => void)
   bindMessageRuntime?: (messageId: string, runtime: MessageRuntime) => void | (() => void)

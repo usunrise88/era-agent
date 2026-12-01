@@ -28,6 +28,7 @@ import type { DiagnosticRange } from '@shared/ipc/schemas/diagnostics'
 import type { OutputFor } from '@shared/ipc/types'
 import { getActiveBrand } from '@shared/utils/brand'
 import { DIAGNOSTIC_DESCRIPTION_MAX_BYTES, diagnosticDescriptionByteLength } from '@shared/utils/diagnostics'
+import { classifyFailure } from '@shared/utils/failure'
 import { createFilePathHandle } from '@shared/utils/file'
 
 const logger = loggerService.withContext('ErrorReportDialog')
@@ -35,7 +36,11 @@ const logger = loggerService.withContext('ErrorReportDialog')
 type Inspection = OutputFor<'diagnostics.bundle.inspect'>
 type SavedReport = Extract<OutputFor<'diagnostics.bundle.export'>, { status: 'saved' }>
 type AppInfo = OutputFor<'app.get_info'>
-type ReportErrorKey = 'error_report.errors.busy' | 'error_report.errors.destination' | 'error_report.errors.failed'
+type ReportErrorKey =
+  | 'error_report.errors.busy'
+  | 'error_report.errors.destination'
+  | 'error_report.errors.disk_full'
+  | 'error_report.errors.failed'
 
 const RANGES = [
   { value: '24h', labelKey: 'settings.about.diagnostics.ranges.24h' },
@@ -44,6 +49,7 @@ const RANGES = [
 ] as const
 
 function toErrorKey(error: unknown): ReportErrorKey {
+  if (classifyFailure(error) === 'disk_full') return 'error_report.errors.disk_full'
   const code = error instanceof IpcError ? error.code : undefined
   return code === diagnosticsErrorCodes.DESTINATION_INSIDE_SOURCE ||
     code === diagnosticsErrorCodes.DESTINATION_IS_SOURCE
@@ -157,6 +163,7 @@ export function ErrorReportDialog({
             size: formatFileSize(logs.estimatedBytes)
           }),
     t('error_report.contents.settings'),
+    ...(brand.features.dialogistAuth ? [t('error_report.contents.connection_check')] : []),
     t('error_report.contents.crash_dumps'),
     ...(description.trim() ? [t('error_report.contents.description')] : [])
   ]

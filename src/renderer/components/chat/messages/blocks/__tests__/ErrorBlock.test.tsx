@@ -124,9 +124,10 @@ function makeClaudeCodeExitError(
   )
 }
 
+// These assert Cherry's error card; Era's wording of failures is covered by ErrorBlock.era.test.tsx.
 describe('ErrorBlock', () => {
   beforeEach(() => {
-    vi.stubGlobal('__APP_BRAND__', 'era')
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     mocks.actions = {}
     mocks.i18nKeys.clear()
     mocks.language = 'en'
@@ -980,6 +981,7 @@ required service tier.`
   })
 
   it('offers AI diagnosis without Cherry services whatever an earlier version saved', () => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.data_collection.enabled', false)
     mocks.actions = { diagnoseMessageError: vi.fn() }
 

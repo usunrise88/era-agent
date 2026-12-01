@@ -34,6 +34,9 @@ import {
   Skeleton
 } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
+import { openConnectionCheck, showFailureToast } from '@renderer/components/failure/failureActions'
+import { FailureLine } from '@renderer/components/failure/FailureLine'
+import { FailureNotice } from '@renderer/components/failure/FailureNotice'
 import { Navbar, NavbarCenter } from '@renderer/components/Navbar'
 import { toast } from '@renderer/services/toast'
 import type {
@@ -46,6 +49,7 @@ import type {
 
 import { AtlasAgentsDialog } from './AtlasAgentsDialog'
 import { AtlasKbDialog, AtlasNoteDialog, AtlasUrlDialog } from './AtlasDialogs'
+import { indexingFailureKind } from './knowledgeUpload'
 import { useAtlasKnowledge } from './useAtlasKnowledge'
 
 export interface AtlasKnowledgePageProps {
@@ -122,6 +126,20 @@ function renderSourceStatusBadge(status: string, t: (key: string) => string) {
   )
 }
 
+/** Why a source was not indexed: Atlas's reason in words, its own text under Details. */
+function SourceFailure({ message }: { message: string }) {
+  const { t } = useTranslation()
+  const kind = indexingFailureKind(message)
+  return (
+    <FailureLine
+      className="mt-1"
+      title={t(kind === 'unknown' ? 'atlas.error.indexing_failed' : `failure.${kind}.title`)}
+      hint={t(kind === 'unknown' ? 'atlas.error.indexing_hint' : `failure.${kind}.hint`)}
+      details={message}
+    />
+  )
+}
+
 export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnowledgePageProps) {
   const { t } = useTranslation()
   const [kbSearch, setKbSearch] = useState('')
@@ -147,11 +165,14 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
     cancelLogin,
     refreshProvisioning,
     status,
+    statusError,
     isStatusLoading,
     bases,
+    kbsError,
     isKbsLoading,
     selectedBase,
     sources,
+    sourcesError,
     isSourcesLoading,
     indexingStatus,
     mutating,
@@ -223,7 +244,7 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
         })
         setNoteDialogOpen(true)
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : t('common.error'))
+        showFailureToast(err, { source: 'atlas', operation: t('atlas.error.open_failed') })
       }
     },
     [getText, selectedBase, t]
@@ -293,16 +314,23 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                 : t('atlas.disabled.description_generic')}
             </p>
           </div>
+          {status?.error ? <FailureNotice error={status.error} source="atlas" /> : null}
           <div className="flex items-center justify-center gap-2">
             <Button type="button" variant="outline" onClick={() => void refreshProvisioning()}>
               <Refresh className="size-4" aria-hidden />
               {t('dialogist.provisioning.refresh')}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => void openConnectionCheck()}>
+              {t('connection_check.action.open')}
             </Button>
           </div>
         </div>
       </div>
     )
   }
+
+  // A failed read otherwise looks like an empty base.
+  const loadError: unknown = statusError ?? status.error ?? kbsError ?? sourcesError
 
   return (
     <>
@@ -407,6 +435,9 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
           </aside>
 
           <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            {loadError ? (
+              <FailureNotice className="mx-5 mt-4" error={loadError} source="atlas" retry={refreshAll} />
+            ) : null}
             {selectedBase ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle px-5 py-4">
@@ -557,10 +588,8 @@ export default function AtlasKnowledgePage({ baseId, onBaseIdChange }: AtlasKnow
                               <div className="truncate text-sm font-medium text-foreground">{src.uri}</div>
                               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                 <span>{t('atlas.sources.chunks', { count: src.chunk_count })}</span>
-                                {src.error_message ? (
-                                  <span className="truncate text-destructive">{src.error_message}</span>
-                                ) : null}
                               </div>
+                              {src.error_message ? <SourceFailure message={src.error_message} /> : null}
                             </div>
                           </div>
 

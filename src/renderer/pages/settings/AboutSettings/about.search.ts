@@ -14,6 +14,9 @@ export const entries: SettingsSearchEntry[] = [
     groupKey: 'settings.about.label',
     aliases: ['update', '更新']
   },
+  ...(getActiveBrand().features.dialogistAuth
+    ? [{ anchorId: 'connection-check', titleKey: 'connection_check.title', groupKey: 'settings.about.label' }]
+    : []),
   ...(getActiveBrand().features.cherryServices
     ? []
     : [{ anchorId: 'error-report', titleKey: 'error_report.title', groupKey: 'settings.about.label' }]),

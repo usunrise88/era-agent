@@ -22,6 +22,7 @@ import { useMultiplePreferences, usePreference } from '@data/hooks/usePreference
 import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
 import { useCherryCloudModelSelectorData } from '@renderer/components/cherryCloud/useCherryCloudModelSelectorData'
 import CopyButton from '@renderer/components/CopyButton'
+import { openConnectionCheck } from '@renderer/components/failure/failureActions'
 import {
   countStaleSelectedModelIds,
   hasStaleSelectedModelIds,
@@ -523,6 +524,17 @@ const GeneralSettings: FC = () => {
             onCheckedChange={(checked) => void setAllowPrivateNetworkFetch(checked)}
           />
         </SettingRow>
+        {getActiveBrand().features.dialogistAuth && (
+          <>
+            <SettingDivider />
+            <SettingRow id="setting-general-connection-check" className="scroll-mt-6">
+              <SettingRowTitle>{t('connection_check.title')}</SettingRowTitle>
+              <Button type="button" variant="outline" onClick={() => void openConnectionCheck()}>
+                {t('connection_check.action.open')}
+              </Button>
+            </SettingRow>
+          </>
+        )}
       </SettingGroup>
       <SettingGroup theme={theme}>
         <SettingTitle>{t('settings.general.sections.runtime')}</SettingTitle>

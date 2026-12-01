@@ -22,6 +22,9 @@ import {
 } from '@cherrystudio/ui'
 import { useCache } from '@data/hooks/useCache'
 import { TONE_CLASSES } from '@renderer/components/chat/messages/tools/mcp/dialogist/DialogistResultCard'
+import { failureDetails } from '@renderer/components/failure/failureActions'
+import { FailureLine } from '@renderer/components/failure/FailureLine'
+import { FailureNotice } from '@renderer/components/failure/FailureNotice'
 import { useDialogistAuthState } from '@renderer/enterprise/dialogist/useDialogistAuth'
 import { ipcApi } from '@renderer/ipc'
 import { formatFileSize } from '@renderer/utils/file'
@@ -30,6 +33,7 @@ import { cn } from '@renderer/utils/style'
 import type { CacheKnowledgeUpload } from '@shared/data/cache/cacheValueTypes'
 import type { AtlasClientLimits } from '@shared/ipc/schemas/atlas'
 import { getActiveBrand } from '@shared/utils/brand'
+import { classifyFailure } from '@shared/utils/failure'
 import { createFilePathHandle } from '@shared/utils/file'
 
 import {
@@ -39,7 +43,8 @@ import {
   readUploadProgress,
   rejectAtlasFile,
   updateUpload,
-  uploadCacheKey
+  uploadCacheKey,
+  indexingFailureKind
 } from './knowledgeUpload'
 
 const INDEXING_POLL_INTERVAL_MS = 2500
@@ -128,9 +133,7 @@ function AddDialog({
 
         <div className="space-y-3">
           {error ? (
-            <p role="alert" className="m-0 text-destructive text-sm">
-              {error instanceof Error ? error.message : t('common.error')}
-            </p>
+            <FailureNotice error={error} source="atlas" />
           ) : page && !bases.length ? (
             <p className="m-0 text-muted-foreground text-sm">{t('atlas.chat_upload.no_bases')}</p>
           ) : (
@@ -232,11 +235,30 @@ function IndexingWatch({
     }
   }, [data, sessionId, uploads])
 
-  return error ? (
-    <p role="alert" className="m-0 border-border-subtle border-t px-3 py-1.5 text-destructive text-xs">
-      {t('atlas.chat_upload.status_unknown', { error: error instanceof Error ? error.message : String(error) })}
-    </p>
-  ) : null
+  if (!error) return null
+  const kind = classifyFailure(error, 'atlas')
+  return (
+    <FailureLine
+      className="border-border-subtle border-t px-3 py-1.5"
+      title={t('atlas.chat_upload.status_unknown', { error: t(`failure.${kind}.title`) })}
+      details={failureDetails(error)}
+    />
+  )
+}
+
+function UploadFailure({ upload }: { upload: CacheKnowledgeUpload }) {
+  const { t } = useTranslation()
+  if (!upload.error) return <FailureLine title={t('atlas.chat_upload.not_finished')} />
+  const kind = upload.failure ?? indexingFailureKind(upload.error)
+  // With sources accepted the file reached Atlas, so what failed is the indexing.
+  const fallback = upload.sourceIds ? 'atlas.error.indexing_failed' : 'atlas.error.upload_failed'
+  return (
+    <FailureLine
+      title={t(kind === 'unknown' ? fallback : `failure.${kind}.title`)}
+      hint={t(kind === 'unknown' ? 'atlas.error.indexing_hint' : `failure.${kind}.hint`)}
+      details={upload.error}
+    />
+  )
 }
 
 function Progress({ sessionId, uploads }: { sessionId: string; uploads: CacheKnowledgeUpload[] }) {
@@ -267,11 +289,7 @@ function Progress({ sessionId, uploads }: { sessionId: string; uploads: CacheKno
                   {upload.fileName}
                 </div>
                 <div className="break-words text-muted-foreground text-xs">{upload.baseName}</div>
-                {upload.state === 'error' && (
-                  <div role="alert" className="break-words text-destructive text-xs">
-                    {upload.error || t('atlas.chat_upload.not_finished')}
-                  </div>
-                )}
+                {upload.state === 'error' && <UploadFailure upload={upload} />}
               </div>
               <Badge className={cn('shrink-0 gap-1 border-transparent', TONE_CLASSES[STATE_TONES[upload.state]])}>
                 {busy && <LoaderCircle aria-hidden className="size-3 animate-spin motion-reduce:animate-none" />}

@@ -1,3 +1,5 @@
+import { getActiveBrand } from '@shared/utils/brand'
+
 import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 // Indexed rows = statically visible actionable rows (D8): conditional rows
@@ -50,6 +52,15 @@ export const entries: SettingsSearchEntry[] = [
     titleKey: 'settings.fetch.allow_private_network',
     groupKey: 'settings.general.sections.network'
   },
+  ...(getActiveBrand().features.dialogistAuth
+    ? [
+        {
+          anchorId: 'connection-check',
+          titleKey: 'connection_check.title',
+          groupKey: 'settings.general.sections.network'
+        }
+      ]
+    : []),
   {
     anchorId: 'hardware-acceleration',
     titleKey: 'settings.hardware_acceleration.title',

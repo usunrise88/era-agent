@@ -85,7 +85,9 @@ export const dialogistAuthStateSchema = z.strictObject({
   provisioningStatus: z.enum(['idle', 'loading', 'ready', 'error']),
   provisioningError: z.string().nullable(),
   lastSyncedAt: z.number().nullable(),
-  provisioning: dialogistProvisioningSchema.nullable()
+  provisioning: dialogistProvisioningSchema.nullable(),
+  /** Set when the server stopped accepting the sign-in, with its answer; not on a chosen sign-out. */
+  sessionExpiredError: z.string().optional()
 })
 
 export type DialogistAuthState = z.infer<typeof dialogistAuthStateSchema>
@@ -161,4 +163,6 @@ export type DialogistEventSchemas = {
   'dialogist.auth.state_changed': DialogistAuthState
   /** Auto-started Dialogist MCP OAuth failed; the renderer surfaces a toast, onboarding keeps running. */
   'dialogist.mcp.authorization_failed': { message: string }
+  /** A product was loaded without Era's sign-in although the server offers to hand it over. */
+  'dialogist.web_session.failed': { reason: string }
 }

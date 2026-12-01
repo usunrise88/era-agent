@@ -24,7 +24,7 @@ describe('useDialogistMcpAuthorizationNotification', () => {
     vi.clearAllMocks()
   })
 
-  it('shows an error toast with the translated title and original message on dialogist.mcp.authorization_failed', () => {
+  it('keeps the original message under details and offers the report when authorization fails', () => {
     let emitFailed: ((payload: { message: string }) => void) | undefined
     mockUseIpcOn.mockImplementation((event: string, handler: (payload: { message: string }) => void) => {
       if (event === 'dialogist.mcp.authorization_failed') emitFailed = handler
@@ -38,9 +38,12 @@ describe('useDialogistMcpAuthorizationNotification', () => {
       emitFailed?.({ message: 'OAuth metadata unavailable' })
     })
 
-    expect(toast.error).toHaveBeenCalledWith({
-      title: 'dialogist.mcp.authorization_failed',
-      description: 'OAuth metadata unavailable'
-    })
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'dialogist.mcp.authorization_failed',
+        details: 'OAuth metadata unavailable',
+        secondaryAction: expect.objectContaining({ onClick: expect.any(Function) })
+      })
+    )
   })
 })

@@ -37,7 +37,7 @@ import {
 import { getActiveBrand } from '@shared/utils/brand'
 import { deriveModelGroupName } from '@shared/utils/model'
 
-import type { DialogistAuthService, FetchLike } from './DialogistAuthService'
+import { type DialogistAuthService, DialogistOAuthHttpError, type FetchLike } from './DialogistAuthService'
 import { type ProvisionedDialogistAgent, provisionDialogistAgentTx } from './provisionDialogistAgent'
 
 const logger = loggerService.withContext('DialogistProvisioningService')
@@ -183,7 +183,8 @@ export class DialogistProvisioningService extends BaseService {
     return authService.getState()
   }
 
-  private async fetchProvisioning(): Promise<DialogistProvisioning> {
+  /** Reads the document without applying it, so a connection check changes nothing. */
+  public async fetchProvisioning(): Promise<DialogistProvisioning> {
     const authService = this.authService()
     const issuerUrl = authService.getIssuerUrl()
     const activeOrgId = authService.getActiveOrgId()
@@ -216,7 +217,11 @@ export class DialogistProvisioningService extends BaseService {
 
     if (!response.ok) {
       const body = await response.text().catch(() => '')
-      throw new Error(`Dialogist provisioning failed (${response.status}): ${body || response.statusText}`)
+      throw new DialogistOAuthHttpError(
+        `Dialogist provisioning failed: HTTP ${response.status}: ${body || response.statusText}`,
+        response.status,
+        body
+      )
     }
 
     const json = (await response.json()) as unknown

@@ -51,6 +51,7 @@ export class DialogistWebSessionService extends BaseService {
   private generation = 0
   private handedKey: string | null = null
   private refusedKey: string | null = null
+  private lastFailure: { reason: string; at: number } | null = null
   private handoff: Promise<boolean> | null = null
   private clearing: Promise<void> = Promise.resolve()
 
@@ -95,6 +96,24 @@ export class DialogistWebSessionService extends BaseService {
     }
     this.guests.set(guest, findDialogistProductByUrl(products, url)?.url ?? url)
     await this.load(guest, url)
+  }
+
+  /** Whether this installation takes Era's sign-in over to its products; meaningful while signed in. */
+  public getSupport(): 'supported' | 'unsupported' | 'misaddressed' {
+    const web = application.getOptional('DialogistAuthService')?.getState().provisioning?.web_session
+    if (!web?.enabled || !web.endpoint || !web.ticket_endpoint) return 'unsupported'
+    return this.handoffTarget() ? 'supported' : 'misaddressed'
+  }
+
+  /** The last hand-over the server did not take, until one succeeds or the session is replaced. */
+  public getHandoffFailure(): { reason: string; at: number } | null {
+    return this.lastFailure
+  }
+
+  /** The product then shows its own sign-in page, which says nothing about why. */
+  private reportFailure(reason: string): void {
+    this.lastFailure = { reason, at: Date.now() }
+    application.get('IpcApiService').broadcast('dialogist.web_session.failed', { reason })
   }
 
   private partition(): Electron.Session {
@@ -244,9 +263,13 @@ export class DialogistWebSessionService extends BaseService {
       if (this.handoff) return this.handOver(guest, url)
     }
 
+    const generation = this.generation
     const handoff = this.runHandoff(guest, url, target)
       .catch((error) => {
         logger.warn('Dialogist web session hand-over failed', error as Error)
+        if (generation === this.generation) {
+          this.reportFailure(error instanceof Error ? error.message : String(error))
+        }
         return false
       })
       .finally(() => {
@@ -277,28 +300,33 @@ export class DialogistWebSessionService extends BaseService {
 
   /** One ticket per navigation; a refused one is replaced once, never presented again. */
   private async runHandoff(guest: Electron.WebContents, url: string, target: HandoffTarget): Promise<boolean> {
+    const generation = this.generation
     let forceRefresh = false
+    let refusal: string | null = null
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const verifier = randomBytes(32).toString('base64url')
       const ticket = await this.requestTicket(target, verifier, forceRefresh)
       if (!ticket || guest.isDestroyed()) return false
 
-      const refusal = await this.postTicket(guest, target.endpoint, {
+      refusal = await this.postTicket(guest, target.endpoint, {
         ticket,
         code_verifier: verifier,
         return_to: new URL(url).toString()
       })
       if (!refusal) {
         this.handedKey = target.key
+        this.lastFailure = null
         return true
       }
       logger.warn('Dialogist web session was refused', { code: refusal })
       if (refusal === 'web_session_ended') forceRefresh = true
       else if (refusal !== 'web_session_ticket_invalid') {
         if (refusal === 'web_session_not_allowed') this.refusedKey = target.key
-        return false
+        break
       }
     }
+    // A replaced session or a closed tab stops the load; neither is the server's refusal.
+    if (refusal && generation === this.generation && !guest.isDestroyed()) this.reportFailure(refusal)
     return false
   }
 
@@ -322,10 +350,8 @@ export class DialogistWebSessionService extends BaseService {
 
     let response = await send(forceRefresh)
     if (response?.status === 401) response = await send(true)
-    if (!response?.ok) {
-      logger.warn('Dialogist web session ticket was not issued', { status: response?.status ?? null })
-      return null
-    }
+    if (!response) return null
+    if (!response.ok) throw new Error(`Dialogist web session ticket was not issued: HTTP ${response.status}`)
     return ticketResponseSchema.parse(await response.json()).ticket
   }
 
@@ -365,6 +391,7 @@ export class DialogistWebSessionService extends BaseService {
     this.generation += 1
     this.handedKey = null
     this.refusedKey = null
+    this.lastFailure = null
     const open = [...this.guests].filter(([guest]) => !guest.isDestroyed())
     for (const [guest] of open) guest.stop()
 
