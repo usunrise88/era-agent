@@ -6,7 +6,9 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { createLatestReconciler, type LatestReconciler } from '@main/core/concurrency/latestReconciler'
 import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { hasOwnDataDirs } from '@main/core/paths/dataProfile'
 import { isDev, isLinux, isMac, isPortable, isWin } from '@main/core/platform'
+import { getApplicationId } from '@main/utils/appEdition'
 import { atomicWriteFile, ensureDir, remove } from '@main/utils/file'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 import { getActiveBrand } from '@shared/utils/brand'
@@ -68,6 +70,7 @@ export class AppService extends BaseService {
       }
 
       app.setLoginItemSettings(settings)
+      if (isWin && hasOwnDataDirs()) this.removeSharedLoginItem()
     } else if (isLinux) {
       const autostartDir = AbsoluteFilePathSchema.parse(application.getPath('sys.appdata.autostart'))
       const desktopFile = AbsoluteFilePathSchema.parse(
@@ -103,6 +106,17 @@ export class AppService extends BaseService {
         await remove(desktopFile)
         logger.info('Removed autostart desktop file for Linux')
       }
+    }
+  }
+
+  // Up to 0.4.1 installed Era registered under Cherry Studio's name; only an entry for this
+  // executable is ours to remove.
+  private removeSharedLoginItem(): void {
+    const name = getApplicationId()
+    const own = process.execPath.toLowerCase()
+    const items = app.getLoginItemSettings().launchItems ?? []
+    if (items.some((item) => item.name === name && item.path.toLowerCase() === own)) {
+      app.setLoginItemSettings({ openAtLogin: false, name })
     }
   }
 }

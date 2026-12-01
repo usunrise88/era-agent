@@ -5,15 +5,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BaseService } from '@main/core/lifecycle'
 
-const { setLoginItemSettingsMock, platform, ensureDirMock, atomicWriteFileMock, removeMock, loggerErrorMock } =
-  vi.hoisted(() => ({
-    setLoginItemSettingsMock: vi.fn(),
-    platform: { isDev: false, isLinux: false, isMac: false, isPortable: false, isWin: true },
-    ensureDirMock: vi.fn(),
-    atomicWriteFileMock: vi.fn(),
-    removeMock: vi.fn(),
-    loggerErrorMock: vi.fn()
-  }))
+const {
+  getLoginItemSettingsMock,
+  setLoginItemSettingsMock,
+  ownDataDirs,
+  platform,
+  ensureDirMock,
+  atomicWriteFileMock,
+  removeMock,
+  loggerErrorMock
+} = vi.hoisted(() => ({
+  getLoginItemSettingsMock: vi.fn(),
+  setLoginItemSettingsMock: vi.fn(),
+  ownDataDirs: { current: false },
+  platform: { isDev: false, isLinux: false, isMac: false, isPortable: false, isWin: true },
+  ensureDirMock: vi.fn(),
+  atomicWriteFileMock: vi.fn(),
+  removeMock: vi.fn(),
+  loggerErrorMock: vi.fn()
+}))
 
 vi.mock('@logger', () => ({
   loggerService: {
@@ -27,6 +37,8 @@ vi.mock('@application', async () => {
 })
 
 vi.mock('@main/core/platform', () => platform)
+vi.mock('@main/core/paths/dataProfile', () => ({ hasOwnDataDirs: () => ownDataDirs.current }))
+vi.mock('@main/utils/appEdition', () => ({ getApplicationId: () => 'com.kangfenmao.CherryStudio' }))
 
 vi.mock('@main/utils/file', () => ({
   atomicWriteFile: atomicWriteFileMock,
@@ -35,7 +47,7 @@ vi.mock('@main/utils/file', () => ({
 }))
 
 vi.mock('electron', () => ({
-  app: { setLoginItemSettings: setLoginItemSettingsMock }
+  app: { setLoginItemSettings: setLoginItemSettingsMock, getLoginItemSettings: getLoginItemSettingsMock }
 }))
 
 import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceService'
@@ -65,6 +77,8 @@ describe('AppService', () => {
     platform.isWin = true
     linuxFiles.clear()
     setLoginItemSettingsMock.mockReset()
+    getLoginItemSettingsMock.mockReset()
+    ownDataDirs.current = false
     ensureDirMock.mockReset()
     atomicWriteFileMock.mockReset()
     removeMock.mockReset()
@@ -95,6 +109,19 @@ describe('AppService', () => {
 
     await vi.waitFor(() => expect(setLoginItemSettingsMock).toHaveBeenCalledOnce())
     expect(setLoginItemSettingsMock).toHaveBeenCalledWith({ openAtLogin: true })
+  })
+
+  it.each([
+    { entry: 'its own earlier entry', path: process.execPath.toUpperCase(), removed: true },
+    { entry: "Cherry Studio's entry", path: 'C:\\Cherry Studio\\Cherry Studio.exe', removed: false }
+  ])('installed Era, finding $entry under the shared name, removes only its own', async ({ path, removed }) => {
+    ownDataDirs.current = true
+    getLoginItemSettingsMock.mockReturnValue({ launchItems: [{ name: 'com.kangfenmao.CherryStudio', path }] })
+
+    await new AppService().setAppLaunchOnBoot(false)
+
+    const removals = setLoginItemSettingsMock.mock.calls.filter(([settings]) => settings.name)
+    expect(removals).toEqual(removed ? [[{ openAtLogin: false, name: 'com.kangfenmao.CherryStudio' }]] : [])
   })
 
   it('applies launch-on-boot preference changes to the system', async () => {

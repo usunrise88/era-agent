@@ -2,6 +2,13 @@
 !include x64.nsh
 !include FileFunc.nsh
 
+; The uninstaller's --delete-app-data removes %APPDATA%\<package name>, which here is Cherry
+; Studio's folder (the package keeps its upstream name). Point it at Era's own folder instead.
+!ifdef APP_PACKAGE_NAME
+  !undef APP_PACKAGE_NAME
+!endif
+!define APP_PACKAGE_NAME "EraAgent"
+
 !ifndef BUILD_UNINSTALLER
   Function checkVCRedist
     ${If} $1 == "arm64"
