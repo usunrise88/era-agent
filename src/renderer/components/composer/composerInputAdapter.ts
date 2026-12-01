@@ -18,7 +18,7 @@ import type { QuickPanelInputAdapter, QuickPanelInsertTextOptions } from '@rende
 
 import { COMPOSER_INPUT_MAX_LENGTH, serializeComposerDocument } from './composerDraft'
 import { createComposerLineSlice } from './composerLines'
-import { createComposerPlainTextContent } from './composerTokenMarkers'
+import { createComposerPlainTextContent, createComposerTokenContent } from './composerTokenMarkers'
 import { COMPOSER_TOKEN_NODE_NAME } from './ComposerTokenNode'
 import { hasMarkdownLivePreview, isMarkdownFencedCodePosition } from './markdownLivePreview/livePreviewPlugin'
 import {
@@ -26,16 +26,29 @@ import {
   getNextPromptVariableIndex,
   PROMPT_VARIABLE_TOKENIZATION_META
 } from './promptVariables'
-import type { ComposerDraftToken } from './tokens'
+import type { ComposerDraftToken, ComposerSerializedToken } from './tokens'
 
-export function appendComposerText(editor: Editor, text: string): boolean {
+/** `chip` is the part of `text`, at its `textOffset`, that goes in as a token. */
+export function appendComposerText(editor: Editor, text: string, chip?: ComposerSerializedToken): boolean {
   if (editor.isDestroyed) return false
   if (!text) return true
-  const current = serializeComposerDocument(editor).text
-  const appended = current ? `\n${text}` : text
+  const separator = serializeComposerDocument(editor).text ? '\n' : ''
+  const content = chip
+    ? [
+        ...createComposerPlainTextContent(separator + text.slice(0, chip.textOffset)),
+        createComposerTokenContent({
+          id: chip.id,
+          kind: chip.kind,
+          label: chip.label,
+          description: chip.description,
+          promptText: chip.promptText
+        }),
+        ...createComposerPlainTextContent(text.slice(chip.textOffset + (chip.promptText ?? '').length))
+      ]
+    : createComposerPlainTextContent(separator + text)
   const end = editor.state.doc.content.size - 1
   const transaction = editor.state.tr
-    .replaceRange(end, end, createComposerLineSlice(editor.schema, createComposerPlainTextContent(appended)))
+    .replaceRange(end, end, createComposerLineSlice(editor.schema, content))
     .setMeta(PROMPT_VARIABLE_TOKENIZATION_META, false)
   selectionToInsertionEnd(transaction, 0, -1)
   editor.view.dispatch(transaction)

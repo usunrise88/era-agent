@@ -21,14 +21,18 @@ import {
   SelectValue
 } from '@cherrystudio/ui'
 import { useCache } from '@data/hooks/useCache'
+import { loggerService } from '@logger'
 import { TONE_CLASSES } from '@renderer/components/chat/messages/tools/mcp/dialogist/DialogistResultCard'
-import { failureDetails } from '@renderer/components/failure/failureActions'
+import { failureDetails, showFailureToast } from '@renderer/components/failure/failureActions'
 import { FailureLine } from '@renderer/components/failure/FailureLine'
 import { FailureNotice } from '@renderer/components/failure/FailureNotice'
 import { useDialogistAuthState } from '@renderer/enterprise/dialogist/useDialogistAuth'
+import i18n from '@renderer/i18n/resolver'
 import { ipcApi } from '@renderer/ipc'
+import { createPopup, type PopupInjectedProps } from '@renderer/services/popup'
+import { toast } from '@renderer/services/toast'
 import { formatFileSize } from '@renderer/utils/file'
-import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
+import { type ComposerAttachment, toComposerAttachments } from '@renderer/utils/message/composerAttachment'
 import { cn } from '@renderer/utils/style'
 import type { CacheKnowledgeUpload } from '@shared/data/cache/cacheValueTypes'
 import type { AtlasClientLimits } from '@shared/ipc/schemas/atlas'
@@ -48,6 +52,8 @@ import {
 } from './knowledgeUpload'
 
 const INDEXING_POLL_INTERVAL_MS = 2500
+
+const logger = loggerService.withContext('ChatKnowledgeUpload')
 
 type PathAttachment = ComposerAttachment & { path: NonNullable<ComposerAttachment['path']> }
 
@@ -86,19 +92,24 @@ function AddDialog({
   files,
   limits,
   orgKey,
+  target,
+  open = true,
   onClose,
   onSubmit
 }: {
   files: PathAttachment[]
   limits: AtlasClientLimits | null | undefined
-  orgKey: string
+  orgKey?: string
+  /** The one base the files are for; without it the dialog offers the organization's bases. */
+  target?: { id: string; name: string }
+  open?: boolean
   onClose: () => void
   onSubmit: (base: { id: string; name: string }, files: PathAttachment[]) => void
 }) {
   const { t } = useTranslation()
   const [pickedBaseId, setPickedBaseId] = useState<string>()
   const [excluded, setExcluded] = useState<readonly string[]>([])
-  const { data: page, error } = useSWR(['atlas/chat-bases', orgKey], () =>
+  const { data: page, error } = useSWR(target ? null : ['atlas/chat-bases', orgKey], () =>
     ipcApi.request('atlas.kb.list', { active: true, limit: 100, offset: 0 })
   )
   // A file attached by path (an @-mention) carries no size yet.
@@ -115,7 +126,7 @@ function AddDialog({
   )
 
   const bases = page?.items ?? []
-  const base = bases.find((item) => item.id === pickedBaseId) ?? bases[0]
+  const base = target ?? bases.find((item) => item.id === pickedBaseId) ?? bases[0]
   const rows = files.map((file) => {
     const size = file.size || sizes?.[file.path] || 0
     const rejection = rejectAtlasFile({ name: file.path, size }, limits)
@@ -124,15 +135,19 @@ function AddDialog({
   const accepted = rows.filter((row) => row.selected).map((row) => row.file)
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>{t('atlas.chat_upload.dialog_title')}</DialogTitle>
-          <DialogDescription>{t('atlas.chat_upload.dialog_description')}</DialogDescription>
+          <DialogDescription>
+            {target
+              ? t('atlas.chat_upload.dialog_description_base', { name: target.name })
+              : t('atlas.chat_upload.dialog_description')}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
-          {error ? (
+          {target ? null : error ? (
             <FailureNotice error={error} source="atlas" />
           ) : page && !bases.length ? (
             <p className="m-0 text-muted-foreground text-sm">{t('atlas.chat_upload.no_bases')}</p>
@@ -206,6 +221,56 @@ function AddDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+const addToBase = (sessionId: string, base: { id: string; name: string }, files: PathAttachment[]) =>
+  addFilesToKnowledgeBase(
+    sessionId,
+    base,
+    files.map((file) => ({ path: file.path, name: file.origin_name }))
+  )
+
+type PickedFiles = { base: { id: string; name: string }; files: PathAttachment[]; limits?: AtlasClientLimits | null }
+
+const BaseFilesPopup = createPopup<PickedFiles, PathAttachment[] | null>(
+  ({ base, files, limits, open, resolve }: PickedFiles & PopupInjectedProps<PathAttachment[] | null>) => (
+    <AddDialog
+      open={open}
+      target={base}
+      files={files}
+      limits={limits}
+      onClose={() => resolve(null)}
+      onSubmit={(_, accepted) => resolve(accepted)}
+    />
+  ),
+  { dismissResult: null }
+)
+
+/**
+ * "Add file" for one base: the system's file window, then the same dialog as for chat files. Progress
+ * shows above the session's composer, like theirs.
+ */
+export async function addPickedFilesToKnowledgeBase(sessionId: string, base: { id: string; name: string }) {
+  try {
+    const status = await ipcApi.request('atlas.status')
+    if (!status.enabled) {
+      if (status.error) showFailureToast(status.error, { source: 'atlas' })
+      else toast.warning(i18n.t('atlas.disabled.title'))
+      return
+    }
+    const extensions = atlasFormats(status.limits).map((extension) => extension.toLowerCase())
+    const picked = await window.api.file.select({
+      properties: ['openFile', 'multiSelections'],
+      ...(extensions.length > 0 && { filters: [{ name: 'Atlas Documents', extensions }] })
+    })
+    if (!picked?.length) return
+    const files = toComposerAttachments(picked).filter((file): file is PathAttachment => !!file.path)
+    const accepted = await BaseFilesPopup.show({ base, files, limits: status.limits })
+    if (accepted?.length) await addToBase(sessionId, base, accepted)
+  } catch (error) {
+    logger.warn('Failed to add files to a knowledge base', error as Error)
+    showFailureToast(error, { source: 'atlas' })
+  }
 }
 
 /** Asks one base about everything it is still indexing for this session. */
@@ -354,11 +419,7 @@ function AtlasUpload({ sessionId, files }: { sessionId: string; files: readonly 
           onClose={() => setDialogOpen(false)}
           onSubmit={(base, accepted) => {
             setDialogOpen(false)
-            void addFilesToKnowledgeBase(
-              sessionId,
-              base,
-              accepted.map((file) => ({ path: file.path, name: file.origin_name }))
-            )
+            void addToBase(sessionId, base, accepted)
           }}
         />
       )}

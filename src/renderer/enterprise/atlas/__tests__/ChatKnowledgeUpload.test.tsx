@@ -4,11 +4,14 @@ import type { PropsWithChildren } from 'react'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PopupHost } from '@renderer/components/PopupHost'
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
 
 // Progress lives in the cache: the real one, so that updates reach the component.
 vi.unmock('@data/CacheService')
 vi.unmock('@data/hooks/useCache')
+// The card's "Add file" shows its dialog through the real popup host.
+vi.mock('@renderer/services/popup', async (importOriginal) => await importOriginal())
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -16,7 +19,7 @@ vi.mock('react-i18next', () => ({
   })
 }))
 
-import { ChatKnowledgeUpload } from '../ChatKnowledgeUpload'
+import { addPickedFilesToKnowledgeBase, ChatKnowledgeUpload } from '../ChatKnowledgeUpload'
 import { readUploadProgress, rejectAtlasFile } from '../knowledgeUpload'
 
 const requestMock = vi.mocked(window.api.ipcApi.request)
@@ -106,6 +109,22 @@ describe('ChatKnowledgeUpload', () => {
 
     await screen.findByText('atlas.chat_upload.state.ready')
     expect(uploadCalls()).toEqual([['atlas.sources.upload_files', { kbId: 'kb-1', filePaths: ['/work/график.pdf'] }]])
+  })
+
+  it('adds files picked for one base to that base, with the same limits and no other base offered', async () => {
+    const picked = ['график.pdf', 'запись.mp4'].map((name) => ({ ...attachment(name), id: name, created_at: '' }))
+    window.api.file.select = vi.fn().mockResolvedValue(picked)
+    render(<PopupHost />)
+
+    const added = addPickedFilesToKnowledgeBase('session-card', { id: 'kb-9', name: 'Каталог' })
+
+    expect(await screen.findByText('atlas.chat_upload.dialog_description_base:{"name":"Каталог"}')).toBeInTheDocument()
+    expect(screen.queryByText('atlas.chat_upload.base_label')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'запись.mp4' })).toBeDisabled()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'common.add' }))
+    await added
+
+    expect(uploadCalls()).toEqual([['atlas.sources.upload_files', { kbId: 'kb-9', filePaths: ['/work/график.pdf'] }]])
   })
 
   it('follows indexing until it is ready', async () => {

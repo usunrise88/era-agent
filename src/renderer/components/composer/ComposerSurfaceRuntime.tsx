@@ -138,7 +138,7 @@ export interface ComposerSurfaceActions {
   focus: (position?: 'start' | 'end' | 'all' | number | boolean | null) => void
   onTextChange: (updater: string | ((prev: string) => string)) => void
   replaceDraft: (draft: ComposerSerializedDraft, options?: { emitUpdate?: boolean }) => boolean
-  appendText: (text: string) => boolean
+  appendText: (text: string, chip?: ComposerSerializedToken) => boolean
   toggleExpanded: (nextState?: boolean) => void
   removeToken: (tokenId: string) => void
   insertToken: (token: ComposerDraftToken, updateOnly?: boolean) => void
@@ -1009,9 +1009,9 @@ export default function ComposerSurfaceRuntime({
     return serializeComposerDocument(editor)
   }, [])
 
-  const appendText = useCallback((text: string) => {
+  const appendText = useCallback((text: string, chip?: ComposerSerializedToken) => {
     const editor = editorRef.current
-    return Boolean(editor && appendComposerText(editor, text))
+    return Boolean(editor && appendComposerText(editor, text, chip))
   }, [])
 
   const replaceDraft = useCallback(

@@ -1,9 +1,15 @@
 import { Editor } from '@tiptap/core'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { describeDialogistMentions } from '@shared/ai/dialogist'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
-import { COMPOSER_INPUT_MAX_LENGTH, createComposerDraftContent, serializeComposerDocument } from '../composerDraft'
+import {
+  COMPOSER_INPUT_MAX_LENGTH,
+  createComposerDraftContent,
+  createComposerUserMessageParts,
+  serializeComposerDocument
+} from '../composerDraft'
 import { appendComposerText, createComposerInputAdapter, updateComposerToken } from '../composerInputAdapter'
 import { createComposerEditorPreset } from '../composerPreset'
 import { tokenizePromptVariablesInEditor } from '../promptVariables'
@@ -75,6 +81,39 @@ describe('createComposerInputAdapter', () => {
       original[1],
       { type: 'text', text: 'After\nExplain ${this}' }
     ])
+  })
+
+  it('adds a request after the typed draft, its mention reaching the model with the object id', () => {
+    const current = createEditor()
+    const adapter = createComposerInputAdapter(current)
+    adapter.insertToken!({ id: 'file-1', kind: 'file', label: 'notes.txt' }, { insertSeparator: false })
+    adapter.insertText(' compare ${them}', { tokenizeVariables: false })
+    const typed = serializeComposerDocument(current)
+    current.commands.setTextSelection(1)
+
+    const label = '@agent:Booking'
+    const text = `Check ${label} again`
+    const chip = {
+      id: 'dialogist:agent:booking',
+      kind: 'reference' as const,
+      label,
+      promptText: label,
+      description: 'Dialog agent',
+      index: 0,
+      textOffset: 6
+    }
+    expect(appendComposerText(current, text, chip)).toBe(true)
+
+    const draft = serializeComposerDocument(current)
+    expect(draft.text).toBe(`${typed.text}\n${text}`)
+    expect(draft.tokens).toMatchObject([
+      { id: 'file-1', textOffset: 0 },
+      { id: chip.id, textOffset: typed.text.length + 1 + chip.textOffset }
+    ])
+    expect(describeDialogistMentions(createComposerUserMessageParts(draft))).toContain('agent="booking"')
+    // The cursor stands after what was added, ready for the rest of the sentence.
+    current.commands.insertContent('!')
+    expect(serializeComposerDocument(current).text).toBe(`${typed.text}\n${text}!`)
   })
 
   it('writes multi-line text as one paragraph per line on every adapter path', () => {

@@ -10,6 +10,7 @@ import type {
   MessageStreamingLayers
 } from '@renderer/components/chat/messages/types'
 import { usePreference } from '@renderer/data/hooks/usePreference'
+import { useDialogistCardActions } from '@renderer/enterprise/dialogist/useDialogistCardActions'
 import { ProjectionReaderProvider } from '@renderer/hooks/agent/ProjectionReaderProvider'
 import { useAgentSessionStreamTopic } from '@renderer/hooks/agent/useAgentSessionStreamTopic'
 import { useSession } from '@renderer/hooks/agent/useSession'
@@ -148,6 +149,7 @@ const AgentSessionMessages = ({
     [sessionTopicId, sessionAssistantId, sessionName, sessionLastActivityAt, sessionCreatedAt, sessionUpdatedAt]
   )
   const diagnosticReport = useMemo(() => ({ location: 'agent' }), [])
+  const runDialogistCardAction = useDialogistCardActions(sessionId)
 
   const messageIds = useStableStringArray(messages.map((message) => message.id))
   const afterMessages = useMemo(
@@ -175,6 +177,7 @@ const AgentSessionMessages = ({
     openExternalUrl,
     openDiagnosticReport,
     diagnosticReport,
+    runDialogistCardAction,
     previewInputFile,
     getMessageSiblings,
     setActiveBranch,

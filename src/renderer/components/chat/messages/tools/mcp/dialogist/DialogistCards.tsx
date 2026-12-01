@@ -44,6 +44,7 @@ const CallCard = memo(function CallCard({
   return (
     <DialogistResultCard
       card={card}
+      args={call.arguments}
       productUrl={getProductUrl?.(card.product)}
       id={`dialogist:${call.id}`}
       messageId={messageId}

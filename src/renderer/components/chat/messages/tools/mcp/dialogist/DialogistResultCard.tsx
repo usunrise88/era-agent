@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Bot, ChartColumn, FlaskConical, type LucideIcon, Phone } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Bot, ChartColumn, FlaskConical, type LucideIcon, Phone, RotateCw } from 'lucide-react'
 import { type FC, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,6 +19,7 @@ import {
   resolveDialogistPath
 } from '@shared/ai/dialogist'
 
+import { type DialogistButtonId, dialogistCardButtons, dialogistCardTarget } from './dialogistCardActions'
 import {
   cardTitle,
   formatFact,
@@ -49,6 +50,18 @@ export const TONE_CLASSES: Record<StatusTone, string> = {
 }
 
 const COLLAPSED = { rows: 5, passages: 3, table: 8, sources: 4 }
+
+const BUTTON_KEYS: Record<DialogistButtonId, string> = {
+  add_files: 'message.tools.dialogist.action.add_files',
+  agent_changes: 'message.tools.dialogist.action.agent_changes',
+  agent_versions: 'message.tools.dialogist.action.agent_versions',
+  analyze_conversation: 'message.tools.dialogist.action.analyze_conversation',
+  ask_base: 'message.tools.dialogist.action.ask_base',
+  connect_agents: 'atlas.actions.connect_agent',
+  repeat_run: 'message.tools.dialogist.action.repeat_run',
+  run_report: 'message.tools.dialogist.action.run_report',
+  test_agent: 'message.tools.dialogist.action.test_agent'
+}
 
 const SectionClass = 'border-border-subtle border-t first:border-t-0'
 const FootnoteClass = 'text-muted-foreground text-xs'
@@ -127,8 +140,9 @@ const Shell: FC<
     subtitle?: string
     path?: string
     children?: ReactNode
+    footer?: ReactNode
   }
-> = ({ product, view, title, subtitle, productUrl, path, children }) => {
+> = ({ product, view, title, subtitle, productUrl, path, children, footer }) => {
   const { t } = useTranslation()
   const Icon = PRODUCT_ICONS[product]
   // A card of an older message has no page: it opens the product itself.
@@ -158,6 +172,7 @@ const Shell: FC<
         )}
       </header>
       {children && <div className="border-border-subtle border-t">{children}</div>}
+      {footer}
     </section>
   )
 }
@@ -207,7 +222,15 @@ const StatusBadge: FC<{ status: string }> = ({ status }) => {
   )
 }
 
-const RowItem: FC<Product & { row: DialogistRow }> = ({ row, product, productUrl }) => {
+type Reindex = (source: string) => void
+
+const RowItem: FC<Product & { row: DialogistRow; onReindex?: Reindex; arrows?: boolean }> = ({
+  row,
+  product,
+  productUrl,
+  onReindex,
+  arrows
+}) => {
   const { t, i18n } = useTranslation()
   const title = formatTitle(row.title, t, i18n.language)
   const facts = row.facts?.map((fact) => formatFact(fact, t, i18n.language)).join(' · ')
@@ -225,22 +248,35 @@ const RowItem: FC<Product & { row: DialogistRow }> = ({ row, product, productUrl
         {row.note && <div className="line-clamp-3 break-words text-foreground text-xs">{row.note}</div>}
       </div>
       {row.status && <StatusBadge status={row.status} />}
+      {onReindex && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-6"
+          aria-label={t('message.tools.dialogist.action.reindex_entry', { title })}
+          title={t('message.tools.dialogist.action.reindex')}
+          onClick={() => onReindex(title)}>
+          <RotateCw aria-hidden className="size-3.5" />
+        </Button>
+      )}
       <OpenEntry title={title} href={row.href} path={row.path} product={product} productUrl={productUrl} />
+      {/* Keeps the reindex buttons in one column when only some rows have an arrow. */}
+      {arrows && !row.href && !row.path && <span aria-hidden className="size-6 shrink-0" />}
     </li>
   )
 }
 
-const RowsBlock: FC<Product & { block: Extract<DialogistBlock, { type: 'rows' }>; scope: Scope }> = ({
-  block,
-  scope,
-  ...at
-}) => {
+const RowsBlock: FC<
+  Product & { block: Extract<DialogistBlock, { type: 'rows' }>; scope: Scope; onReindex?: Reindex }
+> = ({ block, scope, ...at }) => {
   const { visible, toggle } = useCollapsed(block.rows, COLLAPSED.rows, scope)
+  const arrows = !!at.onReindex && block.rows.some((row) => row.href || row.path)
   return (
     <>
       <ul className="m-0 list-none p-0">
         {visible.map((row, index) => (
-          <RowItem key={index} row={row} {...at} />
+          <RowItem key={index} row={row} arrows={arrows} {...at} />
         ))}
       </ul>
       <Footer toggle={toggle} more={block.more} />
@@ -445,12 +481,17 @@ const OutcomesBlock: FC<{ block: Extract<DialogistBlock, { type: 'outcomes' }> }
   )
 }
 
-const Block: FC<Product & { block: DialogistBlock; scope: Scope }> = ({ block, scope, ...at }) => {
+const Block: FC<Product & { block: DialogistBlock; scope: Scope; onReindex?: Reindex }> = ({
+  block,
+  scope,
+  onReindex,
+  ...at
+}) => {
   switch (block.type) {
     case 'answer':
       return <AnswerBlock block={block} scope={scope} />
     case 'rows':
-      return <RowsBlock block={block} scope={scope} {...at} />
+      return <RowsBlock block={block} scope={scope} onReindex={onReindex} {...at} />
     case 'passages':
       return <PassagesBlock block={block} scope={scope} {...at} />
     case 'table':
@@ -464,13 +505,22 @@ const Block: FC<Product & { block: DialogistBlock; scope: Scope }> = ({ block, s
   }
 }
 
-export const DialogistResultCard: FC<{ card: DialogistCard; productUrl?: string } & Scope> = ({
+export const DialogistResultCard: FC<{ card: DialogistCard; args?: unknown; productUrl?: string } & Scope> = ({
   card,
+  args,
   productUrl,
   id,
   messageId
 }) => {
   const { t, i18n } = useTranslation()
+  // Offered only where the conversation has an input field to put a request into.
+  const run = useOptionalMessageListActions()?.runDialogistCardAction
+  const targetId = dialogistCardTarget(card, args)
+  const buttons = run ? dialogistCardButtons(card, targetId) : []
+  const reindex =
+    run && card.view === 'sources'
+      ? (source: string) => void run({ id: 'reindex_source', card, targetId, source })
+      : undefined
   const subtitle = [
     PRODUCT_NAMES[card.product],
     card.created && t('message.tools.dialogist.created_now'),
@@ -487,7 +537,25 @@ export const DialogistResultCard: FC<{ card: DialogistCard; productUrl?: string 
       title={cardTitle(card, t, i18n.language)}
       subtitle={subtitle}
       productUrl={productUrl}
-      path={card.path}>
+      path={card.path}
+      footer={
+        run &&
+        buttons.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 border-border-subtle border-t px-3.5 py-2">
+            {buttons.map((button) => (
+              <Button
+                key={button}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full px-3 hover:border-primary hover:bg-transparent hover:text-primary"
+                onClick={() => void run({ id: button, card, targetId })}>
+                {t(BUTTON_KEYS[button])}
+              </Button>
+            ))}
+          </div>
+        )
+      }>
       {card.blocks.length > 0 &&
         card.blocks.map((block, index) => (
           <div key={index} className={SectionClass}>
@@ -496,6 +564,7 @@ export const DialogistResultCard: FC<{ card: DialogistCard; productUrl?: string 
               scope={{ id: `${id}:${index}`, messageId }}
               product={card.product}
               productUrl={productUrl}
+              onReindex={reindex}
             />
           </div>
         ))}

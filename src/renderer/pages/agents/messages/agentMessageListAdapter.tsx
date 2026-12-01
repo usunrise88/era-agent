@@ -142,6 +142,8 @@ interface AgentMessageListParams {
   openExternalUrl?: MessageListActions['openExternalUrl']
   previewInputFile?: MessageListActions['previewInputFile']
   openDiagnosticReport?: MessageListActions['openDiagnosticReport']
+  /** Given by a surface that has this session's input field. */
+  runDialogistCardAction?: MessageListActions['runDialogistCardAction']
   diagnosticReport?: DiagnosticReportConfig
   getMessageSiblings?: MessageListState['getMessageSiblings']
   setActiveBranch?: MessageListActions['setActiveBranch']
@@ -213,6 +215,7 @@ export function useAgentMessageListProviderValue({
   openBrowserUrl,
   openExternalUrl,
   openDiagnosticReport,
+  runDialogistCardAction,
   diagnosticReport,
   deleteMessage,
   getMessageSiblings,
@@ -614,6 +617,7 @@ export function useAgentMessageListProviderValue({
       openArtifactFile,
       previewInputFile,
       openDiagnosticReport: normalInteractionsEnabled ? openDiagnosticReport : undefined,
+      runDialogistCardAction: normalInteractionsEnabled ? runDialogistCardAction : undefined,
       openCitationsPanel,
       isAgentToolFlowActive,
       openAgentToolFlow,
@@ -655,6 +659,7 @@ export function useAgentMessageListProviderValue({
       openArtifactFile,
       previewInputFile,
       openDiagnosticReport,
+      runDialogistCardAction,
       openBrowserUrl,
       openExternalUrl,
       isAgentToolFlowActive,

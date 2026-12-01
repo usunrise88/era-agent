@@ -154,6 +154,7 @@ import { type ComposerToolbarCustomTool, ComposerToolbarShortcuts } from './shar
 import { useComposerFileCapabilities } from './shared/useComposerFileCapabilities'
 import { useComposerKnowledgeBaseScope } from './shared/useComposerKnowledgeBaseScope'
 import { useComposerPrefill } from './shared/useComposerPrefill'
+import { useComposerRequestDestination } from './shared/useComposerRequestDestination'
 import { useComposerSelectionReferenceInsertion } from './shared/useComposerSelectionReferenceInsertion'
 import { useComposerToolbarPinnedTools } from './shared/useComposerToolbarPinnedTools'
 import { useEntityReferenceMentionItems } from './shared/useEntityReferenceMentionSource'
@@ -1108,6 +1109,7 @@ const AgentComposerInner = ({
 
   useComposerQuoteInsertion(actionsRef, sessionTopicId, !launchOptions?.editing)
   useComposerSelectionReferenceInsertion(actionsRef, sessionTopicId)
+  useComposerRequestDestination(actionsRef, sessionTopicId, !launchOptions?.editing)
   useComposerPrefill(actionsRef, {
     topicId: sessionTopicId,
     enabled: !launchOptions?.editing,

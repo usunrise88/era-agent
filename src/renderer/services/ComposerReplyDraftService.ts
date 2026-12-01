@@ -4,10 +4,9 @@ export type ComposerReplyDraft = {
   sourceMessageId?: string
 }
 
-type ReplyDestination = (reply: ComposerReplyDraft) => boolean
-
-class ComposerReplyDraftService {
-  private readonly destinations = new Map<string, ReplyDestination>()
+/** The composers able to take something, by tab and topic; subscribers learn when one comes or goes. */
+export class ComposerDestinationRegistry<T> {
+  private readonly destinations = new Map<string, (value: T) => boolean>()
   private readonly listeners = new Set<() => void>()
   readonly subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -16,11 +15,11 @@ class ComposerReplyDraftService {
     }
   }
 
-  getDestination(tabId: string | null, topicId?: string): ReplyDestination | undefined {
+  getDestination(tabId: string | null, topicId?: string): ((value: T) => boolean) | undefined {
     return topicId ? this.destinations.get(JSON.stringify([tabId, topicId])) : undefined
   }
 
-  register(tabId: string | null, topicId: string, destination: ReplyDestination): () => void {
+  register(tabId: string | null, topicId: string, destination: (value: T) => boolean): () => void {
     const key = JSON.stringify([tabId, topicId])
     this.destinations.set(key, destination)
     this.listeners.forEach((listener) => listener())
@@ -33,4 +32,4 @@ class ComposerReplyDraftService {
   }
 }
 
-export const composerReplyDraftService = new ComposerReplyDraftService()
+export const composerReplyDraftService = new ComposerDestinationRegistry<ComposerReplyDraft>()
