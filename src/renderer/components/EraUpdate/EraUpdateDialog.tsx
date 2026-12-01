@@ -36,6 +36,9 @@ import { stripReleaseNotesHeading } from '@shared/utils/releaseNotes'
 
 const logger = loggerService.withContext('EraUpdateDialog')
 
+// The first version with a data folder of its own; '-0' keeps its pre-releases on this side.
+const OWN_DATA_FOLDER_SINCE = '0.4.2-0'
+
 type DownloadErrorKey =
   | 'update.era.errors.checksum'
   | 'update.era.errors.not_writable'
@@ -79,6 +82,7 @@ export function EraUpdateDialog({ version, releaseInfo, open, onClose }: EraUpda
   const release = choices?.releases.find((candidate) => candidate.version === version)
   const currentVersion = choices?.currentVersion ?? __APP_RELEASE_VERSION__
   const isDowngrade = !!valid(version) && !!valid(currentVersion) && lt(version, currentVersion)
+  const leavesOwnData = isDowngrade && !!choices?.ownDataFolder && lt(version, OWN_DATA_FOLDER_SINCE)
   const portableDirectory = choices?.portableDirectory ?? null
   const portable = portableDirectory !== null
   const sizeBytes = release?.sizeBytes || releaseInfo?.files?.[0]?.size || 0
@@ -185,7 +189,14 @@ export function EraUpdateDialog({ version, releaseInfo, open, onClose }: EraUpda
         <div className="flex min-h-0 flex-col gap-3 text-sm">
           {isDowngrade ? (
             <>
-              <Alert type="warning" message={t('update.era.rollback.warning', { version: currentVersion })} />
+              <Alert
+                type="warning"
+                message={
+                  leavesOwnData
+                    ? t('update.era.rollback.own_data_warning')
+                    : t('update.era.rollback.warning', { version: currentVersion })
+                }
+              />
               {size && (
                 <p className="m-0 text-muted-foreground">
                   {t(portable ? 'update.era.rollback.size_portable' : 'update.era.rollback.size', { size })}

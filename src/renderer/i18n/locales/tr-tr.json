@@ -7226,6 +7226,7 @@
   "update.era.portable.explanation": "Yeni portable dosya mevcut dosyanın yanına indirilir, ardından uygulama oradan yeniden başlar. İlk açılış bir dakika sürebilir.",
   "update.era.portable.file": "Orada {{file}} oluşacak.",
   "update.era.portable.folder": "Klasör",
+  "update.era.rollback.own_data_warning": "0.4.2’den önceki sürümler verileri Cherry Studio ile ortak bir klasörde tutar. Geri döndüğünüzde verileri taşımadan önceki hâliyle görürsünüz: o zamandan beri oluşturduklarınız yeni klasörde kalır ve yeniden güncellediğinizde geri gelir; eski sürümde yaptıklarınız aktarılmaz.",
   "update.era.rollback.size": "{{size}} indirilecek. Kurulum yalnızca siz onayladıktan sonra başlar.",
   "update.era.rollback.size_portable": "{{size}} indirilecek. Uygulama eski sürüme yalnızca siz onayladıktan sonra yeniden başlar.",
   "update.era.rollback.title": "{{version}} sürümüne dönülsün mü?",

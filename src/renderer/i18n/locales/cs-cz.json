@@ -7256,6 +7256,7 @@
   "update.era.portable.explanation": "Nový portable soubor se stáhne vedle stávajícího a aplikace se z něj restartuje. První spuštění může trvat až minutu.",
   "update.era.portable.file": "Objeví se tam {{file}}.",
   "update.era.portable.folder": "Složka",
+  "update.era.rollback.own_data_warning": "Verze starší než 0.4.2 ukládají data do složky sdílené s Cherry Studio. Po návratu uvidíte data tak, jak byla před přesunem: co jste od té doby vytvořili, zůstává v nové složce a vrátí se po další aktualizaci, a to, co uděláte ve starší verzi, se nepřenese.",
   "update.era.rollback.size": "Stáhne se {{size}}. Instalace začne až po vašem potvrzení.",
   "update.era.rollback.size_portable": "Stáhne se {{size}}. Aplikace se do starší verze restartuje až po vašem potvrzení.",
   "update.era.rollback.title": "Vrátit se na {{version}}?",

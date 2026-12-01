@@ -115,6 +115,8 @@ export const appRequestSchemas = {
       currentVersion: z.string(),
       /** Folder of the running portable executable; null for an installed build. */
       portableDirectory: z.string().nullable(),
+      /** The build keeps its data apart from the folder versions before 0.4.2 use. */
+      ownDataFolder: z.boolean(),
       releases: z.array(
         z.object({
           version: z.string().min(1),

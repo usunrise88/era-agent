@@ -7226,6 +7226,7 @@
   "update.era.portable.explanation": "Tệp portable mới được tải cạnh tệp hiện tại, sau đó ứng dụng khởi động lại từ tệp đó. Lần mở đầu tiên có thể mất tới một phút.",
   "update.era.portable.file": "Sẽ xuất hiện {{file}}.",
   "update.era.portable.folder": "Thư mục",
+  "update.era.rollback.own_data_warning": "Các phiên bản trước 0.4.2 lưu dữ liệu trong thư mục dùng chung với Cherry Studio. Sau khi quay lại, bạn thấy dữ liệu như trước khi chuyển: những gì tạo sau đó vẫn nằm trong thư mục mới và sẽ trở lại khi cập nhật lại, còn những gì làm ở phiên bản cũ sẽ không được chuyển sang.",
   "update.era.rollback.size": "Sẽ tải {{size}}. Việc cài đặt chỉ bắt đầu sau khi bạn xác nhận.",
   "update.era.rollback.size_portable": "Sẽ tải {{size}}. Ứng dụng chỉ khởi động lại vào phiên bản cũ sau khi bạn xác nhận.",
   "update.era.rollback.title": "Quay lại {{version}}?",

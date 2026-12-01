@@ -7239,6 +7239,7 @@
   "update.era.portable.explanation": "O novo ficheiro portable é transferido para junto do atual e a aplicação reinicia a partir dele. O primeiro arranque pode demorar até um minuto.",
   "update.era.portable.file": "Será criado {{file}}.",
   "update.era.portable.folder": "Pasta",
+  "update.era.rollback.own_data_warning": "As versões anteriores à 0.4.2 guardam os dados numa pasta partilhada com o Cherry Studio. Depois de voltar atrás, vê os dados como estavam antes da transferência: o que criou desde então fica na pasta nova e regressa ao atualizar de novo, e o que fizer na versão anterior não é transferido.",
   "update.era.rollback.size": "Serão transferidos {{size}}. A instalação só começa depois da sua confirmação.",
   "update.era.rollback.size_portable": "Serão transferidos {{size}}. A aplicação só reinicia na versão anterior depois da sua confirmação.",
   "update.era.rollback.title": "Voltar para a {{version}}?",

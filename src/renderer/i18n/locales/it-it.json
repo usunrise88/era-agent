@@ -7239,6 +7239,7 @@
   "update.era.portable.explanation": "Il nuovo file portable viene scaricato accanto a quello attuale, poi l’app si riavvia da lì. Il primo avvio può richiedere fino a un minuto.",
   "update.era.portable.file": "Comparirà {{file}}.",
   "update.era.portable.folder": "Cartella",
+  "update.era.rollback.own_data_warning": "Le versioni precedenti alla 0.4.2 conservano i dati in una cartella condivisa con Cherry Studio. Tornando indietro vedrai i dati com’erano prima dello spostamento: ciò che hai creato da allora resta nella nuova cartella e ritorna con il prossimo aggiornamento, e ciò che fai nella versione precedente non viene riportato.",
   "update.era.rollback.size": "Verranno scaricati {{size}}. L’installazione inizia solo dopo la tua conferma.",
   "update.era.rollback.size_portable": "Verranno scaricati {{size}}. L’app si riavvia nella versione precedente solo dopo la tua conferma.",
   "update.era.rollback.title": "Tornare alla {{version}}?",

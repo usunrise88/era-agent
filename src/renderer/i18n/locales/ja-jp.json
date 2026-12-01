@@ -7226,6 +7226,7 @@
   "update.era.portable.explanation": "新しいポータブル版は現在のファイルの隣にダウンロードされ、アプリはそのファイルから再起動します。初回の起動には最大 1 分かかることがあります。",
   "update.era.portable.file": "{{file}} が作成されます。",
   "update.era.portable.folder": "フォルダー",
+  "update.era.rollback.own_data_warning": "0.4.2 より前のバージョンは、Cherry Studio と共有するフォルダーにデータを保存します。戻すと移動前の状態のデータが表示されます。移動後に作成したものは新しいフォルダーに残り、再度更新すると戻ります。古いバージョンで行った内容は引き継がれません。",
   "update.era.rollback.size": "{{size}} をダウンロードします。インストールは確認後にのみ始まります。",
   "update.era.rollback.size_portable": "{{size}} をダウンロードします。旧バージョンでの再起動は確認後にのみ行われます。",
   "update.era.rollback.title": "{{version}} に戻しますか？",

@@ -44,6 +44,7 @@ const offer: UpdateInfo = {
 }
 
 let portableDirectory: string | null
+let ownDataFolder: boolean
 let currentVersion: string
 let releases: ReturnType<typeof release>[]
 let download: () => Promise<{ tasksRunning: boolean }>
@@ -73,11 +74,14 @@ describe('EraUpdateDialog', () => {
     cacheService.set('app.dist.update_state', { ...DefaultUseCache['app.dist.update_state'] })
     cacheService.setShared('app.dist.update_status', { ...DefaultSharedCache['app.dist.update_status'] })
     portableDirectory = null
+    ownDataFolder = false
     currentVersion = '9.1.0'
     releases = [release('9.2.0'), release('9.1.0'), release('9.0.0')]
     download = async () => ({ tasksRunning: false })
     request.mockReset().mockImplementation(async (route: string) => {
-      if (route === 'app.updater.releases.list') return { currentVersion, portableDirectory, releases }
+      if (route === 'app.updater.releases.list') {
+        return { currentVersion, portableDirectory, ownDataFolder, releases }
+      }
       if (route === 'app.updater.release.download') return download()
       if (route === 'app.updater.upgrade_notes.get') {
         return { fromVersion: '9.1.0', toVersion: '9.2.0', historyStatus: 'unavailable', releases: [] }
@@ -211,6 +215,26 @@ describe('EraUpdateDialog', () => {
     expect(onClose).toHaveBeenCalled()
     expect(calls('app.updater.release.download')).toHaveLength(0)
   })
+
+  it.each([
+    { version: '0.4.1', own: true, warned: true },
+    // The target version already keeps its data in the same folder.
+    { version: '0.4.2', own: true, warned: false },
+    // Portable and not-yet-moved builds share their folder with the older version.
+    { version: '0.4.1', own: false, warned: false }
+  ])(
+    'warns that data stays behind when going back to $version (own folder: $own)',
+    async ({ version, own, warned }) => {
+      currentVersion = '0.4.3'
+      ownDataFolder = own
+      releases = [release('0.4.3'), release(version)]
+      renderDialog({ version, releaseInfo: null })
+
+      expect(await screen.findByText(`Go back to ${version}?`)).toBeInTheDocument()
+      await screen.findByText('310 MB will be downloaded. Installation starts only after you confirm.')
+      expect(screen.queryByText(/is not carried over/) !== null).toBe(warned)
+    }
+  )
 
   it.each([
     [appUpdateErrorCodes.CHECKSUM_MISMATCH, /checksum mismatch/],

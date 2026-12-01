@@ -7226,6 +7226,7 @@
   "update.era.portable.explanation": "The new portable file is downloaded next to the current one, then the app restarts from it. The first start can take up to a minute.",
   "update.era.portable.file": "{{file}} will appear there.",
   "update.era.portable.folder": "Folder",
+  "update.era.rollback.own_data_warning": "Versions before 0.4.2 keep data in a folder shared with Cherry Studio. After going back you see your data as it was before the move: what you created since stays in the new folder and returns when you update again, and what you do in the older version is not carried over.",
   "update.era.rollback.size": "{{size}} will be downloaded. Installation starts only after you confirm.",
   "update.era.rollback.size_portable": "{{size}} will be downloaded. The app restarts into the older version only after you confirm.",
   "update.era.rollback.title": "Go back to {{version}}?",

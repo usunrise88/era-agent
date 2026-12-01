@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import path from 'node:path'
 
 import type { ProgressInfo, UpdateInfo } from 'builder-util-runtime'
 import { CancellationError, CancellationToken, HttpError } from 'builder-util-runtime'
@@ -498,6 +499,7 @@ export class AppUpdaterService extends BaseService {
     return {
       currentVersion: app.getVersion(),
       portableDirectory: portable ? application.getPath('app.portable_dir') : null,
+      ownDataFolder: path.basename(application.getPath('cherry.home')) === getActiveBrand().ownDataDirs?.home,
       releases: releases.map((release) => {
         const asset = portable ? release.portable : release.installer
         return {

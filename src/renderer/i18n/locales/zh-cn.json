@@ -7226,6 +7226,7 @@
   "update.era.portable.explanation": "新的便携版文件会下载到当前文件旁边，然后应用从它重新启动。首次启动可能需要一分钟。",
   "update.era.portable.file": "将在此生成 {{file}}。",
   "update.era.portable.folder": "文件夹",
+  "update.era.rollback.own_data_warning": "0.4.2 之前的版本将数据保存在与 Cherry Studio 共用的文件夹中。回退后看到的是迁移前的数据：迁移后创建的内容保留在新文件夹中，再次更新后会恢复；在旧版本中所做的内容不会带过来。",
   "update.era.rollback.size": "将下载 {{size}}。确认后才会开始安装。",
   "update.era.rollback.size_portable": "将下载 {{size}}。确认后应用才会重启到旧版本。",
   "update.era.rollback.title": "回退到 {{version}}？",
