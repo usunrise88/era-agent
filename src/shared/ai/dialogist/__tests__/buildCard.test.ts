@@ -303,6 +303,11 @@ describe('buildDialogistCard', () => {
     for (const [tool] of CREATIONS) expect(buildDialogistCard(tool, payload)).toBeNull()
   })
 
+  it('does not announce a dashboard as new when the arguments were not retained', () => {
+    // A codemode script drops large arguments, and saving over a dashboard answers like making one.
+    expect(buildDialogistCard('prism_dashboard_save', mcp({ id: 'results', version: 3 }), undefined)).toBeNull()
+  })
+
   it('reads the value a runtime projected, without MCP content around it', () => {
     const payload = [{ id: ID, name: 'Регламенты', active: true, status: 'active' }]
     expect(buildDialogistCard('atlas_kb_list', payload)).toEqual(buildDialogistCard('atlas_kb_list', mcp(payload)))

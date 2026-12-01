@@ -162,8 +162,9 @@ const dashboard: ViewBuilder = (payload, args) => {
 /** Saving answers an id and a version only: what was made is what the call sent. */
 const createdDashboard: ViewBuilder = (payload, args) => {
   const path = dashboardPath(record(payload)?.id)
+  // Without the arguments there is no telling a new dashboard from a saved one.
   const document = record(args?.document)
-  if (!path) return undefined
+  if (!path || !document) return undefined
   return {
     path,
     blocks: fields([
