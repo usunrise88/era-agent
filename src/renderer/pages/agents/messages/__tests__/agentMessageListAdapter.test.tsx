@@ -689,6 +689,33 @@ describe('useAgentMessageListProviderValue', () => {
     expect(eventMocks.emit).toHaveBeenCalledWith('LOCATE_MESSAGE:assistant-1', true)
   })
 
+  it('opens a link into a Dialogist product in Era and leaves any other link to the browser', () => {
+    const topic = { id: 'agent-session:session-1', name: 'Agent session', messages: [] } as unknown as Topic
+    const openInEra = vi.fn((url: string) => url.startsWith('https://web.acme.test/'))
+    const openInBrowser = vi.fn()
+    Object.assign(leafCapabilitiesMock, { openDialogistProductUrl: openInEra })
+    try {
+      const { result } = renderHook(() =>
+        useAgentMessageListProviderValue({
+          topic,
+          messages: [],
+          partsByMessageId: {},
+          isLoading: false,
+          openExternalUrl: openInBrowser,
+          messageNavigation: 'anchor'
+        })
+      )
+
+      void result.current.actions.openExternalUrl?.('https://web.acme.test/kb/kb-1')
+      void result.current.actions.openExternalUrl?.('https://example.test/page')
+
+      expect(openInEra).toHaveBeenCalledWith('https://web.acme.test/kb/kb-1')
+      expect(openInBrowser.mock.calls).toEqual([['https://example.test/page']])
+    } finally {
+      Reflect.deleteProperty(leafCapabilitiesMock, 'openDialogistProductUrl')
+    }
+  })
+
   it('sends the raw path to main when the renderer has no workspace root of its own', () => {
     const topic = {
       id: 'agent-session:session-1',

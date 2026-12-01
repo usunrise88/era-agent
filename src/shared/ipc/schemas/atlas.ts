@@ -341,13 +341,5 @@ export const atlasRequestSchemas = {
       topK: z.number().int().min(1).max(100).optional()
     }),
     output: atlasRetrieveResponseSchema
-  }),
-  'atlas.open_webui': defineRoute({
-    input: z
-      .strictObject({
-        kbId: z.string().min(1).optional()
-      })
-      .optional(),
-    output: z.void()
   })
 }

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
-  net: { fetch: vi.fn() },
-  shell: { openExternal: vi.fn() }
+  net: { fetch: vi.fn() }
 }))
 
 vi.mock('@application', async () => {
@@ -113,9 +112,8 @@ describe('AtlasKnowledgeService', () => {
       }
       return new Response('Not found', { status: 404 })
     })
-    const openExternal = vi.fn(async () => undefined)
 
-    const service = new AtlasKnowledgeService({ fetchFn, openExternal })
+    const service = new AtlasKnowledgeService({ fetchFn })
     await service._doInit()
 
     const status1 = await service.getStatus()
@@ -146,9 +144,6 @@ describe('AtlasKnowledgeService', () => {
     const me2 = await service.getMe()
     expect(me2.domain_id).toBe('dom-globex')
     expect(fetchFn).toHaveBeenCalledTimes(2)
-
-    await service.openWebUi()
-    expect(openExternal).toHaveBeenCalledWith('https://atlas.globex.test')
   })
 
   it('reports signed-out and disabled states cleanly without calling Atlas HTTP endpoints', async () => {

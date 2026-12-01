@@ -65,6 +65,5 @@ export const atlasHandlers: IpcHandlersFor<typeof atlasRequestSchemas> = {
   'atlas.sources.delete': async ({ kbId, sourceId }) => runAtlas(() => getAtlasService().deleteSource(kbId, sourceId)),
   'atlas.sources.reindex': async ({ kbId, sourceId }) =>
     runAtlas(() => getAtlasService().reindexSource(kbId, sourceId)),
-  'atlas.retrieve': async (input) => runAtlas(() => getAtlasService().retrieve(input)),
-  'atlas.open_webui': async (input) => runAtlas(() => getAtlasService().openWebUi(input?.kbId))
+  'atlas.retrieve': async (input) => runAtlas(() => getAtlasService().retrieve(input))
 }
