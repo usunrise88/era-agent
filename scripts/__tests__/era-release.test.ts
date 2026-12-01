@@ -45,7 +45,9 @@ describe('Era packaging config', () => {
 
   it('writes the Era release notes into latest.yml, not the inherited Cherry Studio ones', () => {
     expect(config.releaseInfo.releaseNotes).toBe(notes)
-    expect(config.releaseInfo.releaseNotes).not.toContain('Cherry Studio')
+    // The inherited notes are bilingual and open with Cherry's version; Era's may name Cherry in a sentence.
+    expect(notes).toMatch(/^### Что изменилось в \d+\.\d+\.\d+\n/)
+    expect(notes).not.toContain('<!--LANG:')
   })
 
   // Both app-update.yml and the NSIS installer take the folder name from this getter.
