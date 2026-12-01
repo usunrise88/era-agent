@@ -19,15 +19,18 @@ import { MarketplaceSkillIcon } from './MarketplaceSkillIcon'
 export const SKILL_REGISTRY_SOURCES = ['skills.sh', 'claude-plugins.dev'] as const
 export type SkillRegistrySource = (typeof SKILL_REGISTRY_SOURCES)[number]
 const DISPLAY_PAGE_SIZE = 30
+const PREVIEW_SIZE = 6
 
 export function RegistrySkillsCatalog({
   query,
   active,
-  source
+  source,
+  preview = false
 }: {
   query: string
   active: boolean
   source: SkillRegistrySource
+  preview?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const keyword = query.trim()
@@ -62,7 +65,8 @@ export function RegistrySkillsCatalog({
     return [...unique.values()]
   }, [data])
   const hasMore = data?.at(-1)?.hasMore ?? false
-  const items = keyword ? results : ranked.slice(0, visibleCount)
+  const listed = keyword ? results : ranked.slice(0, visibleCount)
+  const items = preview ? listed.slice(0, PREVIEW_SIZE) : listed
   const installedSources = useMemo(
     () =>
       new Set(
@@ -91,9 +95,9 @@ export function RegistrySkillsCatalog({
   }, [active, keyword, clear, search])
 
   useEffect(() => {
-    if (!active || keyword || error || isValidating || !data || data.length < size) return
+    if (!active || preview || keyword || error || isValidating || !data || data.length < size) return
     if (visibleCount > ranked.length && hasMore) void setSize(size + 1)
-  }, [active, keyword, error, isValidating, data, size, visibleCount, ranked.length, hasMore, setSize])
+  }, [active, preview, keyword, error, isValidating, data, size, visibleCount, ranked.length, hasMore, setSize])
 
   useEffect(() => {
     if (!active || keyword || error || isLoading || isValidating || !sentinel.current) return
@@ -209,7 +213,9 @@ export function RegistrySkillsCatalog({
           )
         }}
       />
-      {!keyword && (visibleCount < ranked.length || hasMore) ? <div ref={sentinel} className="h-8" /> : null}
+      {!preview && !keyword && (visibleCount < ranked.length || hasMore) ? (
+        <div ref={sentinel} className="h-8" />
+      ) : null}
       {!keyword && isValidating && !isLoading ? <Spinner text={t('common.loading')} /> : null}
       <MarketplaceSkillDialog
         skill={selectedSkill}

@@ -46,7 +46,11 @@ import { doctorCheckRegistry } from './registry'
 import type { DoctorContext, DoctorEngineDefinition, DoctorFixOutcome } from './types'
 
 const TIERS_FOR_RUN: Record<DoctorRunTier, readonly DoctorTier[]> = { quick: ['quick'], live: ['quick', 'live'] }
-const CHERRY_SERVICE_CHECKS = new Set<DoctorCheckId>(['network-endpoint-cloud', 'network-endpoint-diagnostics'])
+const CHERRY_SERVICE_CHECKS = new Set<DoctorCheckId>([
+  'network-endpoint-registry',
+  'network-endpoint-cloud',
+  'network-endpoint-diagnostics'
+])
 
 /** Probes shared between the checks of one run (`DoctorContext.share`); the first caller's signal drives them. */
 type RunMemo = Map<string, Promise<unknown>>

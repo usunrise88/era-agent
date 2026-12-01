@@ -57,6 +57,8 @@ function writeCompleteOverride() {
 }
 
 beforeEach(() => {
+  // A downloaded catalog is only read by the build that downloads one.
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   fixtureRoot = mkdtempSync(resolve(os.tmpdir(), 'registry-data-paths-'))
   overrideRoot = resolve(fixtureRoot, 'override')
   bundledRoot = resolve(fixtureRoot, 'bundled')
@@ -115,6 +117,18 @@ describe('registryDataPaths.resolveRegistryPaths', () => {
     writeCompleteOverride()
     writeFileSync(resolve(overrideRoot, 'models.json'), JSON.stringify({ version: 'wrong', models: [] }))
     expect(resolveRegistryPaths()).toEqual(bundledPaths())
+  })
+})
+
+describe('a build that ships its catalog with the release', () => {
+  // Otherwise a catalog downloaded by an earlier version would shadow every later bundled one.
+  it('ignores a downloaded catalog that an earlier version left behind', () => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
+    writeCompleteOverride()
+
+    expect(resolveRegistryPaths()).toEqual(bundledPaths())
+    expect(readActiveOverrideManifest()).toBeNull()
+    expect(probeOverrideSnapshot()).toBeNull()
   })
 })
 

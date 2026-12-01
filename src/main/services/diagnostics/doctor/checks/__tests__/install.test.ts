@@ -209,6 +209,7 @@ describe('install-provider-registry-readable', () => {
   }
 
   beforeEach(() => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     platform.isPortable = false
     fixtureRoot = mkdtempSync(path.join(os.tmpdir(), 'doctor-provider-registry-'))
     bundledRoot = path.join(fixtureRoot, 'provider-registry')

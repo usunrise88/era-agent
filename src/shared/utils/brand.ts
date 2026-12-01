@@ -14,7 +14,10 @@ export const LEGACY_DEFAULT_PRIMARY_COLOR = '#00b96b'
 export interface BrandFeatures {
   readonly imageGeneration: boolean
   readonly cherryCloud: boolean
-  /** Cherry Studio's online services: usage analytics, crash reports, report upload and announcements. */
+  /**
+   * Cherry Studio's online services: usage analytics, crash reports, report upload, announcements, the model
+   * catalog download, the skill marketplace, mobile app downloads and the country lookup on Cherry's token.
+   */
   readonly cherryServices: boolean
   readonly dialogistAuth: boolean
   readonly atlasKnowledge: boolean

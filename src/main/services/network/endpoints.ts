@@ -12,13 +12,10 @@ export async function builtinEndpoints(): Promise<readonly NetworkEndpoint[]> {
   const { id, features } = getActiveBrand()
   const cherry: NetworkEndpoint[] = features.cherryServices
     ? [
+        { id: 'registry', url: `${await resolveRegistryBaseUrl()}/manifest.json` },
         { id: 'cloud', url: resolveCherryCloudApiOrigin() },
         { id: 'diagnostics', url: DIAGNOSTIC_UPLOAD_URL }
       ]
     : []
-  return [
-    { id: 'update', url: id === 'era' ? ERA_LATEST_RELEASE_URL : RELEASE_HISTORY_URL },
-    { id: 'registry', url: `${await resolveRegistryBaseUrl()}/manifest.json` },
-    ...cherry
-  ]
+  return [{ id: 'update', url: id === 'era' ? ERA_LATEST_RELEASE_URL : RELEASE_HISTORY_URL }, ...cherry]
 }

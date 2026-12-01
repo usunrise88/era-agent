@@ -58,7 +58,9 @@ const createDeferred = <T>() => {
 }
 
 describe('RegionService', () => {
+  // Only the Cherry build looks the country up.
   beforeEach(() => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     MockMainCacheServiceUtils.resetMocks()
     netFetchMock.mockReset()
     proxyState.appliedProxyKey = 'direct||'
@@ -263,5 +265,23 @@ describe('RegionService', () => {
     await regionService.getCountry()
     await expect(regionService.getCountry()).resolves.toBe('US')
     expect(netFetchMock).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('RegionService in a build without Cherry services', () => {
+  beforeEach(() => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
+    MockMainCacheServiceUtils.resetMocks()
+    netFetchMock.mockReset().mockRejectedValue(new Error('offline'))
+  })
+
+  // A failed lookup reads as China, so not looking at all must not take that path.
+  it('looks nothing up and never reads as China', async () => {
+    const country = await regionService.getCountry()
+
+    expect(country.toLowerCase()).not.toBe('cn')
+    await expect(regionService.isInChina()).resolves.toBe(false)
+    await expect(regionService.detectIsInChina()).resolves.toBe(false)
+    expect(netFetchMock).not.toHaveBeenCalled()
   })
 })

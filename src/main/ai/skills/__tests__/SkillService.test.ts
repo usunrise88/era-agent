@@ -2560,6 +2560,7 @@ describe('SkillService', () => {
     const itemId = 'sample skill/collection'
 
     beforeEach(async () => {
+      vi.stubGlobal('__APP_BRAND__', 'cherry')
       application.get('CacheService').setPersist('skill.marketplace.members', {})
       root = await createTempDir('skill-marketplace-install-')
       const actual = await vi.importActual<typeof MarkdownParserModule>('@main/utils/markdownParser')

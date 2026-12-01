@@ -9,7 +9,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const VENDOR_DESTINATION =
-  /cherry-ai\.com|cherryai\.com|cherryin\.|posthog\.com|ingest(\.[a-z]+)?\.sentry\.io|from '@sentry\/|from 'posthog-node'|import\('posthog-node'\)|import\('@cherrystudio\/analytics-client'\)|new AnalyticsClient/
+  /cherry-ai\.com|cherryai\.com|cherryin\.|posthog\.com|ingest(\.[a-z]+)?\.sentry\.io|from '@sentry\/|from 'posthog-node'|import\('posthog-node'\)|import\('@cherrystudio\/analytics-client'\)|new AnalyticsClient|(raw\.githubusercontent\.com|raw\.gitcode\.com|api\.github\.com\/repos|api\.gitcode\.com\/api\/v5\/repos)\/CherryHQ|ipinfo\.io|internetdata\.io|apps\.apple\.com\/app\/id6809783714|testflight\.apple\.com/
 
 const REVIEWED: Record<string, string> = {
   // Senders, off in Era behind `features.cherryServices`.
@@ -23,9 +23,11 @@ const REVIEWED: Record<string, string> = {
   'src/main/services/cherryCloud/CherryCloudService.ts': 'conditional on features.cherryCloud',
   'src/renderer/services/cherryCloudAccountPortal.ts': 'only behind features.cherryCloud',
   'src/shared/data/presets/cherryai.ts': 'the CherryAI provider is not seeded for Dialogist brands',
-
-  // Requested only when the user acts; listed for the owner to decide on.
-  'src/shared/utils/cherrySkillMarketplace.ts': 'skill catalog of the Marketplace page',
+  'src/main/services/ProviderRegistryUpdaterService.ts': 'gated: conditional service',
+  'src/main/services/RegionService.ts': 'gated: no country lookup',
+  'src/shared/utils/cherrySkillMarketplace.ts': 'gated: the client refuses; also the source id of installed skills',
+  'src/main/utils/mobileAppDownload.ts': 'gated: refuses without a request',
+  'src/renderer/pages/settings/DeviceConnectionsSettings/MobileAppDownload.tsx': 'only behind features.cherryServices',
 
   // Links the user opens, or strings that are never requested.
   'packages/provider-registry/src/providers/ppio.ts': 'documentation link of a hidden provider',

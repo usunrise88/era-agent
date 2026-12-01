@@ -114,6 +114,11 @@ afterAll(() => {
 })
 
 describe('DeviceConnectionsSettings', () => {
+  // The mobile app download exists only in the Cherry build.
+  beforeEach(() => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+  })
+
   afterEach(() => {
     vi.useRealTimers()
     vi.stubGlobal('__APP_EDITION__', 'global')
@@ -344,6 +349,19 @@ describe('DeviceConnectionsSettings', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     }
   )
+
+  // A first visit would stop on the download guide, so a build without the app has to skip past it.
+  it('offers no Cherry mobile app in Era and goes straight to pairing', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
+    MockUseCacheUtils.setPersistCacheValue('settings.device_connections.step', 'download')
+    render(<DeviceConnectionsSettings />)
+
+    expect(await screen.findByRole('img', { name: enUS['deviceConnections.pairing.title'] })).toBeVisible()
+    expect(screen.queryByText(enUS['deviceConnections.downloadMobile'])).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Android' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: enUS['deviceConnections.showcase.title'] })).not.toBeInTheDocument()
+    expect(requestMock).not.toHaveBeenCalledWith('app.mobile.get_android_download_url')
+  })
 
   it('shows loading until the latest Android QR code is available', async () => {
     MockUseCacheUtils.setPersistCacheValue('settings.device_connections.step', 'download')

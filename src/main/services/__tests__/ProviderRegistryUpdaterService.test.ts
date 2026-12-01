@@ -33,6 +33,8 @@ vi.mock('@logger', () => ({
 vi.mock('@main/core/lifecycle', () => ({
   BaseService: class {},
   Injectable: () => (target: unknown) => target,
+  Conditional: () => (target: unknown) => target,
+  when: () => ({}),
   ServicePhase: () => (target: unknown) => target,
   Phase: { WhenReady: 'whenReady' }
 }))
@@ -91,6 +93,11 @@ import {
   resolveRegistryBaseUrl
 } from '../ProviderRegistryUpdaterService'
 import { regionService } from '../RegionService'
+
+// Only the Cherry build downloads a catalog.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
 
 const response = (body: string, ok = true) => ({ ok, status: ok ? 200 : 404, text: async () => body })
 

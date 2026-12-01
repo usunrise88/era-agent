@@ -2,6 +2,7 @@ import { net } from 'electron'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('RegionService')
 
@@ -74,6 +75,8 @@ class RegionService {
 
   private async getDetectedCountry(signal?: AbortSignal): Promise<string> {
     signal?.throwIfAborted()
+    // Without Cherry's services nothing is looked up: '' reads as "not China", so global mirrors are used.
+    if (!getActiveBrand().features.cherryServices) return ''
     const cached = this.getCachedCountry()
     if (cached) return cached
 

@@ -9,7 +9,10 @@ import type * as assistantCatalog from '@renderer/hooks/useAssistantCatalogPrese
 import { Route as MarketplaceRoute } from '@renderer/routes/app/marketplace'
 import type { MarketplaceSkill } from '@shared/types/skillMarketplace'
 
-const marketplaceState = vi.hoisted(() => ({ data: [] as MarketplaceSkill[] }))
+const marketplaceState = vi.hoisted(() => ({
+  data: [] as MarketplaceSkill[],
+  requests: [] as Array<{ sourceId: string | null; active: boolean }>
+}))
 
 vi.mock('@cherrystudio/ui', async (importOriginal) => importOriginal())
 vi.mock('@renderer/hooks/useAgentCatalogPresets', () => ({
@@ -23,19 +26,29 @@ vi.mock('@renderer/hooks/useBuiltinMcpCatalog', () => ({
   useBuiltinMcpCatalog: () => ({ presets: [], mcpServers: [], adding: new Set(), isLoading: false })
 }))
 vi.mock('../useMarketplace', () => ({
-  useMarketplace: () => ({
-    catalog: { data: marketplaceState.data },
-    installed: { loading: false },
-    installedCount: () => 0,
-    mutating: new Set(),
-    failures: {},
-    skipped: 0
-  })
+  useMarketplace: (sourceId: string | null, active: boolean) => {
+    marketplaceState.requests.push({ sourceId, active })
+    return {
+      catalog: { data: marketplaceState.data },
+      installed: { loading: false },
+      installedCount: () => 0,
+      mutating: new Set(),
+      failures: {},
+      skipped: 0
+    }
+  }
+}))
+vi.mock('../RegistrySkillsCatalog', () => ({
+  SKILL_REGISTRY_SOURCES: ['skills.sh', 'claude-plugins.dev'],
+  RegistrySkillsCatalog: ({ source }: { source: string }) => <div>registry:{source}</div>
 }))
 
 beforeEach(async () => {
   await i18next.changeLanguage('en-us')
+  // The curated Cherry catalog exists only in the Cherry build.
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   marketplaceState.data = []
+  marketplaceState.requests = []
   MockUsePreferenceUtils.setPreferenceValue('ui.marketplace.skill_sources', [])
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal(
@@ -160,4 +173,33 @@ it('keeps resource and MCP source choices in sync with the route when reopened',
     await router.navigate({ to: '/app/marketplace', search: { mcpView: 'sources' } })
   })
   expect(screen.getByRole('button', { name: 'More sources' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('offers no Cherry skill source in Era and never loads its catalog', async () => {
+  vi.stubGlobal('__APP_BRAND__', 'era')
+  const user = userEvent.setup()
+  const root = createRootRoute()
+  const marketplace = createRoute({
+    getParentRoute: () => root,
+    path: '/app/marketplace',
+    validateSearch: MarketplaceRoute.options.validateSearch,
+    component: MarketplaceRoute.options.component
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([marketplace]),
+    history: createMemoryHistory({ initialEntries: ['/app/marketplace'] })
+  })
+  await router.load()
+  render(<RouterProvider router={router} />)
+  const navigation = within(await screen.findByRole('navigation'))
+  // The overview's skill section reads a public registry.
+  expect(screen.getByText('registry:skills.sh')).toBeVisible()
+
+  await user.click(navigation.getByRole('button', { name: /^Skill / }))
+
+  expect(screen.queryByRole('button', { name: 'Picks' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'skills.sh' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'claude-plugins' }))
+  expect(screen.getByText('registry:claude-plugins.dev')).toBeVisible()
+  expect(marketplaceState.requests.filter(({ sourceId, active }) => active && sourceId === null)).toEqual([])
 })

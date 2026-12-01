@@ -13,9 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { application } from '@application'
 import { AnalyticsClient } from '@cherrystudio/analytics-client'
 import { loadBuiltinAgentDefinition } from '@main/ai/agents/builtin/builtinAgentDefinition'
+import { getMarketplaceSkill, listMarketplaceSkills } from '@main/ai/skills/cherrySkillMarketplace'
 import { BaseService } from '@main/core/lifecycle'
 import { createConditionContext } from '@main/core/lifecycle/conditions'
 import { getConditions } from '@main/core/lifecycle/decorators'
+import { getAndroidDownloadUrl } from '@main/utils/mobileAppDownload'
 import { isDataCollectionConsented } from '@main/utils/privacyConsent'
 import type { AbsoluteFilePath } from '@shared/types/file'
 import { BRAND_PROFILES } from '@shared/utils/brand'
@@ -27,6 +29,7 @@ import { ErrorReportingService } from '../errorReporting/ErrorReportingService'
 import { initSentry } from '../errorReporting/sentry'
 import { builtinEndpoints } from '../network/endpoints'
 import { OfficialAnnouncementService } from '../OfficialAnnouncementService'
+import { ProviderRegistryUpdaterService } from '../ProviderRegistryUpdaterService'
 
 vi.mock('@cherrystudio/analytics-client', () => ({
   AnalyticsClient: vi.fn(function () {
@@ -50,7 +53,7 @@ vi.mock('@sentry/electron/main', () => ({
 }))
 vi.mock('../RegionService', () => ({ regionService: { getCountry: vi.fn(async () => 'RU') } }))
 
-const CHERRY_HOST = /cherry-ai\.com|cherryai\.com|cherryin\.|posthog\.com|sentry\.io/
+const CHERRY_DESTINATION = /cherry-ai\.com|cherryai\.com|cherryin\.|posthog\.com|sentry\.io|CherryHQ/
 
 describe('Era Cherry services', () => {
   beforeEach(() => {
@@ -107,10 +110,17 @@ describe('Era Cherry services', () => {
     expect(addIntegration).not.toHaveBeenCalled()
   })
 
-  it('does not run the announcement poller', () => {
-    const conditions = getConditions(OfficialAnnouncementService) ?? []
+  it.each([OfficialAnnouncementService, ProviderRegistryUpdaterService])('does not run %o', (service) => {
+    const conditions = getConditions(service) ?? []
 
     expect(conditions.some((condition) => !condition.matches(createConditionContext()))).toBe(true)
+  })
+
+  it('asks for no skill from the Cherry marketplace and no Cherry mobile app', async () => {
+    await expect(listMarketplaceSkills({ offset: 0, limit: 20 })).rejects.toThrow()
+    await expect(getMarketplaceSkill('invented-skill')).rejects.toThrow()
+    await expect(getAndroidDownloadUrl('US')).rejects.toThrow()
+    expect(net.fetch).not.toHaveBeenCalled()
   })
 
   it('refuses to upload a report or ask about one', async () => {
@@ -127,7 +137,7 @@ describe('Era Cherry services', () => {
     const urls = (await builtinEndpoints()).map(({ url }) => url)
 
     expect(urls.length).toBeGreaterThan(0)
-    expect(urls.map((url) => new URL(url).host).filter((host) => CHERRY_HOST.test(host))).toEqual([])
+    expect(urls.filter((url) => CHERRY_DESTINATION.test(url) && !url.includes('usunrise88'))).toEqual([])
   })
 
   it("gives no built-in agent the skill that files into Cherry Studio's tracker", () => {
