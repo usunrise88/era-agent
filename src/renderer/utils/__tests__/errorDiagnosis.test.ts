@@ -33,6 +33,11 @@ function requestInput(): InputFor<'ai.text.generate'> {
   return mockIpcRequest.mock.calls[0][1]
 }
 
+// Cherry Studio's services exist only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('Error diagnosis', () => {
   beforeEach(async () => {
     vi.clearAllMocks()

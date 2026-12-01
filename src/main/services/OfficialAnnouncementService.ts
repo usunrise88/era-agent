@@ -3,7 +3,8 @@ import * as z from 'zod'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
-import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
+import { getActiveBrand } from '@shared/utils/brand'
 
 const logger = loggerService.withContext('OfficialAnnouncementService')
 const SCHEDULE_ID = 'official-announcement:poll'
@@ -34,6 +35,7 @@ const AnnouncementPageSchema = z.object({
 @Injectable('OfficialAnnouncementService')
 @ServicePhase(Phase.WhenReady)
 @DependsOn(['NotificationService', 'SchedulerService'])
+@Conditional(when(() => getActiveBrand().features.cherryServices, 'Cherry announcements'))
 export class OfficialAnnouncementService extends BaseService {
   private ready = false
   private hasChecked = false

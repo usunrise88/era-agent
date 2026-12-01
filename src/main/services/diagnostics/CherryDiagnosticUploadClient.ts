@@ -9,6 +9,7 @@ import { openReadableFileSnapshot, type ReadableFileSnapshot } from '@main/utils
 import { type DiagnosticProcessingStatus, DiagnosticProcessingStatusSchema } from '@shared/data/types/diagnosticReport'
 import type { DiagnosticUploadFailureReason } from '@shared/ipc/schemas/diagnostics'
 import type { AbsoluteFilePath } from '@shared/types/file'
+import { getActiveBrand } from '@shared/utils/brand'
 import {
   DIAGNOSTIC_REPORT_BASE_URL,
   diagnosticReportUrl,
@@ -39,6 +40,11 @@ export interface CherryDiagnosticUploadInput {
   expectedFileSha256?: string
   fileName: string
   filePath: AbsoluteFilePath
+}
+
+// The only code that reaches Cherry's report service, so a brand without it stops here.
+function assertReportServiceAllowed(): void {
+  if (!getActiveBrand().features.cherryServices) throw new Error('This build has no report upload service')
 }
 
 function rejected(reason: CherryDiagnosticUploadFailureReason, fileSha256?: string): CherryDiagnosticUploadResult {
@@ -166,6 +172,7 @@ function rejectedResult(response: Response, fileSha256: string, body?: Buffer): 
 
 export class CherryDiagnosticUploadClient {
   async fetchStatus(reportId: string): Promise<DiagnosticProcessingStatus> {
+    assertReportServiceAllowed()
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS)
     try {
@@ -195,6 +202,7 @@ export class CherryDiagnosticUploadClient {
   }
 
   async upload(input: CherryDiagnosticUploadInput): Promise<CherryDiagnosticUploadResult> {
+    assertReportServiceAllowed()
     if (!isZipPath(input.fileName)) return rejected('invalid_archive')
 
     let snapshot: ReadableFileSnapshot | undefined

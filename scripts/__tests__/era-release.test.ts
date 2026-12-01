@@ -32,6 +32,7 @@ function runStep(name: string, cwd: string, env: Record<string, string> = {}) {
 
 describe('Era packaging config', () => {
   let config: {
+    beforePack: string
     releaseInfo: { releaseNotes: string }
     extraResources: { from: string; to: string }[]
   }
@@ -43,6 +44,17 @@ describe('Era packaging config', () => {
   it('writes the Era release notes into latest.yml, not the inherited Cherry Studio ones', () => {
     expect(config.releaseInfo.releaseNotes).toBe(notes)
     expect(config.releaseInfo.releaseNotes).not.toContain('Cherry Studio')
+  })
+
+  // Both app-update.yml and the NSIS installer take the folder name from this getter.
+  it('keeps downloaded updates out of the folder Cherry Studio uses', () => {
+    const { AppInfo } = builderRequire('app-builder-lib/out/appInfo')
+    const appInfo = Object.create(AppInfo.prototype, { info: { value: { metadata: { name: 'CherryStudio' } } } })
+    expect(appInfo.updaterCacheDirName).toBe('cherrystudio-updater')
+
+    require(path.join(projectRoot, config.beforePack)).applyEraUpdaterCache(appInfo)
+
+    expect(appInfo.updaterCacheDirName).toBe('era-agent-updater')
   })
 
   it.each(['LICENSE', 'NOTICE.txt'])('ships the vendored open-webSearch %s with the app', (file) => {

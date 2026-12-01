@@ -7,6 +7,7 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { isDataCollectionConsented } from '@main/utils/privacyConsent'
+import { getActiveBrand } from '@shared/utils/brand'
 import { hasReportingOwner, isCancellation, parseFailureFacts, shouldReportFailure } from '@shared/utils/errorReporting'
 import { getSentryLogContext } from '@shared/utils/sentry'
 
@@ -49,7 +50,7 @@ export class ErrorReportingService extends BaseService {
   }
 
   protected onInit(): void {
-    if (import.meta.env.DEV) return
+    if (import.meta.env.DEV || !getActiveBrand().features.cherryServices) return
     // Scanning consumes startup dumps, so it must wait for preferences.
     addIntegration(sentryMinidumpIntegration())
     this.registerDisposable(

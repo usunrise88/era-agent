@@ -14,6 +14,8 @@ export const LEGACY_DEFAULT_PRIMARY_COLOR = '#00b96b'
 export interface BrandFeatures {
   readonly imageGeneration: boolean
   readonly cherryCloud: boolean
+  /** Cherry Studio's online services: usage analytics, crash reports, report upload and announcements. */
+  readonly cherryServices: boolean
   readonly dialogistAuth: boolean
   readonly atlasKnowledge: boolean
   /** Translation workspace in the sidebar. */
@@ -136,6 +138,7 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     features: {
       imageGeneration: false,
       cherryCloud: false,
+      cherryServices: false,
       dialogistAuth: true,
       atlasKnowledge: true,
       translation: false,
@@ -180,6 +183,7 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     features: {
       imageGeneration: true,
       cherryCloud: true,
+      cherryServices: true,
       dialogistAuth: false,
       atlasKnowledge: false,
       translation: true,

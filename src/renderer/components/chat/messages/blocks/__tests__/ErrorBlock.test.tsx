@@ -126,6 +126,7 @@ function makeClaudeCodeExitError(
 
 describe('ErrorBlock', () => {
   beforeEach(() => {
+    vi.unstubAllGlobals()
     mocks.actions = {}
     mocks.i18nKeys.clear()
     mocks.language = 'en'
@@ -154,6 +155,8 @@ describe('ErrorBlock', () => {
   )
 
   it.each([false, true])('gates model requests on privacy and a user click (data collection: %s)', async (enabled) => {
+    // The consent gate belongs to Cherry's services.
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     const user = userEvent.setup()
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.data_collection.enabled', enabled)
     MockUsePreferenceUtils.setPreferenceValue('chat.default_model_id', defaultModelId)
@@ -976,7 +979,17 @@ required service tier.`
     expect(diagnoseMessageError).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'zh-CN' }))
   })
 
+  it('offers AI diagnosis without Cherry services whatever an earlier version saved', () => {
+    MockUsePreferenceUtils.setPreferenceValue('app.privacy.data_collection.enabled', false)
+    mocks.actions = { diagnoseMessageError: vi.fn() }
+
+    render(<ErrorBlock partId="message-1-part-0" error={unknownError} message={message} />)
+
+    expect(screen.getByRole('button', { name: AI_DIAGNOSIS_LABEL })).toBeInTheDocument()
+  })
+
   it('hides the AI summary and the button when data collection is turned off after a diagnosis', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     const user = userEvent.setup()
     const diagnoseMessageError = vi.fn().mockResolvedValue('AI summary')
     mocks.actions = { diagnoseMessageError }

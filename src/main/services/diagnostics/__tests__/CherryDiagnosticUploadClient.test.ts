@@ -111,6 +111,11 @@ function uploadedResult(
   }
 }
 
+// Cherry Studio's services exist only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('CherryDiagnosticUploadClient', () => {
   let workDir: string
   let filePath: string

@@ -113,6 +113,8 @@ beforeEach(async () => {
   captureExceptionMock.mockReset()
   captureEventMock.mockReset()
   vi.stubEnv('DEV', false)
+  // Crash reporting exists only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
   setConsent(false)
   loggerService.getBaseLogger().clear()
   loggerService.getBaseLogger().add(new winston.transports.Console({ silent: true }))

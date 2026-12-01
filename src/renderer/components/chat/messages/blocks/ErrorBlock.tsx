@@ -20,6 +20,7 @@ import {
   getLocalModelResolutionFailure,
   isUnattributedClaudeCodeExit
 } from '@renderer/utils/errorClassifier'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { useMessageListActions } from '../MessageListProvider'
 import type { MessageListItem } from '../types'
@@ -190,7 +191,7 @@ const MessageErrorInfo: React.FC<{
   ])
 
   const canDiagnose =
-    dataCollectionEnabled &&
+    (dataCollectionEnabled || !getActiveBrand().features.cherryServices) &&
     claudeCodeExitCategory === undefined &&
     !hasAppOwnedI18nKey &&
     classification.category === 'unknown' &&

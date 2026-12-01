@@ -124,6 +124,11 @@ beforeEach(() => {
   mockDestroy.mockImplementation(() => new Promise<void>((resolve) => destroyResolvers.push(resolve)))
 })
 
+// Cherry Studio's services exist only in the Cherry build; Era's silence is covered by eraVendorServices.test.
+beforeEach(() => {
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
+})
+
 describe('AnalyticsService data collection preference', () => {
   it('does not activate before the latest privacy policy is accepted', async () => {
     captured.preferenceValues['app.privacy.policy_version'] = ''

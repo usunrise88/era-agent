@@ -37,18 +37,22 @@ describe('brand config', () => {
     expect(BRAND_PROFILES.era.features).toEqual({
       imageGeneration: false,
       cherryCloud: false,
+      cherryServices: false,
       dialogistAuth: true,
       atlasKnowledge: true,
       translation: false,
-      codeTools: false
+      codeTools: false,
+      chatWorkspace: false
     })
     expect(BRAND_PROFILES.cherry.features).toEqual({
       imageGeneration: true,
       cherryCloud: true,
+      cherryServices: true,
       dialogistAuth: false,
       atlasKnowledge: false,
       translation: true,
-      codeTools: true
+      codeTools: true,
+      chatWorkspace: true
     })
     expect(BRAND_PROFILES.cherry.mcpClientName).toBe('Cherry Studio')
   })

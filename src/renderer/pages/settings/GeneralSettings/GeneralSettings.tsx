@@ -51,6 +51,7 @@ import { isValidProxyUrl } from '@renderer/utils/url'
 import { isManagedCherryCloudModel } from '@shared/data/presets/cherryai'
 import { isUniqueModelId, parseUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
 import type { OutputFor } from '@shared/ipc/types'
+import { getActiveBrand } from '@shared/utils/brand'
 import { defaultLanguage } from '@shared/utils/languages'
 import { isNonChatModel } from '@shared/utils/model'
 
@@ -695,7 +696,8 @@ const GeneralSettings: FC = () => {
             </SettingRow>
           </>
         )}
-        {enableDeveloperMode && clientId ? (
+        {/* The client ID identifies an install to Cherry's services only. */}
+        {enableDeveloperMode && clientId && getActiveBrand().features.cherryServices ? (
           <>
             <SettingDivider />
             <SettingRow className="gap-3">

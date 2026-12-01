@@ -78,6 +78,7 @@ describe('BuiltinAgentProvisioner', () => {
     fs.rmSync(templateRoot, { recursive: true, force: true })
     fs.rmSync(agentDataPath, { recursive: true, force: true })
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('uses the brand startup language, not the system locale, when app.language is unset', () => {
@@ -115,6 +116,7 @@ describe('BuiltinAgentProvisioner', () => {
   })
 
   it('loads Cherry Support identity from its own package and plugins from Cherry Assistant', () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     expect(loadBuiltinAgentDefinition('support')).toMatchObject({
       name: 'Cherry Support',
       instructions: 'Support instructions',

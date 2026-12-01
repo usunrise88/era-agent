@@ -43,7 +43,8 @@ const i18nMock = vi.hoisted(() => ({
 }))
 const brandMocks = vi.hoisted(() => ({
   dialogistAuth: false,
-  cherryCloud: false
+  cherryCloud: false,
+  cherryServices: true
 }))
 const dialogistMocks = vi.hoisted(() => ({
   state: null as DialogistAuthState | null,
@@ -80,7 +81,8 @@ vi.mock('@shared/utils/brand', async (importOriginal) => {
       features: {
         ...actual.BRAND_PROFILES[actual.getActiveBrandId()].features,
         dialogistAuth: brandMocks.dialogistAuth,
-        cherryCloud: brandMocks.cherryCloud
+        cherryCloud: brandMocks.cherryCloud,
+        cherryServices: brandMocks.cherryServices
       }
     })
   }
@@ -311,6 +313,7 @@ describe('OnboardingPage', () => {
     MockUsePreferenceUtils.setPreferenceValue('app.privacy.policy_version', LATEST_PRIVACY_POLICY_VERSION)
     brandMocks.dialogistAuth = false
     brandMocks.cherryCloud = false
+    brandMocks.cherryServices = true
     dialogistMocks.state = dialogistAuthState()
     dialogistMocks.loginResult = null
     dialogistMocks.stateListener = undefined
@@ -807,6 +810,19 @@ describe('OnboardingPage', () => {
     expect(screen.queryByTestId('privacy-policy-dialog')).not.toBeInTheDocument()
     expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.policy_version')).toBe('')
     expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.data_collection.enabled')).toBe(false)
+  })
+
+  it('asks for no consent and records none without Cherry services', async () => {
+    brandMocks.cherryServices = false
+    MockUsePreferenceUtils.setPreferenceValue('app.privacy.policy_version', '')
+    render(<OnboardingPage />)
+
+    expect(screen.queryByRole('checkbox', { name: 'onboarding.privacy.accept_policy' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'onboarding.privacy.policy' })).not.toBeInTheDocument()
+
+    await openProviderSetup()
+
+    expect(MockUsePreferenceUtils.getPreferenceValue('app.privacy.policy_version')).toBe('')
   })
 
   it('persists a checked agreement only when leaving the welcome page', async () => {
