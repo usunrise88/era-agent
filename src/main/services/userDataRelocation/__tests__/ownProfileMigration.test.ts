@@ -8,7 +8,7 @@ import { setupTestDatabase } from '@test-helpers/db'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PENDING_COPY_MARKER, PROFILE_RECORD_FILE } from '@main/core/paths/dataProfile'
+import { PENDING_COPY_MARKER, PROFILE_RECORD_FILE, resolveDataProfile } from '@main/core/paths/dataProfile'
 import type { RelocationProgress } from '@shared/types/userDataRelocation'
 
 const { database, electron, profileState, relaunchMock, windowState } = vi.hoisted(() => ({
@@ -49,6 +49,7 @@ vi.mock('@main/core/paths/constants', () => ({
   }
 }))
 vi.mock('@main/i18n', () => ({ resolveStartupLanguage: () => 'ru-RU', t: (key: string) => key }))
+vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }))
 vi.mock('../window', () => ({
   openUserDataRelocationWindow: (options: { onRestart: () => unknown }) => {
     windowState.onRestart = options.onRestart
@@ -255,6 +256,72 @@ describe('migrateProfile', () => {
 
     expect(exists(stage, 'payload')).toBe(false)
     expect(exists(profile.target.userData)).toBe(false)
+  })
+
+  const busy = () => Object.assign(new Error('EPERM: held by a scanner'), { code: 'EPERM' })
+
+  /** Renaming the home copy into place fails `times` times, as when a scanner holds its fresh files. */
+  const holdHomeCopy = (times: number, whileHeld: () => void = () => undefined) => {
+    const rename = fsp.rename.bind(fsp)
+    let left = times
+    vi.spyOn(fsp, 'rename').mockImplementation(async (from, to) => {
+      if (to !== profile.target.home || left-- <= 0) return rename(from, to)
+      whileHeld()
+      throw busy()
+    })
+  }
+
+  // Entries of a read-only folder cannot be removed, like files another process holds on Windows.
+  const hold = (directory: string) => fs.chmodSync(directory, 0o500)
+  const release = (directory: string) => fs.chmodSync(directory, 0o700)
+  const nextLaunch = () =>
+    resolveDataProfile({ shared: profile.source, own: profile.target, executable: EXECUTABLE, keepShared: true })
+
+  it('never takes a copy it could not remove for the profile, and moves again once it can', async () => {
+    const held = path.join(profile.target.userData, 'Data')
+    holdHomeCopy(Infinity, () => hold(held))
+
+    await expect(run()).rejects.toThrow('EPERM')
+    expect(nextLaunch()).toEqual({ kind: 'shared' })
+
+    release(held)
+    vi.restoreAllMocks()
+    await run()
+    expect(read(profile.target.userData, 'Data', 'Files', 'note.txt')).toBe('invented file')
+  })
+
+  it('moves again after a partial copy that could only be removed in part', async () => {
+    const held = path.join(`${profile.target.home}.migrating`, 'payload', 'config')
+    holdHomeCopy(Infinity, () => hold(held))
+    await expect(run()).rejects.toThrow('EPERM')
+
+    release(held)
+    vi.restoreAllMocks()
+    await run()
+
+    expect(exists(profile.target.home, PROFILE_RECORD_FILE)).toBe(true)
+  })
+
+  it.each([
+    ['empty', undefined],
+    ['holding half an owner file', '{"kind":']
+  ])('moves despite a work folder left %s by a launch that died', async (_name, owner) => {
+    fs.mkdirSync(`${profile.target.home}.migrating`)
+    if (owner) write(path.join(`${profile.target.home}.migrating`, 'owner.json'), owner)
+
+    await run()
+
+    expect(exists(profile.target.home, PROFILE_RECORD_FILE)).toBe(true)
+  })
+
+  it('forgets the copy marker of a committed profile, so losing its record cannot remove the data', async () => {
+    await run()
+    write(path.join(profile.target.userData, PENDING_COPY_MARKER), '')
+    profileState.set('current', { kind: 'own', ...profile.target })
+
+    await runOwnProfileMigration()
+
+    expect(exists(profile.target.userData, PENDING_COPY_MARKER)).toBe(false)
   })
 
   it('never removes a folder it did not create', async () => {

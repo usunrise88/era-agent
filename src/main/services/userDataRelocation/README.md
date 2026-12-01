@@ -18,7 +18,7 @@ Era up to 0.4.1 shared the home folder with Cherry Studio, and installed Era use
 4. In the copy only, stored paths under the old folders are rewritten (`profileDatabases.ts`) and every database under `Data/` passes `integrity_check`. Managed agent workspaces keep their old paths on purpose: `relocateSystemWorkspaces` moves them with their native history at startup.
 5. userData is renamed into place with a pending marker, then the home folder, which carries `profile.json`. That rename is the commit.
 
-A failure removes the copy, shows the reason and relaunches on the old folders with `--keep-shared-profile`; the next normal start tries again. An interrupted copy is discarded and restarted; after three interruptions in a row the version stays on the old folders. Only folders carrying this code's owner file or pending marker are ever removed.
+A failure removes the copy, shows the reason and relaunches on the old folders with `--keep-shared-profile`; the next normal start tries again. An interrupted copy is discarded and restarted; after three interruptions in a row the version stays on the old folders. Only folders carrying this code's owner file or pending marker are ever removed, and a work folder that is empty or holds nothing but its owner file. The owner file and the marker are removed last, so a removal that stops halfway is finished by a later launch instead of the copy being taken for the profile. A committed profile drops a leftover marker at start.
 
 A user-chosen userData is not copied or rewritten; only the home folder moves.
 

@@ -47,6 +47,7 @@ const STAGE_PAYLOAD = 'payload'
 const STAGE_OWNER = 'owner.json'
 // A launch that dies mid-copy every time must not keep the app from starting.
 const MAX_INTERRUPTED_ATTEMPTS = 3
+const RM_OPTIONS = { recursive: true, force: true, maxRetries: 3, retryDelay: 100 } as const
 
 // Chromium rebuilds these; everything else is copied.
 const CHROMIUM_CACHES = [
@@ -89,6 +90,7 @@ export function claimSourceProfile(): void {
 
 export async function runOwnProfileMigration(): Promise<'handled' | 'skipped'> {
   const profile = DATA_PROFILE
+  if (profile.kind === 'own') forgetCommittedCopyMarker(profile.userData, profile.home)
   if (profile.kind !== 'migrate') return 'skipped'
 
   await app.whenReady()
@@ -358,13 +360,34 @@ async function createStage(stage: string, interrupted: number): Promise<void> {
   await fsp.writeFile(path.join(stage, STAGE_OWNER), JSON.stringify(owner))
 }
 
+/** Once committed the marker means nothing, but if the record were lost it would get the data removed. */
+function forgetCommittedCopyMarker(userData: string, home: string): void {
+  if (!fs.existsSync(path.join(home, PROFILE_RECORD_FILE))) return
+  try {
+    fs.rmSync(path.join(userData, PENDING_COPY_MARKER), { force: true })
+  } catch (error) {
+    logger.warn('Could not remove the copy marker', error as Error)
+  }
+}
+
+/** A removal that stops halfway must leave the folder recognisable, so the marker goes last. */
+async function removeMarkedFolder(directory: string, marker: string): Promise<void> {
+  for (const name of await fsp.readdir(directory)) {
+    if (name !== marker) await fsp.rm(path.join(directory, name), RM_OPTIONS)
+  }
+  await fsp.rm(directory, RM_OPTIONS)
+}
+
 /** Removes what an attempt that never committed left behind; only folders this code marked. */
 async function discardAttempt(profile: MigrationProfile): Promise<void> {
   const { target } = profile
   for (const stage of stagePaths(profile)) {
     if (!pathEntryExists(stage)) continue
-    if (!readOwner(stage)) throw new Error(`unexpected folder in the way: ${stage}`)
-    await fsp.rm(stage, { recursive: true, force: true })
+    // A launch can die between creating the folder and finishing its owner file.
+    if (!readOwner(stage) && fs.readdirSync(stage).some((name) => name !== STAGE_OWNER)) {
+      throw new Error(`unexpected folder in the way: ${stage}`)
+    }
+    await removeMarkedFolder(stage, STAGE_OWNER)
   }
   // Without a userData copy the target userData is the live data folder, never one to remove.
   if (
@@ -372,7 +395,7 @@ async function discardAttempt(profile: MigrationProfile): Promise<void> {
     !fs.existsSync(path.join(target.home, PROFILE_RECORD_FILE)) &&
     fs.existsSync(path.join(target.userData, PENDING_COPY_MARKER))
   ) {
-    await fsp.rm(target.userData, { recursive: true, force: true })
+    await removeMarkedFolder(target.userData, PENDING_COPY_MARKER)
   }
 }
 
