@@ -319,6 +319,8 @@ with a 180,000 ms floor (`src/main/ai/mcp/McpRuntimeService.ts:736`,
 The connection retry gate records `retryAt` and limits subsequent connection
 attempts; it does not itself reconnect or re-execute the failed call
 (`src/main/ai/mcp/McpRuntimeService.ts:457`, `src/main/ai/mcp/McpRuntimeService.ts:517`).
+A separate recovery pass (`recoverConnections`) reconnects a remote server that
+failed for a passing reason once it is reachable again; it re-executes no call.
 
 Each new model tool call that reaches the per-call decision branch of
 `canUseTool` gets a fresh `approvalId`
