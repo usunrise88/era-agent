@@ -695,6 +695,53 @@ describe('DialogistProvisioningService', () => {
       expect(sessionAgentIds.filter((id) => id === agentNamed('Агент Dialogist').id)).toHaveLength(1)
     })
 
+    it("leaves the user's Russian providers, their models and the agents on them as they were", async () => {
+      // A preset provider is checked against the app edition, read from package.json otherwise.
+      vi.stubEnv('CHERRY_EDITION', 'global')
+      installDialogistMcp()
+      dbh.db
+        .insert(userProviderTable)
+        .values({
+          providerId: 'yandex',
+          presetProviderId: 'yandex',
+          name: 'Yandex AI Studio',
+          apiKeys: [{ id: 'k1', key: 'invented-key', isEnabled: true }],
+          providerSettings: { projectId: 'b1ginventedfolder' },
+          isEnabled: true,
+          orderKey: 'a5'
+        })
+        .run()
+      dbh.db
+        .insert(userModelTable)
+        .values({
+          id: 'yandex::yandexgpt/latest',
+          providerId: 'yandex',
+          modelId: 'yandexgpt/latest',
+          name: 'yandexgpt/latest',
+          capabilities: [],
+          supportsStreaming: true,
+          isEnabled: true,
+          isHidden: false,
+          orderKey: 'a0'
+        })
+        .run()
+      await provision()
+      const { id } = agentNamed('Агент Dialogist')
+      agentService.updateAgent(id, { model: 'yandex::yandexgpt/latest' })
+      const russianRows = () => ({
+        providers: dbh.db.select().from(userProviderTable).where(eq(userProviderTable.providerId, 'yandex')).all(),
+        models: dbh.db.select().from(userModelTable).where(eq(userModelTable.providerId, 'yandex')).all()
+      })
+      const before = russianRows()
+
+      // The gateway renames its model, which repoints agents, then goes away.
+      await provision({ ...GATEWAY, default_model: 'org-model-y' })
+      await provision({ enabled: false, base_url: null, default_model: null })
+
+      expect(russianRows()).toEqual(before)
+      expect(agentService.getAgent(id)).toMatchObject({ model: 'yandex::yandexgpt/latest' })
+    })
+
     it('does not duplicate the agent or overwrite what the user changed on later provisioning', async () => {
       installDialogistMcp()
       await provision()

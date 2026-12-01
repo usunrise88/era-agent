@@ -18,6 +18,7 @@ import { OPENAI_CODEX_PROVIDER_ID } from '@shared/data/presets/codex'
 import { DIALOGIST_PROVIDER_ID, isDialogistProviderId } from '@shared/data/presets/dialogist'
 import { GROK_CLI_PROVIDER_ID } from '@shared/data/presets/grokCli'
 import { LOCAL_EMBEDDING_PROVIDER_ID } from '@shared/data/presets/localEmbedding'
+import { getRussianProviderPreset } from '@shared/data/presets/russianProviders'
 import type { EndpointType, Model } from '@shared/data/types/model'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
@@ -63,6 +64,7 @@ import type { NewApiEndpointType } from './custom/newapiProvider'
 import { resolveAiSdkProviderId, type ResolvedEndpoint, resolveEffectiveEndpoint } from './endpoint'
 import { buildGrokCliRequestHeaders, rewriteGrokCliResponsesBody } from './grokCli'
 import { transformLmStudioRequestBody } from './lmstudio'
+import { adaptRussianProviderConfig } from './russianProviders'
 import { isVertexMaasModelId, normalizeVertexCredentials } from './vertex'
 import { transformZhipuRequestBody } from './zhipuWebSearch'
 
@@ -131,7 +133,9 @@ function formatBaseURL(baseURL: string, provider: Provider, endpointType?: Endpo
     'perplexity',
     'newapi',
     'new-api',
-    'azure-openai'
+    'azure-openai',
+    // The Caila adapter root carries no `/v1`.
+    'justai'
   ]
   if (noVersionProviders.includes(provider.id) || noVersionProviders.includes(provider.presetProviderId ?? '')) {
     return formatApiHost(baseURL, false)
@@ -267,6 +271,12 @@ export async function resolveProviderAiSdkConfig(
       build: withoutCredential((ctx) => buildCherryCloudProviderConfig(ctx.endpointType, ctx.endpoint, ctx.model.id))
     },
     { match: (p) => p.id === CHERRYAI_PROVIDER_ID, build: withSelectedApiKey(buildCherryAIConfig) },
+    {
+      match: (p, id) => id === 'openai-compatible' && getRussianProviderPreset(p) !== undefined,
+      build: withSelectedApiKey((ctx) =>
+        adaptRussianProviderConfig(buildOpenAICompatibleConfig(ctx), ctx.actualProvider)
+      )
+    },
     // Local embedding runs fully in-process (transformers.js in a worker): no
     // endpoint, baseURL, or apiKey. Without this entry it falls through to the
     // openai-compatible builder, which hands ai-core an empty baseURL and throws

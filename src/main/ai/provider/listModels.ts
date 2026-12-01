@@ -26,6 +26,11 @@ import { createDialogistFetch } from '@main/enterprise/dialogist/dialogistFetch'
 import { copilotService } from '@main/services/CopilotService'
 import { mergeHeaders } from '@main/utils/http'
 import { isDialogistProviderId } from '@shared/data/presets/dialogist'
+import {
+  fillProjectInUrl,
+  getProjectScopedPreset,
+  getRussianProviderPreset
+} from '@shared/data/presets/russianProviders'
 import type { EndpointType, ListedModels, Model } from '@shared/data/types/model'
 import {
   createUniqueModelId,
@@ -57,6 +62,7 @@ import {
 import { COPILOT_DEFAULT_HEADERS } from './constants'
 import { listWorkflows } from './custom/comfyui/comfyuiWorkflowDiscovery'
 import { partitionListableWorkflows } from './custom/comfyui/comfyuiWorkflows'
+import { describeRussianModel } from './listModels/russianProviders'
 import {
   createVertexModelListRequest,
   DEFAULT_VERTEX_MODEL_PUBLISHERS,
@@ -77,11 +83,13 @@ import {
   OpenAIModelsResponseSchema,
   OVMSConfigResponseSchema,
   PoeModelsResponseSchema,
+  RussianModelsResponseSchema,
   TogetherModelsResponseSchema,
   TokenDanceModelsResponseSchema,
   VercelGatewayModelsResponseSchema,
   VertexPublisherModelsResponseSchema
 } from './listModelsSchemas'
+import { requireProjectId } from './russianProviders'
 import { isVertexMaasModelId } from './vertex'
 
 const logger = loggerService.withContext('ModelListService')
@@ -1084,6 +1092,34 @@ const dialogistFetcher: ModelFetcher = {
   }
 }
 
+const russianProviderFetcher: ModelFetcher = {
+  match: (p) => getRussianProviderPreset(p) !== undefined,
+  fetch: async (provider, signal) => {
+    const preset = getRussianProviderPreset(provider)!
+    const projectId = getProjectScopedPreset(provider) ? requireProjectId(provider) : undefined
+    // The Caila adapter root carries no `/v1`.
+    const baseUrl = fillProjectInUrl(formatApiHost(getBaseUrl(provider), preset !== 'justai'), projectId)
+    const response = await getFromApi({
+      url: `${baseUrl}/models`,
+      headers:
+        preset === 'yandex' ? { ...defaultHeaders(provider), 'OpenAI-Project': projectId! } : defaultHeaders(provider),
+      responseSchema: RussianModelsResponseSchema,
+      abortSignal: signal
+    })
+    warnSkippedOpenAIModelEntries(provider.id, response)
+    return listing(
+      dedup(response.data, (m) => m.id).flatMap((m) => {
+        const facts = describeRussianModel(preset, m, {
+          folderId: projectId,
+          findCatalogCapabilities: (modelId) =>
+            providerRegistryService.resolveModel(provider, modelId).presetModel?.capabilities ?? []
+        })
+        return facts ? [toModel(facts.apiModelId, provider, facts)] : []
+      })
+    )
+  }
+}
+
 const openAICompatibleFetcher: ModelFetcher = {
   match: () => true,
   fetch: (provider, signal) => listOpenAICompatibleModels(provider, formatApiHost(getBaseUrl(provider)), signal)
@@ -1275,6 +1311,7 @@ const fetchers: ModelFetcher[] = [
   openAIFetcher,
   poeFetcher,
   dialogistFetcher,
+  russianProviderFetcher,
   openAICompatibleFetcher // always-match fallback, must be last
 ]
 
