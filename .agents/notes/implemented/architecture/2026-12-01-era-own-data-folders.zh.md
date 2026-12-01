@@ -26,6 +26,8 @@ Electron 以打包后 `package.json` 中的 `name` 命名 userData，而该值�
 
 **只按可执行文件删除开机自启项。** 0.4.1 及之前的 Era 以 Cherry Studio 的名称注册。只删除启动 Era 可执行文件的项：正在运行的那个，便携版还包括同一文件夹中的任何 Era 发布文件。回退到 0.4.2 以下版本时，先删除 Era 自己名称下的项。
 
+**`cherrystudio://` 留给 Cherry Studio。** Era 只注册 `era-agent://`，启动时仅当 `cherrystudio://` 注册指向 Era 可执行文件时才删除它（Electron 的删除会比较整条命令）。Era 的安装包在任何平台上都不声明该协议。经由它返回的流程没有返回目标：坚果云面板只为此前已连接的账号保留（其他用户用应用密码通过 WebDAV 连接），PPIO 登录属于 Era 本来就隐藏的服务商，其他网站的“添加到 Cherry Studio”链接会打开 Cherry Studio，其中的服务商或 MCP 服务器需要手动添加。
+
 **`Local State` 随 userData 一起复制。** 在 Windows 上它保存 `safeStorage` 密钥；缺少它就无法解密已保存的令牌。
 
 ## 考虑过的替代方案
@@ -45,11 +47,13 @@ Electron 以打包后 `package.json` 中的 `name` 命名 userData，而该值�
 - 通过工具管理器安装的受管工具自身保存绝对路径，可能需要重新安装。
 - 此前导出到 `~/.agents/skills` 的技能链接仍指向旧文件夹。
 - 仍与 Cherry Studio 共用：macOS Keychain 项以及 `~/.agents/skills`。
+- 指向已删除的旧便携版可执行文件的 `cherrystudio://` 注册会保留下来（指向不存在的文件），直到 Cherry Studio 注册自己的处理器。
 
 ## 验证
 
 - 回归 — `src/main/core/paths/__tests__/dataProfile.test.ts`：Era 数据标志、全新安装、提交、中断、用户自选文件夹、待执行的数据迁移，以及便携版、开发版和 Cherry 版。
 - 回归 — `src/main/services/__tests__/AppService.test.ts`：只删除 Era 可执行文件的开机自启项。
+- 回归 — `src/main/services/protocol/__tests__/ProtocolService.test.ts`、`scripts/__tests__/era-release.test.ts` 和 `src/renderer/pages/settings/DataSettings/__tests__/DataSettings.test.tsx`：把链接协议留给 Cherry Studio。
 - 回归 — `src/main/services/userDataRelocation/__tests__/ownProfileMigration.test.ts`：源数据不变、文件夹被占用、空间不足、数据库损坏、并发写入、中断以及重启参数；便携版还包括数据文件夹保持不变、随后的路径改写及其重试。
 - 回归 — `src/main/services/userDataRelocation/__tests__/profileDatabases.test.ts`：在迁移后的表结构上改写路径，以及受管工作区的例外。
 - 未在 Windows 上验证。

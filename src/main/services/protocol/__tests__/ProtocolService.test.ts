@@ -24,6 +24,11 @@ const {
     setAsDefaultProtocolClient: vi.fn((scheme: string, executable?: string, args?: string[]) => {
       protocolHandlers.set(scheme, { executable, args })
       return true
+    }),
+    // As Electron does: only a registration naming that very executable is removed.
+    removeAsDefaultProtocolClient: vi.fn((scheme: string, executable: string) => {
+      if (protocolHandlers.get(scheme)?.executable === executable) protocolHandlers.delete(scheme)
+      return true
     })
   }
   const loggerMock = {
@@ -162,6 +167,8 @@ describe('ProtocolService', () => {
     platformMock.isLinux = false
     platformMock.isPortable = false
     platformMock.isWin = false
+    // These cases follow the upstream scheme; Era's own are below.
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
     service = new ProtocolService()
   })
 
@@ -192,6 +199,38 @@ describe('ProtocolService', () => {
       executable: 'D:\\Apps\\Cherry Studio Portable.exe',
       args: []
     })
+  })
+
+  it.each([
+    { registeredTo: 'this Era executable', executable: process.execPath, kept: false },
+    { registeredTo: 'Cherry Studio', executable: 'C:\\Cherry Studio\\Cherry Studio.exe', kept: true }
+  ])(
+    'Era claims only its own scheme, with cherrystudio:// registered to $registeredTo',
+    async ({ executable, kept }) => {
+      vi.stubGlobal('__APP_BRAND__', 'era')
+      setDefaultApp(false)
+      process.argv = ['Era Agent.exe']
+      protocolHandlers.set('cherrystudio', { executable })
+
+      await (service as any).onInit()
+
+      expect(protocolHandlers.has('cherrystudio')).toBe(kept)
+      expect(protocolHandlers.has('era-agent')).toBe(true)
+      expect(appMock.setAsDefaultProtocolClient).not.toHaveBeenCalledWith('cherrystudio')
+    }
+  )
+
+  it('Era opens its own deep link on a cold start and ignores a Cherry Studio one', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
+    setDefaultApp(false)
+    process.argv = ['Era Agent.exe', 'cherrystudio://navigate/knowledge', 'era-agent://navigate/agents']
+
+    await (service as any).onInit()
+    await markProtocolHandlingReady()
+
+    expect(handlersMock.handleNavigateProtocolUrl.mock.calls.map(([url]) => url.href)).toEqual([
+      'era-agent://navigate/agents'
+    ])
   })
 
   it('registers the dev protocol handler with an absolute app entry', async () => {

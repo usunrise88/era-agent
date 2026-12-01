@@ -14,6 +14,7 @@ import { DEV_PROFILE_ROOT } from '@main/core/paths/constants'
 import { isLinux, isPortable, isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { openSettingsInMainWindow } from '@main/services/mainWindowNavigation'
+import { listOwnExecutables } from '@main/utils/ownExecutables'
 import type { ProtocolMcpInstallRequest } from '@shared/data/types/mcpProtocolInstall'
 import type { McpServer } from '@shared/data/types/mcpServer'
 import { getActiveBrand } from '@shared/utils/brand'
@@ -22,10 +23,8 @@ import { parseMcpInstallProtocolUrl } from './handlers/mcpInstall'
 import { handleNavigateProtocolUrl } from './handlers/navigate'
 import { handleProvidersProtocolUrl } from './handlers/providersImport'
 
-export const CHERRY_STUDIO_PROTOCOL = 'cherrystudio'
-const ACTIVE_PROTOCOL_SCHEMES = Array.from(new Set([getActiveBrand().protocolScheme, CHERRY_STUDIO_PROTOCOL]))
-
-const DESKTOP_FILE_NAME = 'cherrystudio-url-handler.desktop'
+/** The upstream scheme. A build with a scheme of its own leaves it to Cherry Studio. */
+const CHERRY_STUDIO_PROTOCOL = 'cherrystudio'
 const execAsync = promisify(exec)
 const logger = loggerService.withContext('ProtocolService')
 
@@ -72,14 +71,14 @@ export class ProtocolService extends BaseService {
     this.registerDisposable(() => app.removeListener('open-url', openUrlHandler))
 
     // 3) Windows/Linux second-instance: sole owner.
-    //    - argv carries `cherrystudio://...` → dispatch to URL handler; each handler
+    //    - argv carries a deep link of this build → dispatch to URL handler; each handler
     //      self-routes focus (mcp / navigate raise Main, providers / oauth do not),
     //      so we never raise Main behind their backs.
     //    - argv carries no URL → plain re-launch (user double-clicked the icon while
     //      the app is running); surface the main window. MainWindowService is
     //      WhenReady, fully alive by the time any 'second-instance' can fire.
     const secondInstanceHandler = (_event: Electron.Event, argv: string[]) => {
-      const url = argv.find((arg) => ACTIVE_PROTOCOL_SCHEMES.some((scheme) => arg.startsWith(`${scheme}://`)))
+      const url = findDeepLink(argv)
       if (url) {
         this.handleProtocolUrl(url)
       } else {
@@ -147,20 +146,27 @@ export class ProtocolService extends BaseService {
   private registerProtocolScheme() {
     if (DEV_PROFILE_ROOT) return
 
-    for (const scheme of ACTIVE_PROTOCOL_SCHEMES) {
-      // In dev, Electron needs the app entry as an absolute path; launchers often
-      // pass "." as argv[1], which becomes invalid when the OS invokes the
-      // protocol handler from a different cwd.
-      if (process.defaultApp) {
-        if (process.argv.length >= 2) {
-          const entry = process.argv[1]
-          const absoluteEntry = path.isAbsolute(entry) ? entry : path.resolve(process.cwd(), entry)
-          app.setAsDefaultProtocolClient(scheme, process.execPath, [absoluteEntry])
-        }
-      } else if (isWin && isPortable && process.env.PORTABLE_EXECUTABLE_FILE) {
-        app.setAsDefaultProtocolClient(scheme, process.env.PORTABLE_EXECUTABLE_FILE, [])
-      } else {
-        app.setAsDefaultProtocolClient(scheme)
+    const scheme = getActiveBrand().protocolScheme
+    // In dev, Electron needs the app entry as an absolute path; launchers often
+    // pass "." as argv[1], which becomes invalid when the OS invokes the
+    // protocol handler from a different cwd.
+    if (process.defaultApp) {
+      if (process.argv.length >= 2) {
+        const entry = process.argv[1]
+        const absoluteEntry = path.isAbsolute(entry) ? entry : path.resolve(process.cwd(), entry)
+        app.setAsDefaultProtocolClient(scheme, process.execPath, [absoluteEntry])
+      }
+      return
+    }
+    if (isWin && isPortable && process.env.PORTABLE_EXECUTABLE_FILE) {
+      app.setAsDefaultProtocolClient(scheme, process.env.PORTABLE_EXECUTABLE_FILE, [])
+    } else {
+      app.setAsDefaultProtocolClient(scheme)
+    }
+    // Up to 0.4.1 Era claimed Cherry Studio's scheme too. Electron removes it only where it names the executable given.
+    if (scheme !== CHERRY_STUDIO_PROTOCOL) {
+      for (const executable of listOwnExecutables()) {
+        app.removeAsDefaultProtocolClient(CHERRY_STUDIO_PROTOCOL, executable, [])
       }
     }
   }
@@ -247,13 +253,13 @@ export class ProtocolService extends BaseService {
   }
 
   private handleArgvForUrl(args: string[]) {
-    const url = args.find((arg) => arg.startsWith(CHERRY_STUDIO_PROTOCOL + '://'))
+    const url = findDeepLink(args)
     if (url) this.handleProtocolUrl(url)
   }
 
   /**
    * Sets up deep linking for the AppImage build on Linux by creating a .desktop file.
-   * This allows the OS to open cherrystudio:// URLs with this App.
+   * This allows the OS to open this build's deep links with this App.
    */
   private async setupAppImageDeepLink(): Promise<void> {
     // Only run on Linux and when packaged as an AppImage
@@ -275,12 +281,15 @@ Name=${getActiveBrand().name}
 Exec=${escapePathForExec(appPath)} %U
 Terminal=false
 Type=Application
-MimeType=x-scheme-handler/${CHERRY_STUDIO_PROTOCOL};
+MimeType=x-scheme-handler/${getActiveBrand().protocolScheme};
 NoDisplay=true
 `
 
       // auto-ensure creates ~/.local/share/applications/ on first getPath() call
-      const desktopFilePath = application.getPath('feature.protocol.desktop_entries', DESKTOP_FILE_NAME)
+      const desktopFilePath = application.getPath(
+        'feature.protocol.desktop_entries',
+        `${getActiveBrand().protocolScheme}-url-handler.desktop`
+      )
       await fs.writeFile(desktopFilePath, desktopFileContent, 'utf-8')
       logger.debug(`Created/Updated desktop file: ${desktopFilePath}`)
 
@@ -300,6 +309,11 @@ NoDisplay=true
       logger.error('Failed to setup AppImage deep link:', error as Error)
     }
   }
+}
+
+function findDeepLink(args: string[]): string | undefined {
+  const prefix = `${getActiveBrand().protocolScheme}://`
+  return args.find((arg) => arg.startsWith(prefix))
 }
 
 /**

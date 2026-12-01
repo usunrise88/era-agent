@@ -1,4 +1,3 @@
-import { readdirSync } from 'fs'
 import path from 'path'
 
 import { app } from 'electron'
@@ -11,6 +10,7 @@ import { getOwnIdentity } from '@main/core/paths/dataProfile'
 import { isDev, isLinux, isMac, isPortable, isWin } from '@main/core/platform'
 import { getApplicationId } from '@main/utils/appEdition'
 import { atomicWriteFile, ensureDir, remove } from '@main/utils/file'
+import { listOwnExecutables } from '@main/utils/ownExecutables'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
 import { getActiveBrand } from '@shared/utils/brand'
 
@@ -118,7 +118,7 @@ export class AppService extends BaseService {
   // Up to 0.4.1 Era registered under Cherry Studio's name; only an entry for an Era executable is ours to remove.
   private removeSharedLoginItem(): void {
     const name = getApplicationId()
-    for (const executable of this.ownExecutables()) {
+    for (const executable of listOwnExecutables()) {
       // Windows lists only the entries that start the executable asked about.
       const items = app.getLoginItemSettings({ path: executable }).launchItems ?? []
       if (items.some((item) => item.name === name && item.path.toLowerCase() === executable.toLowerCase())) {
@@ -126,16 +126,5 @@ export class AppService extends BaseService {
         return
       }
     }
-  }
-
-  // A portable update arrives as a new file beside the old ones, so the old entry may name any release there.
-  private ownExecutables(): string[] {
-    if (!isPortable) return [process.execPath]
-    const release = new RegExp(`^${getActiveBrand().productName.replaceAll(' ', '-')}-.*-portable\\.exe$`, 'i')
-    const releases = readdirSync(application.getPath('app.portable_dir')).filter((file) => release.test(file))
-    return [
-      application.getPath('app.portable_executable'),
-      ...releases.map((file) => application.getPath('app.portable_dir', file))
-    ]
   }
 }

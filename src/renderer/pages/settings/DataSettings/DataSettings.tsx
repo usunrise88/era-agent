@@ -5,6 +5,7 @@ import { type FC, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MenuDivider, MenuItem, MenuList, PageHeader, RowFlex, ScrollArea } from '@cherrystudio/ui'
+import { usePreference } from '@data/hooks/usePreference'
 import { SettingsContentColumn } from '@renderer/components/SettingsPrimitives'
 import { useTheme } from '@renderer/hooks/useTheme'
 import {
@@ -16,6 +17,7 @@ import {
   settingsSubmenuSectionTitleClassName
 } from '@renderer/pages/settings/settingsStyles'
 import type { AppRouter } from '@renderer/types/router'
+import { canSignInToNutstore } from '@shared/utils/nutstore'
 
 import BasicDataSettings from './BasicDataSettings'
 import { JoplinIcon, NotionIcon, NutstoreIcon, ObsidianIcon, SiyuanIcon } from './DataIntegrationIcons'
@@ -50,7 +52,10 @@ const DataSettings: FC = () => {
   const search = dataRouteApi.useSearch<AppRouter>()
   const rawPanel = typeof search.panel === 'string' ? search.panel : undefined
   const panelParam = rawPanel && (DATA_PANEL_KEYS as readonly string[]).includes(rawPanel) ? rawPanel : undefined
-  const menu = panelParam ?? DEFAULT_DATA_PANEL
+  // Where Nutstore cannot sign in, only an account connected earlier keeps its panel; others use WebDAV.
+  const [nutstoreToken] = usePreference('data.backup.nutstore.token')
+  const showNutstore = canSignInToNutstore() || Boolean(nutstoreToken)
+  const menu = panelParam === 'nutstore' && !showNutstore ? 'webdav' : (panelParam ?? DEFAULT_DATA_PANEL)
 
   const menuItems: DataMenuItem[] = [
     { key: 'data', title: t('settings.data.data.title'), icon: <FolderCog size={16} /> },
@@ -90,24 +95,26 @@ const DataSettings: FC = () => {
         <PageHeader title={t('settings.data.title')} />
         <ScrollArea className="min-h-0 flex-1">
           <MenuList className={settingsSubmenuListClassName}>
-            {menuItems.map((item, index) =>
-              item.isDivider ? (
-                <div key={item.key}>
-                  {index > 0 && <MenuDivider className={settingsSubmenuDividerClassName} />}
-                  <div className={settingsSubmenuSectionTitleClassName}>{item.text || ''}</div>
-                </div>
-              ) : (
-                <MenuItem
-                  key={item.key}
-                  label={item.title || ''}
-                  active={menu === item.key}
-                  onClick={() => void navigate({ to: '/settings/data', search: { panel: item.key }, replace: true })}
-                  icon={item.icon}
-                  className={settingsSubmenuItemClassName}
-                  labelClassName={settingsSubmenuItemLabelClassName}
-                />
-              )
-            )}
+            {menuItems
+              .filter((item) => showNutstore || item.key !== 'nutstore')
+              .map((item, index) =>
+                item.isDivider ? (
+                  <div key={item.key}>
+                    {index > 0 && <MenuDivider className={settingsSubmenuDividerClassName} />}
+                    <div className={settingsSubmenuSectionTitleClassName}>{item.text || ''}</div>
+                  </div>
+                ) : (
+                  <MenuItem
+                    key={item.key}
+                    label={item.title || ''}
+                    active={menu === item.key}
+                    onClick={() => void navigate({ to: '/settings/data', search: { panel: item.key }, replace: true })}
+                    icon={item.icon}
+                    className={settingsSubmenuItemClassName}
+                    labelClassName={settingsSubmenuItemLabelClassName}
+                  />
+                )
+              )}
           </MenuList>
         </ScrollArea>
       </div>

@@ -26,6 +26,8 @@ Electron names userData after `name` in the packaged `package.json`, which stays
 
 **Autostart entries are removed only by executable.** Up to 0.4.1 Era registered under Cherry Studio's name. Only an entry that starts an Era executable is removed: the running one, or for portable any Era release file beside it. Going back below 0.4.2 first removes the entry under Era's own name.
 
+**`cherrystudio://` is left to Cherry Studio.** Era registers only `era-agent://`, and at start removes a `cherrystudio://` registration only where it names an Era executable (Electron's removal compares the whole command). Era packages claim it on no platform. The flows that return over it have nowhere to return to: the Nutstore panel stays only for an account connected earlier (others use WebDAV with an app password), PPIO sign-in belongs to a provider Era already hides, and other sites' "add to Cherry Studio" links open Cherry Studio, so a provider or MCP server from them is added by hand.
+
 **`Local State` travels with userData.** On Windows it holds the `safeStorage` key; without it saved tokens cannot be decrypted.
 
 ## Alternatives considered
@@ -45,11 +47,13 @@ Electron names userData after `name` in the packaged `package.json`, which stays
 - Managed tools installed through the tool manager hold absolute paths of their own and may need reinstalling.
 - Skill links previously exported to `~/.agents/skills` keep pointing into the old folder.
 - Still shared with Cherry Studio: the macOS Keychain item and `~/.agents/skills`.
+- A `cherrystudio://` registration naming an old portable executable that was deleted stays behind, pointing at nothing, until Cherry Studio registers its own.
 
 ## Verification
 
 - Regression — `src/main/core/paths/__tests__/dataProfile.test.ts`: the signs of Era data, clean install, commit, interruption, user-chosen folder, pending relocation, portable, dev and Cherry builds.
 - Regression — `src/main/services/__tests__/AppService.test.ts`: only an Era executable's autostart entry is removed.
+- Regression — `src/main/services/protocol/__tests__/ProtocolService.test.ts`, `scripts/__tests__/era-release.test.ts` and `src/renderer/pages/settings/DataSettings/__tests__/DataSettings.test.tsx`: the link scheme left to Cherry Studio.
 - Regression — `src/main/services/userDataRelocation/__tests__/ownProfileMigration.test.ts`: untouched source, busy folder, too little space, damaged database, concurrent writes, interruption and relaunch arguments, and for portable the untouched data folder, the later path rewrite and its retry.
 - Regression — `src/main/services/userDataRelocation/__tests__/profileDatabases.test.ts`: rewritten paths on the migrated schema and the managed-workspace exception.
 - Not verified on Windows.
