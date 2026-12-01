@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { useEffect, useRef } from 'react'
 import type * as ReactI18next from 'react-i18next'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { useMessageErrorActions } from '@renderer/components/chat/messages/hooks/useMessageErrorActions'
 import { TAB_LIMITS } from '@renderer/services/TabLruManager'
@@ -991,6 +991,8 @@ describe('TabsProvider session restore', () => {
   })
 
   it('preserves dormant tabs beyond the active-tab LRU budget', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     const overflow = TAB_LIMITS.softCap + 5
     const many: Tab[] = Array.from({ length: overflow }, (_, i) => ({
       id: `n${i}`,

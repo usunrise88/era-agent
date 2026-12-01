@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import type { Prompt, PromptBindingRelation } from '@shared/data/types/prompt'
@@ -97,6 +97,8 @@ const renderPopover = (bindings: PromptBindingRelation[]) =>
 
 describe('PromptTargetPopover', () => {
   it('groups targets and filters their names', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     const user = userEvent.setup()
     renderPopover([])
 

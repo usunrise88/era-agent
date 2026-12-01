@@ -10,6 +10,7 @@ import { drawIconoirTokens } from '@renderer/components/Avatar/AvatarGlyph'
 import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { resolveChatEntryTopicIdForAssistant } from '@renderer/utils/conversationEntry'
 import { cn } from '@renderer/utils/style'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { useOptionalMessageListActions } from '../../MessageListProvider'
 import { ResultCard } from '../shared/ResultCard'
@@ -47,8 +48,10 @@ export function ResourceIdentityCard({ result }: { result: ResourceIdentityResul
   const avatarSrc = (result.kind === 'agent' ? agent : assistant)?.avatarSrc
   const actions = useOptionalMessageListActions()
   const navigateToRoute = actions?.navigateToRoute
+  // An Assistant is talked to in the chat section, so a build without it offers no way in.
+  const hasConversationPage = result.kind === 'agent' || getActiveBrand().features.chatWorkspace
   const openConversation =
-    navigateToRoute && !result.self
+    navigateToRoute && !result.self && hasConversationPage
       ? () =>
           void conversationRoute(result)
             .then(navigateToRoute)

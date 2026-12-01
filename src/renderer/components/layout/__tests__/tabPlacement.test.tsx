@@ -34,6 +34,9 @@ function renderTabs() {
   return renderHook(useTabsContext, { wrapper: ({ children }) => <TabsProvider>{children}</TabsProvider> })
 }
 
+// These tests rely on chat tab urls as sample tabs, which only a build with the chat section has.
+beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
+
 describe('tab placement', () => {
   it('appends to the end when explicitly requested from a middle tab', () => {
     const { result } = renderTabs()

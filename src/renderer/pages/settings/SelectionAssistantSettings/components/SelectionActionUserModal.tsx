@@ -32,6 +32,7 @@ import { cn } from '@renderer/utils/style'
 import { AGENT_WORKSPACE_TYPE } from '@shared/data/api/schemas/agentWorkspaces'
 import { SELECTION_ACTION_RUNNER, type SelectionActionRunner } from '@shared/data/preference/preferenceTypes'
 import type { CustomSelectionAction } from '@shared/types/selection'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { SelectionAgentPicker, SelectionWorkspacePicker } from './selectionAgentPickers'
 
@@ -57,6 +58,9 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
   const [formData, setFormData] = useState<Partial<CustomSelectionAction>>({})
   const [errors, setErrors] = useState<Partial<Record<keyof CustomSelectionAction, string>>>({})
   const runner = formData.runner ?? SELECTION_ACTION_RUNNER.DEFAULT
+  // Without the assistant chat the choice stays only on an action that already runs an Assistant.
+  const offersAssistants =
+    getActiveBrand().features.chatWorkspace || editingAction?.runner === SELECTION_ACTION_RUNNER.ASSISTANT
 
   useEffect(() => {
     if (isModalOpen) {
@@ -222,10 +226,12 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
                   <RadioGroupItem value={SELECTION_ACTION_RUNNER.DEFAULT} />
                   {t('selection.settings.user_modal.model.default')}
                 </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <RadioGroupItem value={SELECTION_ACTION_RUNNER.ASSISTANT} />
-                  {t('selection.settings.user_modal.model.assistant')}
-                </label>
+                {offersAssistants && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <RadioGroupItem value={SELECTION_ACTION_RUNNER.ASSISTANT} />
+                    {t('selection.settings.user_modal.model.assistant')}
+                  </label>
+                )}
                 <label className="flex items-center gap-2 text-sm">
                   <RadioGroupItem value={SELECTION_ACTION_RUNNER.AGENT} />
                   {t('selection.settings.user_modal.model.agent')}

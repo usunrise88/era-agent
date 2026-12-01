@@ -89,6 +89,13 @@ describe('ConversationNavigationService', () => {
     await expect(service.isActiveInFocusedWindow(target)).resolves.toBe(false)
   })
 
+  it('opens Agents for an assistant conversation in a build without the chat section', async () => {
+    await service.focusOrOpen({ conversationType: 'assistant', conversationId: 'topic-1' }, 'Old chat')
+
+    expect(mocks.openRouteInMainWindow).toHaveBeenCalledWith('/app/agents')
+    expect(mocks.send).not.toHaveBeenCalled()
+  })
+
   it('waits for a busy focused renderer instead of treating a missing reply as an inactive task', async () => {
     vi.useFakeTimers()
     try {

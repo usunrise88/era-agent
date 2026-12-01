@@ -2,7 +2,7 @@ import { MockUseCacheUtils } from '@test-mocks/renderer/useCache'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import type { ResolvedAction } from '@renderer/components/chat/actions/actionTypes'
@@ -2559,6 +2559,8 @@ describe('classic layout entity resource list actions', () => {
   })
 
   it('toggles an already-pinned assistant out of the sidebar from the classic rail context menu', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     preferenceMocks.values.set('ui.sidebar_shortcut', [sidebarShortcut('core.assistant', 'assistant-1')])
 
     render(

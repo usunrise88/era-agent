@@ -35,6 +35,7 @@ import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
 import { DataApiError, ErrorCode } from '@shared/data/api/errors'
 import type { Prompt, PromptBindingRelation, PromptBindingTarget, PromptVisibility } from '@shared/data/types/prompt'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { type PromptTargetOption, PromptTargetPopover } from './PromptTargetPopover'
 
@@ -87,15 +88,24 @@ export function PromptSettings() {
     isLoading: isLoadingAgents,
     refetch: refetchAgents
   } = agentAdapter.useList({ enabled: hasRestrictedPrompts })
+  const isListedAssistant = useCallback(
+    (assistantId: string) =>
+      getActiveBrand().features.chatWorkspace ||
+      bindings.some((binding) => binding.targetType === 'assistant' && binding.targetId === assistantId),
+    [bindings]
+  )
   const targetOptions = useMemo<PromptTargetOption[]>(
     () => [
-      ...assistantData.map((assistant) => ({
-        value: `assistant:${assistant.id}`,
-        label: assistant.name,
-        group: t('common.assistant_other'),
-        target: { type: 'assistant' as const, id: assistant.id },
-        icon: <NeutralEmojiIcon emoji={assistant.emoji || '💬'} size={24} />
-      })),
+      // Without the assistant chat only Assistants a prompt is already bound to are listed.
+      ...assistantData
+        .filter((assistant) => isListedAssistant(assistant.id))
+        .map((assistant) => ({
+          value: `assistant:${assistant.id}`,
+          label: assistant.name,
+          group: t('common.assistant_other'),
+          target: { type: 'assistant' as const, id: assistant.id },
+          icon: <NeutralEmojiIcon emoji={assistant.emoji || '💬'} size={24} />
+        })),
       ...agentData.map((agent) => ({
         value: `agent:${agent.id}`,
         label: agent.name,
@@ -104,7 +114,7 @@ export function PromptSettings() {
         icon: <NeutralEmojiIcon emoji={getAgentAvatarFromConfiguration(agent.configuration)} size={24} />
       }))
     ],
-    [agentData, assistantData, t]
+    [agentData, assistantData, isListedAssistant, t]
   )
   const normalizedSearch = search.trim().toLowerCase()
   const visiblePrompts = useMemo(() => {

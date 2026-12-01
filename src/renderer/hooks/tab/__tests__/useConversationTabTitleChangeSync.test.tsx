@@ -112,6 +112,9 @@ afterEach(() => {
   cleanup()
 })
 
+// These tests rely on chat tabs as sample conversation tabs, which only a build with the chat section has.
+beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
+
 describe('useConversationTabTitleChangeSync', () => {
   it('relabels a tab when another window renames its conversation', async () => {
     // A rename in another window only reaches this one as a DataApi change notification, which

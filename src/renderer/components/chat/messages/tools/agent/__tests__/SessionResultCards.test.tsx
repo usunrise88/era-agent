@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { ipcApi } from '@renderer/ipc'
 import { toolResultService } from '@renderer/services/aiTransport'
@@ -110,6 +110,8 @@ describe('SessionResultCards', () => {
   })
 
   it('opens a searched agent session and a read chat topic on their own surfaces', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     const user = userEvent.setup()
     renderCards([
       toolResponse('session_search', {
@@ -130,6 +132,13 @@ describe('SessionResultCards', () => {
       path: '/app/chat',
       query: { topicId: 'topic-read' }
     })
+  })
+
+  it('shows a read chat topic without a way into it in a build without the chat section', () => {
+    renderCards([toolResponse('session_read', { source: 'topic', sessionId: 'topic-read', messages: [] })])
+
+    expect(screen.getByText('Read conversation')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open session: Untitled session' })).not.toBeInTheDocument()
   })
 
   it('loads persisted search results in the message scope and opens the full result', async () => {

@@ -3,7 +3,7 @@ import { dragRow, dropRow, hoverRow, startRowDrag } from '@test-mocks/dndDriver'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactNode } from 'react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, type Mock, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import type * as TopicMenuActionsHook from '@renderer/components/chat/actions/useTopicMenuActions'
@@ -3494,6 +3494,8 @@ describe('Topics', () => {
   })
 
   it('unpins an already pinned assistant from the assistant group menu', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     MockUsePreferenceUtils.setPreferenceValue('topic.tab.display_mode' as never, 'assistant')
     MockUsePreferenceUtils.setPreferenceValue('ui.sidebar_shortcut' as never, [
       sidebarShortcut('core.assistant', 'assistant-1')

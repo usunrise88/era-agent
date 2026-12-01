@@ -3,12 +3,15 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import HomePage from '@renderer/pages/home/HomePage'
 import { parseChatRouteSearch } from '@renderer/pages/home/routeSearch'
 import { resolveChatEntryTopicId, resolveChatEntryTopicIdForAssistant } from '@renderer/utils/conversationEntry'
+import { getActiveBrand } from '@shared/utils/brand'
 
 export const Route = createFileRoute('/app/chat')({
   validateSearch: (search) => parseChatRouteSearch(search),
   // Resolving before mount renders the final conversation in one pass. A sidebar
   // `?assistantId=` entry must resume that assistant, not the globally last-focused topic.
   beforeLoad: async ({ search }) => {
+    // Every way in that was not removed (deep links, links in messages) ends at Agents instead.
+    if (!getActiveBrand().features.chatWorkspace) throw redirect({ to: '/app/agents', replace: true })
     if (search.topicId) return
     if (search.assistantId) {
       const topicId = await resolveChatEntryTopicIdForAssistant(search.assistantId)

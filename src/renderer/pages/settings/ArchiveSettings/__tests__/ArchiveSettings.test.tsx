@@ -203,6 +203,9 @@ beforeEach(async () => {
   mocks.isLoading = false
 })
 
+// These tests rely on the topic and assistant categories, which only a build with the chat section has.
+beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
+
 describe('ArchiveSettings', () => {
   it('defaults to All and returns to the combined list after filtering', async () => {
     const user = userEvent.setup()

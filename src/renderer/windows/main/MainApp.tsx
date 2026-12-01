@@ -121,10 +121,10 @@ export function MainWindowContent(): React.ReactElement {
     () => ({
       id: 'home',
       type: 'route',
-      url:
-        getActiveBrand().id === 'era'
-          ? '/app/chat'
-          : getSidebarDefaultLandingUrl(sidebarShortcuts, defaultPaintingProvider) || '/app/launchpad',
+      // Without the assistant chat the app is Agents-first, whatever heads the sidebar.
+      url: getActiveBrand().features.chatWorkspace
+        ? getSidebarDefaultLandingUrl(sidebarShortcuts, defaultPaintingProvider) || '/app/launchpad'
+        : '/app/agents',
       title: '',
       lastAccessTime: Date.now(),
       isDormant: false

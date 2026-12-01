@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 import { SWRConfig } from 'swr'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { ProjectionReaderProvider } from '@renderer/hooks/agent/ProjectionReaderProvider'
 import { toAgentSessionUIMessage } from '@renderer/hooks/useAgentSessionParts'
@@ -2898,6 +2898,8 @@ describe('MessagePartsRenderer', () => {
     })
 
     it('opens a read conversation after its deferred history loads without expanding tool details', async () => {
+      vi.stubGlobal('__APP_BRAND__', 'cherry')
+      onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
       const user = userEvent.setup()
       const navigateToRoute = vi.fn()
       const result = Promise.withResolvers<AiToolResultResponse>()

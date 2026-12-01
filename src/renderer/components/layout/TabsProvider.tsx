@@ -20,7 +20,9 @@ import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { TabLruManager } from '@renderer/services/TabLruManager'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
 import { getDefaultRouteTitle, isPageTitledRoute, isTopLevelRoute } from '@renderer/utils/routeTitle'
+import { isHiddenChatUrl } from '@renderer/utils/sidebar'
 import type { Tab, TabSavedState } from '@shared/data/cache/cacheValueTypes'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import { type PinnedTabFeedbackEpisode, pinnedTabFeedbackService } from './PinnedTabFeedbackService'
 
@@ -29,7 +31,7 @@ const logger = loggerService.withContext('TabsProvider')
 const DEFAULT_TAB: Tab = {
   id: 'home',
   type: 'route',
-  url: '/app/chat',
+  url: getActiveBrand().features.chatWorkspace ? '/app/chat' : '/app/agents',
   title: '',
   lastAccessTime: Date.now(),
   isDormant: false
@@ -69,11 +71,27 @@ function isTransientMiniAppTab(tab: Tab): boolean {
   return tab.metadata?.transientMiniApp === true
 }
 
+function isHiddenChatTab(tab: Tab): boolean {
+  return tab.type === 'route' && isHiddenChatUrl(tab.url)
+}
+
+/** A saved chat tab of a build without that section, as an Agents tab; the chat's name and avatar go with it. */
+function toAgentsTab(tab: Tab): Tab {
+  return { ...tab, url: '/app/agents', title: '', icon: undefined, iconFallback: undefined, metadata: undefined }
+}
+
+/** Saved unpinned chat tabs become a single Agents tab: the one that was active, if any was. */
+function replaceHiddenChatTabs(tabs: readonly Tab[], activeTabId: string): Tab[] {
+  const kept = tabs.find((tab) => tab.id === activeTabId && isHiddenChatTab(tab)) ?? tabs.find(isHiddenChatTab)
+  return tabs.flatMap((tab) => (!isHiddenChatTab(tab) ? [tab] : tab === kept ? [toAgentsTab(tab)] : []))
+}
+
 /**
  * Reconcile persisted pinned tabs against routes that have since been removed or relocated: drop
- * `/app/library` pins outright, and redirect `/app/openclaw` pins to `/app/code` (deduping so the
- * redirect never produces a second Code pin). `changed` is true when anything was dropped or
- * rewritten, signalling the caller to write the reconciled list back to the persistent cache.
+ * `/app/library` pins outright, redirect `/app/openclaw` pins to `/app/code` (deduping so the
+ * redirect never produces a second Code pin), and turn pins of a hidden chat section into Agents
+ * pins. `changed` is true when anything was dropped or rewritten, signalling the caller to write the
+ * reconciled list back to the persistent cache.
  */
 export function migratePinnedTabs(pinnedTabs: Tab[]): { tabs: Tab[]; changed: boolean } {
   let hasCodePin = pinnedTabs.some((tab) => routePathOfTab(tab) === CODE_ROUTE_PATH)
@@ -94,6 +112,11 @@ export function migratePinnedTabs(pinnedTabs: Tab[]): { tabs: Tab[]; changed: bo
       if (hasCodePin) continue // a Code pin already exists — drop rather than duplicate it
       hasCodePin = true
       tabs.push({ ...tab, url: CODE_ROUTE_PATH, title: getDefaultRouteTitle(CODE_ROUTE_PATH) })
+      continue
+    }
+    if (isHiddenChatTab(tab)) {
+      changed = true
+      tabs.push(toAgentsTab(tab))
       continue
     }
     tabs.push(tab)
@@ -192,7 +215,10 @@ function computeInitialSession(params: {
   persistedActiveTabId: string
 }): InitialSession {
   const { includePinnedTabs, initialDefaultTab, pinnedTabs, persistedNormalTabs, persistedActiveTabId } = params
-  const restorableNormalTabs = persistedNormalTabs.filter((tab) => !isTransientMiniAppTab(tab))
+  const restorableNormalTabs = replaceHiddenChatTabs(
+    persistedNormalTabs.filter((tab) => !isTransientMiniAppTab(tab)),
+    persistedActiveTabId
+  )
 
   const freshSession: InitialSession = {
     normalTabs:

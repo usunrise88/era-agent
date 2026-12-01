@@ -1,3 +1,5 @@
+import { getActiveBrand } from '@shared/utils/brand'
+
 import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 // Indexed rows = statically visible actionable rows (D8). The quick-model and
@@ -6,12 +8,19 @@ import type { SettingsSearchEntry } from '../settingsSearch/types'
 // across the two mount shapes.
 export const route = '/settings/model'
 
+/** The default model is named after Assistants only where the build has them. */
+export const defaultModelKeys = getActiveBrand().features.chatWorkspace
+  ? {
+      titleKey: 'settings.models.default_assistant_model',
+      descriptionKey: 'settings.models.default_assistant_model_description'
+    }
+  : { titleKey: 'settings.models.main_model.label', descriptionKey: 'settings.models.main_model.description' }
+
 export const entries: SettingsSearchEntry[] = [
   {
     anchorId: 'default-assistant-model',
-    titleKey: 'settings.models.default_assistant_model',
     groupKey: 'settings.model',
-    descriptionKey: 'settings.models.default_assistant_model_description'
+    ...defaultModelKeys
   },
   {
     anchorId: 'quick-model',

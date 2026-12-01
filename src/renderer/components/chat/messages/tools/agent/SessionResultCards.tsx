@@ -3,6 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, Tooltip } from '@cherrystudio/ui'
+import { getActiveBrand } from '@shared/utils/brand'
 import { CONVERSATION_ROUTES } from '@shared/utils/conversationRoute'
 
 import { useOptionalMessageListActions } from '../../MessageListProvider'
@@ -61,7 +62,8 @@ function SessionToolResultCards({ toolResponse }: { toolResponse: ToolResponseLi
                 <span className="block truncate font-medium text-foreground text-sm">{targetLabel}</span>
               </Tooltip>
             </div>
-            {actions?.navigateToRoute ? (
+            {actions?.navigateToRoute &&
+            (target.conversationType === 'agent' || getActiveBrand().features.chatWorkspace) ? (
               <Button
                 type="button"
                 variant="outline"

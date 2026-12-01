@@ -12,6 +12,7 @@ import { toast } from '@renderer/services/toast'
 import { isDataApiNotFoundError } from '@shared/data/api/errors'
 import type { ConcreteApiPaths } from '@shared/data/api/types'
 import { isAgentNotFoundError, isAgentSessionNotFoundError } from '@shared/ipc/errors/ai'
+import { getActiveBrand } from '@shared/utils/brand'
 
 import type { ArchiveBatchOutcome, ArchiveItem } from './archive'
 import { runPerItem } from './archive'
@@ -213,7 +214,8 @@ export function useTopicArchiveActions(refresh: () => Promise<unknown>) {
     onClick: () => openRoute('/app/chat', { topicId: item.id })
   })
 
-  return useDataArchiveActions('topics', refresh, goToConversation)
+  const hasChatWorkspace = getActiveBrand().features.chatWorkspace
+  return useDataArchiveActions('topics', refresh, hasChatWorkspace ? goToConversation : undefined)
 }
 
 export function useAgentArchiveActions(refresh: () => Promise<unknown>) {

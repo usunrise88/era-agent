@@ -3,7 +3,7 @@ import { MockUsePreferenceUtils } from '@test-mocks/renderer/usePreference'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type React from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import type { Model } from '@shared/data/types/model'
@@ -166,14 +166,27 @@ describe('QuickAssistantSettings', () => {
     modelState.defaultModel = defaultModelFixture
 
     render(<QuickAssistantSettings />)
-    const modelRow = screen.getByRole('group', { name: 'settings.models.default_assistant_model' })
+    const modelRow = screen.getByRole('group', { name: 'settings.models.main_model.label' })
 
     await user.click(within(modelRow).getByRole('button', { name: 'navigate.model_settings' }))
 
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/model', search: { focus: 'default' } })
   })
 
+  it('offers no assistant mode in a build without the chat section unless one is already in use', () => {
+    MockUsePreferenceUtils.setPreferenceValue('feature.quick_assistant.assistant_id', '')
+    const { unmount } = render(<QuickAssistantSettings />)
+    expect(screen.queryByRole('radio', { name: 'settings.models.use_assistant' })).not.toBeInTheDocument()
+    unmount()
+
+    MockUsePreferenceUtils.setPreferenceValue('feature.quick_assistant.assistant_id', 'assistant-1')
+    render(<QuickAssistantSettings />)
+    expect(screen.getByRole('radio', { name: 'settings.models.use_assistant' })).toBeInTheDocument()
+  })
+
   it('clears the selected quick assistant after that assistant is deleted', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'cherry')
+    onTestFinished(() => void vi.stubGlobal('__APP_BRAND__', undefined))
     MockUsePreferenceUtils.setPreferenceValue('feature.quick_assistant.assistant_id', 'assistant-1')
     const { rerender } = render(<QuickAssistantSettings />)
 

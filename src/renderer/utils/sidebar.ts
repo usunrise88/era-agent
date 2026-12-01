@@ -284,6 +284,17 @@ export function normalizeSidebarShortcutItems(values: readonly unknown[] | undef
   return items
 }
 
+/** A url of the assistant chat section in a build that does not have it. */
+export function isHiddenChatUrl(url: string, brand: BrandProfile = getActiveBrand()): boolean {
+  return !brand.features.chatWorkspace && tabBelongsToApp(SIDEBAR_APP_BY_ID.assistants, url)
+}
+
+/** Shortcuts to one assistant or topic lead into the assistant chat section too. */
+const CHAT_SHORTCUT_PROVIDER_IDS = new Set<string>([
+  SIDEBAR_SHORTCUT_PROVIDER_IDS.ASSISTANT,
+  SIDEBAR_SHORTCUT_PROVIDER_IDS.TOPIC
+])
+
 export function getVisibleSidebarShortcutItems(
   values: readonly unknown[] | undefined,
   brand: BrandProfile = getActiveBrand()
@@ -291,6 +302,7 @@ export function getVisibleSidebarShortcutItems(
   return normalizeSidebarShortcutItems(values).filter(
     (item): item is SidebarShortcutItem =>
       isSidebarShortcutItem(item) &&
+      (brand.features.chatWorkspace || !CHAT_SHORTCUT_PROVIDER_IDS.has(item.target.locator.providerId)) &&
       (!isBuiltInAppShortcutTarget(item.target) || isSidebarAppEnabled(item.target.locator.resourceId, brand))
   )
 }

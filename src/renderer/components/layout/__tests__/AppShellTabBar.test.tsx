@@ -4,7 +4,7 @@ import { MockUseCacheUtils } from '@test-mocks/renderer/useCache'
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as UI from '@cherrystudio/ui'
 import { useTabsContext } from '@renderer/hooks/tab'
@@ -199,6 +199,9 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'windowControlsOverlay')
   vi.unstubAllGlobals()
 })
+
+// These tests rely on chat tabs as sample conversation tabs, which only a build with the chat section has.
+beforeEach(() => vi.stubGlobal('__APP_BRAND__', 'cherry'))
 
 describe('AppShellTabBar', () => {
   it('does not mount a separate notification entry in the focused settings tab bar', () => {

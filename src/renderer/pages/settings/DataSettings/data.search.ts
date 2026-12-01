@@ -127,18 +127,22 @@ export const entries: SettingsSearchEntry[] = [
     panel: 's3',
     groupKey: 'settings.data.s3.title.label'
   },
-  {
-    anchorId: 'import-chatgpt',
-    titleKey: 'settings.data.import_settings.chatgpt',
-    panel: 'import_settings',
-    groupKey: 'settings.data.import_settings.title'
-  },
-  {
-    anchorId: 'import-claude',
-    titleKey: 'settings.data.import_settings.claude',
-    panel: 'import_settings',
-    groupKey: 'settings.data.import_settings.title'
-  },
+  ...(getActiveBrand().features.chatWorkspace
+    ? [
+        {
+          anchorId: 'import-chatgpt',
+          titleKey: 'settings.data.import_settings.chatgpt',
+          panel: 'import_settings',
+          groupKey: 'settings.data.import_settings.title'
+        },
+        {
+          anchorId: 'import-claude',
+          titleKey: 'settings.data.import_settings.claude',
+          panel: 'import_settings',
+          groupKey: 'settings.data.import_settings.title'
+        }
+      ]
+    : []),
   {
     anchorId: 'import-deepseek',
     titleKey: 'agent.import.title',
