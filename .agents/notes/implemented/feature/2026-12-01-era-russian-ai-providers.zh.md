@@ -16,7 +16,7 @@ Era 面向俄罗斯市场，但用户只能通过自建服务商来连接俄罗�
 
 **只发送服务端文档写明的内容。** MWS 和 Cloud.ru 使用 `max_completion_tokens`；MWS 不发送 `stop`；Yandex 不发送 `stream_options`，工具选择只有 `auto`/`none`。仅当用户选择了推理强度时才发送该参数，对 Cloud.ru 和 Just AI 完全不发送。Caila 适配器地址不追加 `/v1`。
 
-**让 Yandex 的工具调用 ID 唯一。** YandexGPT 以函数名作为调用 ID；同一工具第二次调用时智能体回合会失败，应用还会把模型请求重复数百次。`src/main/ai/provider/yandex.ts` 在响应中给这类 ID 加标记，在请求中还原。
+**Yandex 的工具调用 ID 由通用修复处理。** YandexGPT 以函数名作为调用 ID。[唯一的工具调用 ID](../bug-fix/2026-12-01-unique-tool-call-ids.md) 与其他 chat completions 服务器一起覆盖它。
 
 **模型列表来自各服务端。** 只保留对话模型。上下文窗口优先取自列表，Yandex 和 MWS 则取自文档。工具能力来自目录或服务端文档；没有该能力的模型标记为“工具支持未确认”，而不是隐藏。
 
@@ -28,7 +28,6 @@ Era 面向俄罗斯市场，但用户只能通过自建服务商来连接俄罗�
 - 把完整的 `gpt://` URI 存为模型 ID：更换目录后过期，而且 ID 中的 `//` 会进入 DataApi 路径。
 - 在代码里根据裸主机名拼出 MWS 地址：用户看不到项目填到了哪里。
 - 隐藏未确认支持工具的模型：列表给出的信息不足以断定它们不支持。
-- 在网关中为所有服务商生成唯一的工具调用 ID：影响全部服务商，需要单独决策。
 
 ## 影响
 
@@ -40,7 +39,7 @@ Era 面向俄罗斯市场，但用户只能通过自建服务商来连接俄罗�
 
 ## 验证
 
-- Regression — `src/main/ai/provider/__tests__/russianProviders.integration.test.ts`：在回环服务器上验证地址、请求头、参数、列表信息、重复的 Yandex ID 以及缺少目录的情况。
+- Regression — `src/main/ai/provider/__tests__/russianProviders.integration.test.ts`：在回环服务器上验证地址、请求头、参数、列表信息以及缺少目录的情况。
 - Regression — `src/main/enterprise/dialogist/__tests__/DialogistProvisioningService.test.ts`：下发配置不会改动这些服务商、它们的模型以及使用它们的智能体。
 - Regression — `reportSecrets.test.ts`：五个服务商的密钥以及 Yandex 和 MWS 密钥格式不会进入报告压缩包。
 - Regression — `failure.test.ts`、`toast.test.ts`、`ProviderApiSetupDialog.test.tsx`、`russianProviderOrderSeeder.test.ts`。

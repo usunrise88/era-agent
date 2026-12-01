@@ -1,5 +1,5 @@
 # Bilingual-pair consistency record (docs/dev/i18n/README.md).
 # After editing either side, update its counterpart and re-record with:
 #   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-12-01-era-russian-ai-providers.md
-2026-12-01-era-russian-ai-providers.md: 76ec5eb1f1b8f2d4372d3f4a2f5d6df3d289291d
-2026-12-01-era-russian-ai-providers.zh.md: 2fb0cff8377413a0bc4e2b2196875dd593c95f6e
+2026-12-01-era-russian-ai-providers.md: ac30e6cb44d844dd3393abac5d249a1de8d98479
+2026-12-01-era-russian-ai-providers.zh.md: 559ef41e974a9df7696dffa844885f6fd10b3f0a

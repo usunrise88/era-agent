@@ -965,6 +965,90 @@ describe('native Pi through the production gateway', () => {
     expect(requests).toHaveLength(2)
   })
 
+  async function openToolSession(runs: string[], settings?: PiSessionOptions['settings']) {
+    const binding = await createPiGatewayModelBinding(
+      { sessionId: 'session' },
+      providerService.getByProviderId('port'),
+      modelService.getByKey('port', 'wire-model')
+    )
+    const directory = tempDir('gateway-repeats')
+    return openSession({
+      ...binding,
+      cwd: directory,
+      agentDir: directory,
+      ...(settings && { settings }),
+      tools: [
+        defineTool({
+          name: 'echo',
+          label: 'Echo',
+          description: 'Echo input',
+          parameters: Type.Object({ text: Type.String() }),
+          async execute(_id, args) {
+            runs.push(args.text)
+            return { content: [{ type: 'text', text: args.text }], details: undefined }
+          }
+        })
+      ]
+    })
+  }
+
+  // Some servers name a call after its function. A repeated id once dropped the second call from history, so the
+  // model was asked the same thing hundreds of times and the tool ran each time.
+  it('keeps going when the server gives every tool call the same id', async () => {
+    const runs: string[] = []
+    call = (body) =>
+      (body.messages as Array<{ role: string }>).at(-1)!.role === 'tool' || requests.length > 8
+        ? { content: 'Done' }
+        : {
+            tool_calls: [
+              { index: 0, id: 'echo', type: 'function', function: { name: 'echo', arguments: '{"text":"x"}' } }
+            ]
+          }
+    session = await openToolSession(runs)
+
+    await sendUser('Run echo')
+    await sendUser('Run it again')
+
+    expect(requests).toHaveLength(4)
+    expect(runs).toHaveLength(2)
+    const history = requests.at(-1)!.messages as Array<{ tool_calls?: Array<{ id: string }>; tool_call_id?: string }>
+    // The server is sent its own ids back, one call and one result per turn.
+    expect(history.flatMap((message) => message.tool_calls?.map(({ id }) => id) ?? [])).toEqual(['echo', 'echo'])
+    expect(history.flatMap((message) => message.tool_call_id ?? [])).toEqual(['echo', 'echo'])
+  })
+
+  // The backstop for any other fault that would make an agent ask one thing forever, each ask billed.
+  it('passes one agent request to the provider no more than twelve times', async () => {
+    const send = async (question: string) => {
+      const response = await processMessage({
+        inputFormat: 'openai',
+        outputFormat: 'openai',
+        params: {
+          model: 'port:wire-model',
+          stream: true,
+          messages: [{ role: 'user', content: question }],
+          tools: [{ type: 'function', function: { name: 'echo', parameters: { type: 'object', properties: {} } } }]
+        },
+        agentContext: {
+          agentSessionId: 'looping-session',
+          reasoningEffort: 'default',
+          fastMode: false,
+          resolveUsage: () => undefined
+        }
+      })
+      await response.text()
+    }
+
+    const results: PromiseSettledResult<void>[] = []
+    for (let ask = 0; ask < 20; ask++) results.push(...(await Promise.allSettled([send('Run echo')])))
+
+    expect(requests).toHaveLength(12)
+    expect(results.filter(({ status }) => status === 'rejected')).toHaveLength(8)
+    // Another request from the same session still goes through.
+    await send('Something else')
+    expect(requests).toHaveLength(13)
+  })
+
   it('uses Cherry provider configuration for each native step, with one tool executor and one billing owner', async () => {
     const usages: unknown[] = []
     const toolInputs: string[] = []

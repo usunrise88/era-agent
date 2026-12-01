@@ -37,6 +37,7 @@ import { steerYieldFeature } from './steerYield'
 import { stripReasoningReplayFeature } from './stripReasoningReplay'
 import { terminalToolFailureFeature } from './terminalToolFailure'
 import { toolSchemaCompatibilityFeature } from './toolSchemaCompatibility'
+import { uniqueToolCallIdsFeature } from './uniqueToolCallIds'
 
 export const INTERNAL_FEATURES: readonly RequestFeature[] = [
   devtoolsFeature,
@@ -79,5 +80,7 @@ export const INTERNAL_FEATURES: readonly RequestFeature[] = [
   steerYieldFeature,
   // Hook only — `prepareStep` rewrites the in-flight prompt with a compacted
   // history when it crosses 80% of the context window (keeps each call under budget).
-  inLoopCompactionFeature
+  inLoopCompactionFeature,
+  // Its adapter runs closest to the model, so replay and compaction above only ever see unique ids.
+  uniqueToolCallIdsFeature
 ]

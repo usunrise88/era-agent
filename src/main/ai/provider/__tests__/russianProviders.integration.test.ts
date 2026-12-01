@@ -72,15 +72,6 @@ const toolCallStream = eventStream(
   { delta: {}, finish_reason: 'tool_calls' }
 )
 
-/** As YandexGPT streams one: whole, in one chunk, with the function's name as its id. */
-const namedCallStream = eventStream({
-  delta: {
-    role: 'assistant',
-    tool_calls: [{ index: 0, id: 'add', type: 'function', function: { name: 'add', arguments: '{"a":1,"b":2}' } }]
-  },
-  finish_reason: 'tool_calls'
-})
-
 beforeAll(async () => {
   server = createServer((request, response) => {
     let raw = ''
@@ -195,34 +186,6 @@ describe('Yandex AI Studio', () => {
     expect(request.body.tool_choice).toBe('auto')
     expect(request.body).not.toHaveProperty('stream_options')
     expect(toolCalls).toMatchObject([{ toolCallId: 'call-1', toolName: 'add', input: { a: 1, b: 2 } }])
-  })
-
-  it('gives a repeated YandexGPT call id a unique one and sends Yandex its own back', async () => {
-    stream = namedCallStream
-    const first = await chat(yandex(), 'yandexgpt/latest')
-    const second = await chat(yandex(), 'yandexgpt/latest')
-    const ids = [first, second].map((turn) => turn.toolCalls[0].toolCallId)
-
-    expect(ids[0]).not.toBe(ids[1])
-    expect(first.toolCalls).toMatchObject([{ toolName: 'add', input: { a: 1, b: 2 } }])
-
-    const history = await send(
-      yandex(),
-      'yandexgpt/latest',
-      ids.flatMap((toolCallId): ModelMessage[] => [
-        { role: 'assistant', content: [{ type: 'tool-call', toolCallId, toolName: 'add', input: {} }] },
-        {
-          role: 'tool',
-          content: [{ type: 'tool-result', toolCallId, toolName: 'add', output: { type: 'text', value: '3' } }]
-        }
-      ])
-    )
-    expect(history.request.body.messages).toMatchObject([
-      { role: 'assistant', tool_calls: [{ id: 'add' }] },
-      { role: 'tool', tool_call_id: 'add' },
-      { role: 'assistant', tool_calls: [{ id: 'add' }] },
-      { role: 'tool', tool_call_id: 'add' }
-    ])
   })
 
   it('keeps a full model URI as the user typed it', async () => {

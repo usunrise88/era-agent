@@ -13,8 +13,7 @@ import type { Provider } from '@shared/data/types/provider'
 import { PROVIDER_SETUP_MARK } from '@shared/utils/failure'
 
 import type { ProviderConfig } from '../types'
-import { customFetch } from '../utils/customFetch'
-import { tagYandexToolCallIds, toYandexRequestBody } from './yandex'
+import { toYandexRequestBody } from './yandex'
 
 export function requireProjectId(provider: Provider): string {
   const projectId = provider.settings.projectId?.trim()
@@ -45,7 +44,6 @@ export function adaptRussianProviderConfig(
       const folderId = requireProjectId(provider)
       settings.headers = { ...settings.headers, 'OpenAI-Project': folderId }
       settings.transformRequestBody = toYandexRequestBody(folderId)
-      settings.fetch = async (input, init) => tagYandexToolCallIds(await customFetch(input, init))
       break
     }
     case 'mws':

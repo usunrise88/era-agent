@@ -16,12 +16,25 @@ import { stripAnthropicBillingHeader } from './utils/anthropicBillingHeader'
 import { normalizeAnthropicToolHistory } from './utils/anthropicToolHistory'
 import { positionInlineSystemMessages } from './utils/inlineSystemMessages'
 import { applyAgentPromptCacheKey } from './utils/promptCacheKey'
+import { admitAgentRequest, MAX_IDENTICAL_AGENT_REQUESTS } from './utils/repeatedAgentRequests'
 
 const logger = loggerService.withContext('GatewayMessage')
 
 export async function prepareGatewayMessage(config: MessageConfig) {
   const incoming = readGatewayRequest(config)
   const { params, inputFormat, outputFormat, isInternalAnthropicAgentRequest, agentSessionId, asClientError } = incoming
+  if (
+    incoming.isInternalRequest &&
+    agentSessionId &&
+    !admitAgentRequest(agentSessionId, incoming.modelString, params)
+  ) {
+    logger.warn('Stopped an Agent repeating one request', { agentSessionId, modelAddress: incoming.modelString })
+    throw asClientError(
+      new Error(
+        `Blocked: the agent sent the model the same request ${MAX_IDENTICAL_AGENT_REQUESTS} times in a row. Send a new message to continue.`
+      )
+    )
+  }
   let effectiveParams = params
   const normalization = isInternalAnthropicAgentRequest
     ? normalizeAnthropicToolHistory((params as MessageCreateParams).messages)

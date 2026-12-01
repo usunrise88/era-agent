@@ -16,7 +16,7 @@ Era is a Russian-market product whose users could reach Russian model hosts only
 
 **Send only what a host documents.** `max_completion_tokens` for MWS and Cloud.ru; no `stop` for MWS; no `stream_options` and only `auto`/`none` tool choice for Yandex. Reasoning effort is sent only when the user picks one, and not at all to Cloud.ru and Just AI. The Caila adapter address takes no `/v1`.
 
-**Yandex tool call ids are made unique.** YandexGPT uses the function name as the id; a second call of a tool then failed the agent turn and the app repeated the model request hundreds of times. `src/main/ai/provider/yandex.ts` tags such ids in the response and restores them in the request.
+**Yandex tool call ids need the shared fix.** YandexGPT uses the function name as the id. [Unique tool call ids](../bug-fix/2026-12-01-unique-tool-call-ids.md) covers it with every other chat completions server.
 
 **Model lists come from each host.** Only chat models are kept. Context windows come from the list where it has them and from the documentation for Yandex and MWS. A model gets the tools capability from the catalog or from the host's documentation; one without it is marked "Tools unconfirmed" rather than hidden.
 
@@ -28,7 +28,6 @@ Era is a Russian-market product whose users could reach Russian model hosts only
 - Storing the full `gpt://` URI as the model id: stale after a folder change, and `//` in ids travels through DataApi paths.
 - Building the MWS address in code from a bare host: the user could not see where the project goes.
 - Hiding models without confirmed tool calling: the lists say too little to be sure they lack it.
-- Making tool call ids unique for every provider in the gateway: a change to all providers that needs its own decision.
 
 ## Consequences
 
@@ -40,7 +39,7 @@ Era is a Russian-market product whose users could reach Russian model hosts only
 
 ## Verification
 
-- Regression — `src/main/ai/provider/__tests__/russianProviders.integration.test.ts`: addresses, headers, parameters, listing facts, repeated Yandex ids and the missing folder on a loopback server.
+- Regression — `src/main/ai/provider/__tests__/russianProviders.integration.test.ts`: addresses, headers, parameters, listing facts and the missing folder on a loopback server.
 - Regression — `src/main/enterprise/dialogist/__tests__/DialogistProvisioningService.test.ts`: provisioning leaves these providers, their models and an agent on them untouched.
 - Regression — `reportSecrets.test.ts`: the five providers' keys and Yandex and MWS key shapes stay out of the report archive.
 - Regression — `failure.test.ts`, `toast.test.ts`, `ProviderApiSetupDialog.test.tsx`, `russianProviderOrderSeeder.test.ts`.
