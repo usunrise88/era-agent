@@ -104,9 +104,9 @@ preboot/
 │                        second instances. Runs after userData resolution so
 │                        dev instances with different profile roots or
 │                        userData suffixes use isolated locks.
-├── userDataLocation.ts  resolves userData (dev profile root, suffix, or
-│                        BootConfig) and exports the shared isUsableDataDir(p) validator
-│                        used by legacy profile detection
+├── userDataLocation.ts  resolves userData (dev profile root, suffix,
+│                        BootConfig, the build's own folder or portable data) and exports
+│                        the shared isUsableDataDir(p) validator used by legacy profile detection
 ├── chromiumFlags.ts     Chromium startup flags that must run before
 │                        app.whenReady()
 ├── crashTelemetry.ts    crashReporter + process-level error hooks +
@@ -133,6 +133,11 @@ preboot/
 
 The directory is intentionally flat. New domains add a sibling file rather
 than a subdirectory.
+
+An installed Era launch that still has to copy its profile out of the shared
+folders takes that folder's lock with `claimSourceProfile()` instead of
+`requireSingleInstance()`, and ends in `runOwnProfileMigration()` — both from
+`services/userDataRelocation/`.
 
 ### Development profile isolation
 

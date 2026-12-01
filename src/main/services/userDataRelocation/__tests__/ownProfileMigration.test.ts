@@ -1,0 +1,329 @@
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import fsp from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+import { setupTestDatabase } from '@test-helpers/db'
+import Database from 'better-sqlite3'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { PENDING_COPY_MARKER, PROFILE_RECORD_FILE } from '@main/core/paths/dataProfile'
+import type { RelocationProgress } from '@shared/types/userDataRelocation'
+
+const { electron, profileState, relaunchMock, windowState } = vi.hoisted(() => ({
+  electron: {
+    temp: '',
+    locked: true,
+    exit: vi.fn(),
+    showMessageBox: vi.fn()
+  },
+  profileState: new Map<'current', unknown>(),
+  relaunchMock: vi.fn(),
+  windowState: { progress: new Array<RelocationProgress>(), onRestart: undefined as undefined | (() => unknown) }
+}))
+
+vi.mock('electron', () => ({
+  app: {
+    getVersion: () => '0.4.2',
+    getLocale: () => 'ru-RU',
+    getPath: (key: string) => (key === 'temp' ? electron.temp : '/opt/era/era-agent'),
+    setPath: vi.fn(),
+    whenReady: () => Promise.resolve(),
+    requestSingleInstanceLock: () => electron.locked,
+    releaseSingleInstanceLock: vi.fn()
+  },
+  dialog: { showMessageBox: electron.showMessageBox }
+}))
+vi.mock('@application', () => ({
+  application: {
+    getPath: (key: string) =>
+      key === 'app.database.file' ? '/x/Data/cherrystudio.sqlite' : '/x/data-reset.pending.json',
+    relaunch: relaunchMock,
+    forceExit: electron.exit
+  }
+}))
+vi.mock('@main/core/paths/constants', () => ({
+  get DATA_PROFILE() {
+    return profileState.get('current')
+  }
+}))
+vi.mock('@main/i18n', () => ({ resolveStartupLanguage: () => 'ru-RU', t: (key: string) => key }))
+vi.mock('../window', () => ({
+  openUserDataRelocationWindow: (options: { onRestart: () => unknown }) => {
+    windowState.onRestart = options.onRestart
+    return {
+      waitForReady: () => Promise.resolve(),
+      updateProgress: (progress: RelocationProgress) => windowState.progress.push(progress),
+      hasWindow: () => true,
+      isUnavailable: () => false,
+      close: vi.fn()
+    }
+  }
+}))
+
+const { claimSourceProfile, migrateProfile, runOwnProfileMigration } = await import('../ownProfileMigration')
+
+type Profile = Parameters<typeof migrateProfile>[0]
+
+const EXECUTABLE = '/opt/era/era-agent'
+const dbh = setupTestDatabase()
+
+let root: string
+let profile: Profile
+
+const write = (file: string, content: string) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, content)
+}
+const read = (...segments: string[]) => fs.readFileSync(path.join(...segments), 'utf8')
+const exists = (...segments: string[]) => fs.existsSync(path.join(...segments))
+
+/** Every file under a folder with a hash of its content. */
+function snapshot(directory: string): Record<string, string> {
+  return Object.fromEntries(
+    (fs.readdirSync(directory, { recursive: true }) as string[])
+      .filter((entry) => fs.statSync(path.join(directory, entry)).isFile())
+      .sort()
+      .map((entry) => [
+        entry,
+        createHash('sha256')
+          .update(fs.readFileSync(path.join(directory, entry)))
+          .digest('hex')
+      ])
+  )
+}
+
+const run = (publish = vi.fn()) => migrateProfile(profile, publish)
+
+const expectNothingCreated = () => {
+  for (const folder of [profile.target.userData, profile.target.home]) {
+    expect(exists(folder)).toBe(false)
+    expect(exists(`${folder}.migrating`)).toBe(false)
+  }
+}
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'profile-migration-'))
+  const source = { userData: path.join(root, 'CherryStudio'), home: path.join(root, '.cherrystudio') }
+  profile = {
+    kind: 'migrate',
+    source,
+    target: { userData: path.join(root, 'EraAgent'), home: path.join(root, '.era-agent') },
+    copyUserData: true
+  }
+  write(path.join(source.userData, 'Local State'), '{"os_crypt":{"encrypted_key":"invented"}}')
+  write(path.join(source.userData, 'Credentials', 'enterprise', 'dialogist-credentials.json'), '{"version":1}')
+  write(path.join(source.userData, 'Data', 'Files', 'note.txt'), 'invented file')
+  write(path.join(source.userData, 'Cache', 'chunk'), 'rebuildable')
+  write(path.join(source.userData, 'lockfile'), '')
+  write(path.join(source.home, 'config', 'mcp', 'oauth', 'tokens.json'), '{"token":"invented"}')
+  write(path.join(source.home, 'cache', 'uv', 'wheel'), 'rebuildable')
+
+  dbh.sqlite
+    .prepare(`INSERT INTO preference (scope, key, value, created_at, updated_at) VALUES ('default', ?, ?, 0, 0)`)
+    .run('feature.notes.path', JSON.stringify(path.join(source.userData, 'Data', 'Notes')))
+  dbh.sqlite.prepare('VACUUM INTO ?').run(path.join(source.userData, 'Data', 'cherrystudio.sqlite'))
+
+  electron.temp = root
+  electron.locked = true
+  windowState.progress = []
+  windowState.onRestart = undefined
+  electron.exit.mockReset()
+  electron.showMessageBox.mockReset()
+  relaunchMock.mockReset()
+  profileState.set('current', profile)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  fs.rmSync(root, { recursive: true, force: true })
+})
+
+describe('migrateProfile', () => {
+  it('copies the data, repoints stored paths and leaves the previous folders untouched', async () => {
+    const before = [snapshot(profile.source.userData), snapshot(profile.source.home)]
+
+    await run()
+
+    const { userData, home } = profile.target
+    expect([snapshot(profile.source.userData), snapshot(profile.source.home)]).toEqual(before)
+    expect(read(userData, 'Local State')).toContain('invented')
+    expect(read(userData, 'Data', 'Files', 'note.txt')).toBe('invented file')
+    expect(exists(userData, 'Credentials', 'enterprise', 'dialogist-credentials.json')).toBe(true)
+    expect(read(home, 'config', 'mcp', 'oauth', 'tokens.json')).toContain('invented')
+    expect([exists(userData, 'Cache'), exists(userData, 'lockfile'), exists(home, 'cache')]).toEqual([
+      false,
+      false,
+      false
+    ])
+    expect(JSON.parse(read(home, PROFILE_RECORD_FILE))).toMatchObject({ origin: 'migrated', from: profile.source })
+    expect(exists(userData, PENDING_COPY_MARKER)).toBe(false)
+    expect([exists(`${userData}.migrating`), exists(`${home}.migrating`)]).toEqual([false, false])
+
+    const copy = new Database(path.join(userData, 'Data', 'cherrystudio.sqlite'), { readonly: true })
+    const stored = copy.prepare("SELECT value FROM preference WHERE key = 'feature.notes.path'").pluck().get()
+    copy.close()
+    expect(JSON.parse(stored as string)).toBe(path.join(userData, 'Data', 'Notes'))
+  })
+
+  it('keeps a user-chosen data folder where it is and moves the home folder with the choice', async () => {
+    const chosen = profile.source.userData
+    profile = { ...profile, copyUserData: false }
+    const mapping = { 'app.user_data_path': { [EXECUTABLE]: chosen } }
+    write(path.join(profile.source.home, 'boot-config.json'), JSON.stringify(mapping))
+
+    await run()
+
+    expect(exists(profile.target.userData)).toBe(false)
+    expect(JSON.parse(read(profile.target.home, 'boot-config.json'))).toEqual(mapping)
+  })
+
+  it('forgets a saved choice of the shared folder, which would lead straight back', async () => {
+    write(
+      path.join(profile.source.home, 'boot-config.json'),
+      JSON.stringify({ 'app.user_data_path': { [EXECUTABLE]: profile.source.userData, '/other': '/kept' } })
+    )
+
+    await run()
+
+    expect(JSON.parse(read(profile.target.home, 'boot-config.json'))['app.user_data_path']).toEqual({
+      '/other': '/kept'
+    })
+  })
+
+  it('creates nothing when the disk is too small', async () => {
+    vi.spyOn(fsp, 'statfs').mockResolvedValue({ bsize: 1, bavail: 10 } as never)
+
+    await expect(run()).rejects.toThrow('not enough free space')
+
+    expectNothingCreated()
+  })
+
+  it('removes its copy when a database is damaged', async () => {
+    fs.writeFileSync(
+      path.join(profile.source.userData, 'Data', 'agents.sqlite'),
+      Buffer.concat([Buffer.from('SQLite format 3\u0000'), Buffer.alloc(200, 7)])
+    )
+
+    await expect(run()).rejects.toThrow()
+
+    expectNothingCreated()
+  })
+
+  it('gives up when another program writes into the data during the copy', async () => {
+    const publish = vi.fn((stage: string) => {
+      if (stage === 'copying') fs.appendFileSync(path.join(profile.source.userData, 'Local State'), 'x')
+    })
+
+    await expect(run(publish)).rejects.toThrow('changed while it was being copied')
+
+    expectNothingCreated()
+  })
+
+  it('starts an interrupted move over, discarding what it left behind', async () => {
+    const stage = `${profile.target.userData}.migrating`
+    write(
+      path.join(stage, 'owner.json'),
+      JSON.stringify({ kind: 'era-profile-migration', pid: 1, appVersion: '0.4.2', interrupted: 0 })
+    )
+    write(path.join(stage, 'payload', 'half-copied'), 'x')
+    write(path.join(profile.target.userData, PENDING_COPY_MARKER), '')
+    write(path.join(profile.target.userData, 'stale'), 'x')
+
+    await run()
+
+    expect([exists(profile.target.userData, 'stale'), exists(profile.target.userData, 'half-copied')]).toEqual([
+      false,
+      false
+    ])
+    expect(exists(profile.target.userData, 'Data', 'Files', 'note.txt')).toBe(true)
+    expect(exists(stage)).toBe(false)
+  })
+
+  it('stops retrying a move that keeps dying, and says so every time', async () => {
+    const stage = `${profile.target.userData}.migrating`
+    write(
+      path.join(stage, 'owner.json'),
+      JSON.stringify({ kind: 'era-profile-migration', pid: 1, appVersion: '0.4.2', interrupted: 2 })
+    )
+    write(path.join(stage, 'payload', 'half-copied'), 'x')
+
+    await expect(run()).rejects.toThrow('interrupted')
+    await expect(run()).rejects.toThrow('interrupted')
+
+    expect(exists(stage, 'payload')).toBe(false)
+    expect(exists(profile.target.userData)).toBe(false)
+  })
+
+  it('never removes a folder it did not create', async () => {
+    write(path.join(`${profile.target.home}.migrating`, 'someone-else'), 'x')
+    await expect(run()).rejects.toThrow('unexpected folder')
+    expect(exists(`${profile.target.home}.migrating`, 'someone-else')).toBe(true)
+
+    fs.rmSync(`${profile.target.home}.migrating`, { recursive: true })
+    write(path.join(profile.target.userData, 'someone-else'), 'x')
+    await expect(run()).rejects.toThrow('not empty')
+    expect(read(profile.target.userData, 'someone-else')).toBe('x')
+  })
+})
+
+describe('runOwnProfileMigration', () => {
+  const start = async () => {
+    claimSourceProfile()
+    return runOwnProfileMigration()
+  }
+  const relaunchArgs = () => relaunchMock.mock.calls.map(([options]) => options.args as string[])
+
+  it('does nothing outside a migration launch', async () => {
+    profileState.set('current', { kind: 'shared' })
+    await expect(runOwnProfileMigration()).resolves.toBe('skipped')
+  })
+
+  it('copies nothing while another program holds the data, and offers to retry', async () => {
+    electron.locked = false
+    electron.showMessageBox.mockResolvedValue({ response: 0 })
+
+    await expect(start()).resolves.toBe('handled')
+
+    expect(electron.showMessageBox.mock.calls[0][0]).toMatchObject({
+      message: 'dialog.profile_migration.busy_title'
+    })
+    expect(relaunchArgs()).toHaveLength(1)
+    expect(relaunchArgs()[0]).not.toContain('--keep-shared-profile')
+    expectNothingCreated()
+  })
+
+  it('only quits when the user gives up on a busy folder', async () => {
+    electron.locked = false
+    electron.showMessageBox.mockResolvedValue({ response: 1 })
+
+    await start()
+
+    expect(electron.exit).toHaveBeenCalledWith(0)
+    expect(relaunchMock).not.toHaveBeenCalled()
+  })
+
+  it('relaunches into the new folders after a successful move', async () => {
+    await start()
+
+    expect(exists(profile.target.home, PROFILE_RECORD_FILE)).toBe(true)
+    expect(relaunchArgs()[0]).not.toContain('--keep-shared-profile')
+  })
+
+  it('shows why the move failed and continues on the previous folders', async () => {
+    vi.spyOn(fsp, 'statfs').mockResolvedValue({ bsize: 1, bavail: 10 } as never)
+
+    await start()
+
+    expect(windowState.progress.at(-1)).toMatchObject({
+      stage: 'failed',
+      error: 'dialog.profile_migration.no_space'
+    })
+    expect(relaunchMock).not.toHaveBeenCalled()
+
+    windowState.onRestart!()
+    expect(relaunchArgs()[0]).toContain('--keep-shared-profile')
+    expectNothingCreated()
+  })
+})

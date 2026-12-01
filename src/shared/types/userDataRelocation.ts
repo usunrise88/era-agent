@@ -33,6 +33,19 @@ export const UserDataRelocationIpcChannels = {
 
 export type RelocationStage = 'preparing' | 'copying' | 'committing' | 'completed' | 'failed'
 
+/** Translated texts for a move other than a user-requested relocation. */
+export interface RelocationScreen {
+  title: string
+  preparing: string
+  copying: string
+  committing: string
+  failedTitle: string
+  failedDescription: string
+  continueLabel: string
+  from: string
+  to: string
+}
+
 export interface RelocationProgress {
   stage: RelocationStage
   from: string
@@ -40,4 +53,5 @@ export interface RelocationProgress {
   bytesCopied: number
   bytesTotal: number
   error?: string
+  screen?: RelocationScreen
 }

@@ -37,6 +37,7 @@ interface FsStubOptions {
   accessSyncImpl?: (p: string, mode?: number) => void
   statSyncImpl?: (p: string) => { isDirectory: () => boolean; isFile: () => boolean }
   cpSyncImpl?: (src: string, dst: string, opts?: unknown) => void
+  readFileSyncImpl?: (p: string) => string
 }
 
 type BootConfigStore = {
@@ -134,7 +135,7 @@ function stubFs(opts: FsStubOptions = {}) {
         writeFile: vi.fn(),
         mkdir: vi.fn()
       },
-      readFileSync: vi.fn(),
+      readFileSync: vi.fn(opts.readFileSyncImpl),
       writeFileSync: vi.fn(),
       mkdirSync
     }
@@ -154,6 +155,8 @@ beforeEach(() => {
   bootConfigGetMock.mockReset()
   bootConfigSetMock.mockReset()
   bootConfigPersistMock.mockReset()
+  // Upstream folder behaviour; Era's own data folder has its own cases below.
+  vi.stubGlobal('__APP_BRAND__', 'cherry')
 })
 
 afterEach(() => {
@@ -169,6 +172,7 @@ afterEach(() => {
   // previous test's vi.doMock registration is naturally overwritten by
   // the next test's, and resetModules() guarantees re-evaluation.
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 
 describe('getNormalizedExecutablePath', () => {
@@ -458,6 +462,34 @@ describe('resolveUserDataLocation', () => {
 
   // The BootConfig commit itself moved to services/userDataRelocation and is
   // covered there (execution.test.ts) through the full relocation flow.
+  describe('installed Era with no earlier Era data', () => {
+    const exePath = resolvePath('/mock/exe')
+    const load = async (store: BootConfigStore) => {
+      vi.stubGlobal('__APP_BRAND__', 'era')
+      stubConstants({ isLinux: false, isWin: true, isPortable: false })
+      stubElectron({ exePath })
+      stubBootConfig(store)
+      const missing = () => {
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+      }
+      stubFs({ existsSyncImpl: () => false, readFileSyncImpl: missing })
+      return loadModule()
+    }
+
+    it('uses a data folder of its own instead of the shared default', async () => {
+      const { resolveUserDataLocation } = await load({})
+      resolveUserDataLocation()
+      expect(setPathMock.mock.calls).toEqual([['userData', join(resolvePath('/mock/unknown'), 'EraAgent')]])
+    })
+
+    it('still honours a folder the user chose', async () => {
+      const custom = resolvePath('/custom/data')
+      const { resolveUserDataLocation } = await load({ 'app.user_data_path': { [exePath]: custom } })
+      resolveUserDataLocation()
+      expect(setPathMock.mock.calls).toEqual([['userData', custom]])
+    })
+  })
+
   describe('relocation state handling', () => {
     it('resolveUserDataLocation does not execute a pending relocation', async () => {
       stubConstants({ isLinux: false, isWin: false, isPortable: false })

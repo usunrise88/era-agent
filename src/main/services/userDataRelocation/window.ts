@@ -28,6 +28,7 @@ export interface UserDataRelocationWindow {
 interface OpenRelocationWindowOptions {
   getProgress(): RelocationProgress | null
   onRestart(): boolean | Promise<boolean>
+  height?: number
 }
 
 /**
@@ -90,7 +91,7 @@ export function openUserDataRelocationWindow(options: OpenRelocationWindowOption
 
   window = new BrowserWindow({
     width: 560,
-    height: 380,
+    height: options.height ?? 380,
     resizable: false,
     maximizable: false,
     minimizable: true,

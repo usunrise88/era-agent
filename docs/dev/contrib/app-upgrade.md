@@ -3,6 +3,8 @@ description: How clients check for updates through the managed release service, 
 sources:
   - src/main/services/AppUpdaterService.ts
   - src/main/services/eraUpdate
+  - src/main/core/paths/dataProfile.ts
+  - src/main/services/userDataRelocation/ownProfileMigration.ts
   - electron-builder.era.config.cjs
   - .github/workflows/release-era-win.yml
   - resources/cherry-studio/release-history.json
@@ -87,6 +89,21 @@ History loading and failure never disable installation. Available target notes r
 Era publishes to the GitHub releases of `usunrise88/era-agent` and never asks `releases.cherry-ai.com`. Its update requests carry only `User-Agent`, `Cache-Control` and a nil `x-user-staging-id` (electron-updater would otherwise send a per-install UUID); there is no `Client-Id`, region lookup or update analytics event.
 
 Downloaded updates and the installer copy used for differential downloads live in `%LOCALAPPDATA%\era-agent-updater`. electron-builder would derive `cherrystudio-updater` from the package name, which Era shares with Cherry Studio, so `scripts/packaging/era-before-pack.js` overrides the name for both `app-update.yml` and the NSIS installer. Updating from 0.4.1 works because the running build downloads into its own old folder and only the installed one reads the new name; its first differential download has no cached installer there and the old folder is left in place.
+
+### Data folders
+
+Since 0.4.2 an installed Era keeps its data apart from Cherry Studio. Portable and Cherry builds, dev runs and `--user-data-dir` are unchanged.
+
+| | Up to 0.4.1, shared with Cherry Studio | Installed Era since 0.4.2 |
+| --- | --- | --- |
+| userData (database, files, sign-in, Chromium state, logs) | `%APPDATA%\CherryStudio` | `%APPDATA%\EraAgent` |
+| Home (BootConfig, MCP tokens and memory, binaries) | `~/.cherrystudio` | `~/.era-agent` |
+| Temporary files | `%TEMP%\CherryStudio` | `%TEMP%\EraAgent` |
+| AppUserModelId, autostart entry | `com.kangfenmao.CherryStudio` | `ru.era-platform.agent` |
+
+A folder the user chose (`app.user_data_path`) stays; only the home folder moves. Data is copied once, at the first launch that finds installed Era's own traces in the old folder: a `0.x` install line in `version.log`, or a Dialogist ID credentials file. Without them the new folders start empty. The old folders are never written to or removed; [the relocation service](../../../src/main/services/userDataRelocation/README.md#own-profile-migration) describes the copy.
+
+Going back to a version before 0.4.2 returns to the old folders, so the data is as it was before the copy; what was created later stays in the new folders and returns on the next upgrade. Nothing done in the old version is carried over. The version picker warns about this.
 
 ### Release layout
 

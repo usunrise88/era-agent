@@ -8,6 +8,20 @@ Owns userData relocation end to end: validating a requested target directory, pe
 
 Relocation gets a dedicated launch: the request is persisted to BootConfig, the app relaunches, and the next launch — with the previous process fully exited and the source tree quiescent — copies or switches the whole directory, commits, and relaunches into the new location. A relocation launch never continues into lifecycle bootstrap.
 
+## Own-profile migration
+
+Installed Era up to 0.4.1 shared userData and the home folder with Cherry Studio. `core/paths/dataProfile.ts` decides at the earliest import whether this launch still has to copy them; if so, `ownProfileMigration.ts` makes it a dedicated launch that reuses the relocation window.
+
+1. `claimSourceProfile()` takes the single-instance lock of the folder being copied, then points Chromium at a scratch folder, so Cherry Studio or an older Era cannot open the data and nothing is written into it. While another process holds the lock, the user is asked to close it and retry.
+2. The folders are listed and free space is checked. Each is copied into `<target>.migrating/payload`; Chromium caches, lock files and the home's `cache` are left out, and symlinks are followed.
+3. The source must list the same files, sizes and times after the copy as before, and the copy the same files and sizes.
+4. In the copy only, stored paths under the old folders are rewritten (`profileDatabases.ts`) and every database under `Data/` passes `integrity_check`. Managed agent workspaces keep their old paths on purpose: `relocateSystemWorkspaces` moves them with their native history at startup.
+5. userData is renamed into place with a pending marker, then the home folder, which carries `profile.json`. That rename is the commit.
+
+A failure removes the copy, shows the reason and relaunches on the old folders with `--keep-shared-profile`; the next normal start tries again. An interrupted copy is discarded and restarted; after three interruptions in a row the version stays on the old folders. Only folders carrying this code's owner file or pending marker are ever removed.
+
+A user-chosen userData is not copied or rewritten; only the home folder moves.
+
 ## Module map
 
 | File | Role |
@@ -18,6 +32,9 @@ Relocation gets a dedicated launch: the request is persisted to BootConfig, the 
 | `validation.ts` | shared path validation: request assertions, protected-tree rules, path primitives |
 | `window.ts` | dedicated pre-lifecycle BrowserWindow controller |
 | `types.ts` | domain aliases over the shared BootConfig schema |
+| `ownProfileMigration.ts` | the own-profile launch: lock, busy dialog, copy transaction, commit, relaunch |
+| `profileCopy.ts` | listing, copying, comparing and the free-space check |
+| `profileDatabases.ts` | stored-path rewriting and integrity checks on the copy |
 | `index.ts` | barrel — the only import surface for code outside this directory |
 
 Internal dependency direction (acyclic): `execution → skillExports, validation, window, types`; `skillExports → validation`; `request → validation, types`; `validation → types`. Externally both faces depend downward on `core/preboot/userDataLocation` and `data/bootConfig`.

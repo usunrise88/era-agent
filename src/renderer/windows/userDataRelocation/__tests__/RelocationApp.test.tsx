@@ -42,6 +42,33 @@ describe('RelocationApp', () => {
     expect(screen.getByText('/new/data')).toBeInTheDocument()
   })
 
+  it('speaks in the texts a brand move brings and wears the brand theme', () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as never
+    const texts = {
+      title: 'Moving your data',
+      preparing: 'Checking',
+      copying: 'Copying your data',
+      committing: 'Checking the copy',
+      failedTitle: 'Not moved',
+      failedDescription: 'Stays on the previous folder',
+      continueLabel: 'Continue',
+      from: 'Previous folder',
+      to: 'New folder'
+    }
+    useRelocationProgressMock.mockReturnValue({
+      progress: makeProgress('failed', { error: 'disk full', screen: texts }),
+      restart: restartMock
+    })
+
+    render(<RelocationApp />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(screen.getByText('Not moved')).toBeInTheDocument()
+    expect(screen.getByText('Previous folder')).toBeInTheDocument()
+    expect(document.documentElement.getAttribute('data-brand')).toBe('era')
+    expect(restartMock).toHaveBeenCalledOnce()
+  })
+
   it('offers restart after a completed relocation', () => {
     useRelocationProgressMock.mockReturnValue({ progress: makeProgress('completed'), restart: restartMock })
 

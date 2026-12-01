@@ -1,7 +1,10 @@
 import { CircleCheck, Loader2, XCircle } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@cherrystudio/ui'
+import { getBrandAssets } from '@renderer/components/brand/brandAssets'
+import { getActiveBrandId } from '@shared/utils/brand'
 
 import { useRelocationProgress } from './hooks/useRelocationProgress'
 
@@ -9,22 +12,35 @@ const RelocationApp = () => {
   const { t } = useTranslation()
   const { progress, restart } = useRelocationProgress()
   const stage = progress?.stage
+  // The brand's own move brings main's texts and wears its theme; a relocation keeps the plain one.
+  const texts = progress?.screen
+  useEffect(() => {
+    if (!texts) return
+    const root = document.documentElement
+    root.setAttribute('data-brand', getActiveBrandId())
+    root.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches)
+  }, [texts])
 
   return (
     <div className="flex h-screen w-screen flex-col bg-background text-foreground">
-      <header className="relative flex h-11 shrink-0 items-center justify-center border-b border-border [-webkit-app-region:drag]">
-        <h1 className="text-sm font-medium text-foreground">{t('relocation.title')}</h1>
+      <header className="relative flex h-11 shrink-0 items-center justify-center gap-2 border-b border-border [-webkit-app-region:drag]">
+        {texts && <img src={getBrandAssets().appIcon} alt="" className="size-5 rounded" />}
+        <h1 className="text-sm font-medium text-foreground">{texts?.title ?? t('relocation.title')}</h1>
       </header>
 
       <main className="flex min-h-0 flex-1 justify-center px-8 py-6 [-webkit-app-region:no-drag]">
         <div className="flex h-full w-full max-w-[420px] flex-col">
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4">
             {!progress && <Spinner label={t('relocation.preparing')} />}
-            {stage === 'preparing' && <Spinner label={t('relocation.preparing')} />}
+            {stage === 'preparing' && <Spinner label={texts?.preparing ?? t('relocation.preparing')} />}
             {stage === 'copying' && progress && (
-              <Copying label={t('relocation.copying')} copied={progress.bytesCopied} total={progress.bytesTotal} />
+              <Copying
+                label={texts?.copying ?? t('relocation.copying')}
+                copied={progress.bytesCopied}
+                total={progress.bytesTotal}
+              />
             )}
-            {stage === 'committing' && <Spinner label={t('relocation.committing')} />}
+            {stage === 'committing' && <Spinner label={texts?.committing ?? t('relocation.committing')} />}
             {stage === 'completed' && (
               <Completion
                 title={t('relocation.completed.title')}
@@ -35,9 +51,9 @@ const RelocationApp = () => {
             )}
             {stage === 'failed' && (
               <Failure
-                title={t('relocation.failed.title')}
-                description={t('relocation.failed.description')}
-                buttonLabel={t('relocation.restart_failure')}
+                title={texts?.failedTitle ?? t('relocation.failed.title')}
+                description={texts?.failedDescription ?? t('relocation.failed.description')}
+                buttonLabel={texts?.continueLabel ?? t('relocation.restart_failure')}
                 error={progress?.error}
                 onRestart={restart}
               />
@@ -46,8 +62,8 @@ const RelocationApp = () => {
 
           {progress && (
             <Paths
-              fromLabel={t('relocation.from')}
-              toLabel={t('relocation.to')}
+              fromLabel={texts?.from ?? t('relocation.from')}
+              toLabel={texts?.to ?? t('relocation.to')}
               from={progress.from}
               to={progress.to}
             />
@@ -71,7 +87,7 @@ const Copying = ({ label, copied, total }: { label: string; copied: number; tota
 
   return (
     <div className="flex w-full max-w-[360px] flex-col items-center gap-3">
-      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-center text-sm text-muted-foreground">{label}</p>
       <div className="h-2 w-full overflow-hidden rounded-full bg-border">
         {hasTotal ? (
           <div

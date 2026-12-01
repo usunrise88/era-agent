@@ -58,6 +58,8 @@ export interface BrandProfile {
   }
   readonly hasVideoBackdrop: boolean
   readonly hasVideoSpinner: boolean
+  /** Folders of an installed build that keeps its data apart from Cherry Studio; null shares the upstream ones. */
+  readonly ownDataDirs: { readonly userData: string; readonly home: string } | null
   /** Language the app starts in before the user picks one in settings. */
   readonly defaultLanguage: 'ru-RU' | 'en-US'
   /** Cherry follows the OS locale; a localized product pins its own language instead. */
@@ -133,6 +135,7 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     },
     hasVideoBackdrop: true,
     hasVideoSpinner: true,
+    ownDataDirs: { userData: 'EraAgent', home: '.era-agent' },
     defaultLanguage: 'ru-RU',
     followSystemLanguage: false,
     features: {
@@ -178,6 +181,7 @@ export const BRAND_PROFILES: Readonly<Record<BrandId, BrandProfile>> = {
     },
     hasVideoBackdrop: false,
     hasVideoSpinner: false,
+    ownDataDirs: null,
     defaultLanguage: 'en-US',
     followSystemLanguage: true,
     features: {
