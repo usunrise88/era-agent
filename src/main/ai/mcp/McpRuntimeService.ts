@@ -19,7 +19,7 @@ import {
   ElicitRequestURLParamsSchema,
   ElicitResultSchema
 } from '@modelcontextprotocol/core'
-import { app } from 'electron'
+import { app, net } from 'electron'
 import { v4 as uuidv4 } from 'uuid'
 import * as z from 'zod'
 
@@ -42,6 +42,7 @@ import type { InputFor, WindowId } from '@shared/ipc/types'
 import type { McpPrompt, McpResource, McpServerLogEntry } from '@shared/types/mcp'
 import type { McpAppReference } from '@shared/types/mcpApp'
 import type { McpSkillEntry } from '@shared/types/mcpSkills'
+import { classifyFailure, type FailureKind } from '@shared/utils/failure'
 import type { BuiltinMcpServerName } from '@shared/utils/mcp'
 import { isSensitiveKey, REDACTED, redactSecretText } from '@shared/utils/redaction'
 import { safeSerialize } from '@shared/utils/serialize'
@@ -129,12 +130,33 @@ const mcpStatusCacheKey = (serverId: string): SharedCacheKey => `mcp.status.${se
 const MCP_CONNECT_TIMEOUT_FLOOR_MS = 180_000
 const MCP_CONNECT_RETRY_BASE_MS = 10_000
 const MCP_CONNECT_MAX_ATTEMPTS = 5
+const MCP_RECOVERY_POLL_MS = 30_000
+const MCP_RECOVERY_PROBE_TIMEOUT_MS = 10_000
+/** Failures that mean the server was never reached, not that it answered badly. */
+const UNREACHED_KINDS: ReadonlySet<FailureKind> = new Set(['offline', 'network', 'timeout', 'proxy', 'certificate'])
 
 interface ConnectFailure {
+  serverId: string
   error: unknown
   attempts: number
   retryAt: number
   interactive: boolean
+  /** The next time the server is reachable again earns it another attempt. */
+  unreachable: boolean
+}
+
+/** Any answer but a gateway error or a proxy asking for a password: the way to the server is open. */
+async function isReachable(url: string): Promise<boolean> {
+  try {
+    const response = await net.fetch(url, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(MCP_RECOVERY_PROBE_TIMEOUT_MS)
+    })
+    void response.body?.cancel().catch(() => undefined)
+    return response.status < 500 && response.status !== 407
+  } catch {
+    return false
+  }
 }
 
 function canAuthorizeInteractively(requestContext?: McpInteractionContext | null): boolean {
@@ -239,6 +261,7 @@ export class McpRuntimeService extends BaseService {
   private pendingProbes = new Map<string, Promise<McpConnection | undefined>>()
   // Keyed by server key, so a config change starts fresh; restart/stop/remove clear it.
   private connectFailures = new Map<string, ConnectFailure>()
+  private wasOnline = true
   private removedServerIds = new Set<string>()
   private pendingRemovals = new Map<string, Promise<void>>()
   private activeToolCalls = new Map<string, Set<ActiveToolCall>>()
@@ -261,6 +284,7 @@ export class McpRuntimeService extends BaseService {
 
   protected async onInit(): Promise<void> {
     this.stopping = false
+    this.registerInterval(() => this.recoverConnections(), MCP_RECOVERY_POLL_MS)
     this.registerDisposable(
       mcpServerService.onChanged((serverId) => {
         const server = mcpServerService.findByIdOrName(serverId)
@@ -310,17 +334,27 @@ export class McpRuntimeService extends BaseService {
 
     const lastError =
       state === 'error' ? (error instanceof Error ? error.message : String(error ?? 'Unknown error')) : undefined
+    const retryStopped =
+      state === 'error' &&
+      [...this.connectFailures.values()].some((f) => f.serverId === serverId && f.retryAt === Infinity)
     const cacheService = application.get('CacheService')
     const key = mcpStatusCacheKey(serverId)
     const current = cacheService.getShared(key) as McpRuntimeStatus | undefined
-    if (current && current.state === state && current.lastError === lastError && current.authorizing === authorizing)
+    if (
+      current &&
+      current.state === state &&
+      current.lastError === lastError &&
+      current.authorizing === authorizing &&
+      Boolean(current.retryStopped) === retryStopped
+    )
       return
 
     cacheService.setShared(key, {
       state,
       lastCheckedAt: Date.now(),
       ...(lastError !== undefined ? { lastError } : {}),
-      ...(authorizing ? { authorizing } : {})
+      ...(authorizing ? { authorizing } : {}),
+      ...(retryStopped ? { retryStopped } : {})
     } satisfies McpRuntimeStatus)
   }
 
@@ -584,13 +618,73 @@ export class McpRuntimeService extends BaseService {
     const serverKey = this.getServerKey(server)
     const attempts = (this.connectFailures.get(serverKey)?.attempts ?? 0) + 1
     const retryAt = Date.now() + connectRetryDelayMs(error, attempts)
-    this.connectFailures.set(serverKey, { error, attempts, retryAt, interactive })
+    const unreachable = UNREACHED_KINDS.has(classifyFailure(error, 'mcp'))
+    this.connectFailures.set(serverKey, { serverId: server.id, error, attempts, retryAt, interactive, unreachable })
     getServerLogger(server).warn('MCP connection retry gate updated', {
       error,
       attempts,
       retryAt: Number.isFinite(retryAt) ? retryAt : undefined,
       retryStopped: !Number.isFinite(retryAt)
     })
+    // Said once, when the attempts run out. A refused sign-in shows in the status instead.
+    if (attempts === MCP_CONNECT_MAX_ATTEMPTS && connectRetryDelayMs(error, 1) !== Infinity) {
+      application
+        .get('IpcApiService')
+        .broadcastToType(WindowType.Main, 'mcp.server.retries_stopped', { serverId: server.id, name: server.name })
+    }
+  }
+
+  /**
+   * Connects remote servers again once the network, or the server itself, is back. Without this a
+   * server that used up its attempts stays disconnected until it is restarted by hand.
+   */
+  private async recoverConnections(): Promise<void> {
+    const online = net.isOnline()
+    const cameBack = online && !this.wasOnline
+    this.wasOnline = online
+    if (!online) return
+
+    for (const [serverKey, failure] of [...this.connectFailures]) {
+      // An authorization or client error waits for the person; another attempt cannot change it.
+      if (connectRetryDelayMs(failure.error, 1) === Infinity) continue
+      let url: string | undefined
+      try {
+        const server = this.getServerById(failure.serverId)
+        if (server.isActive && this.getServerKey(server) === serverKey) {
+          url = resolveBuiltinExternalMcpServer(server).baseUrl
+        }
+      } catch (error) {
+        logger.debug('Skipped recovery of a missing MCP server', { serverId: failure.serverId, error })
+      }
+      if (!url) continue
+      if (!(await isReachable(url))) {
+        failure.unreachable = true
+        continue
+      }
+      if (!cameBack && !failure.unreachable) continue
+      if (this.stopping || this.connectFailures.get(serverKey) !== failure) continue
+      failure.unreachable = false
+      failure.retryAt = 0
+      logger.info('MCP server is reachable again; reconnecting', { serverId: failure.serverId })
+      void application
+        .get('McpCatalogService')
+        .refreshTools(failure.serverId)
+        .then(() => this.connectFailures.delete(serverKey))
+        .catch((error) => logger.warn('Failed to reconnect an MCP server', { serverId: failure.serverId, error }))
+    }
+  }
+
+  /** Whether the live connection still answers, without counting a failure; undefined without one. */
+  public async checkHealth(serverId: string): Promise<boolean | undefined> {
+    const connection = this.connections.get(this.getServerKey(this.getServerById(serverId)))
+    if (!connection) return undefined
+    try {
+      await connection.health()
+      return true
+    } catch (error) {
+      logger.debug('MCP health check failed', { serverId, error })
+      return false
+    }
   }
 
   private probeConnection(
