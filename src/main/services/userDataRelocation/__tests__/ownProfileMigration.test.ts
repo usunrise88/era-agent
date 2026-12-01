@@ -202,15 +202,22 @@ describe('migrateProfile', () => {
     expectNothingCreated()
   })
 
-  it('removes its copy when a database is damaged', async () => {
-    fs.writeFileSync(
-      path.join(profile.source.userData, 'Data', 'agents.sqlite'),
-      Buffer.concat([Buffer.from('SQLite format 3\u0000'), Buffer.alloc(200, 7)])
-    )
+  const damaged = Buffer.concat([Buffer.from('SQLite format 3\u0000'), Buffer.alloc(200, 7)])
+
+  it('removes its copy when the database is damaged', async () => {
+    fs.writeFileSync(path.join(profile.source.userData, 'Data', 'cherrystudio.sqlite'), damaged)
 
     await expect(run()).rejects.toThrow()
 
     expectNothingCreated()
+  })
+
+  it('moves a damaged database file of the user as it is', async () => {
+    fs.writeFileSync(path.join(profile.source.userData, 'Data', 'Files', 'report.db'), damaged)
+
+    await run()
+
+    expect(fs.readFileSync(path.join(profile.target.userData, 'Data', 'Files', 'report.db'))).toEqual(damaged)
   })
 
   it('gives up when another program writes into the data during the copy', async () => {

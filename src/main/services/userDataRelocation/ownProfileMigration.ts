@@ -272,13 +272,9 @@ export async function migrateProfile(profile: MigrationProfile, publish: Publish
           { from: source.home, to: target.home }
         ])
         logger.info('Pointed stored paths at the new folders', { rows })
+        // Only the app's database: a damaged file among the user's own must not block every attempt.
+        assertDatabasesIntact([database])
       }
-      assertDatabasesIntact(
-        [...trees[0].files.keys()]
-          .filter((file) => file.startsWith(`Data${path.sep}`))
-          .map((file) => path.join(payload, file))
-          .filter((file) => fs.existsSync(file))
-      )
       forgetSharedUserDataMapping(path.join(homePayload, 'boot-config.json'), source.userData)
       await fsp.writeFile(path.join(payload, PENDING_COPY_MARKER), '')
     }
