@@ -47,6 +47,10 @@ previous response to finish, fail, or disconnect. The queued call retains its fu
 model history. Cancelling a queued call lets the next request proceed as soon as
 the available allowance can cover it.
 
+An Agent request that carries tools reaches the provider at most twelve times per session with the same
+conversation; the thirteenth gets HTTP 400 until a different request is sent or ten minutes pass. This stops a
+reply-reading fault from billing one request without end, and sits above the runtimes' own retries.
+
 Responses reasoning preserves provider-issued item IDs and encrypted content in both streaming and
 non-streaming output and on subsequent input, including items with no readable summary. The gateway
 uses AI SDK provider metadata for this round trip; it does not decrypt or synthesize the encrypted state.
