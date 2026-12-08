@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from '
 import { realpath } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context'
 import {
@@ -310,6 +311,47 @@ describe('desktop Pi Durable connection', () => {
     await connection.send({ message: message('Continue after Stop') })
     expect(submit).toHaveBeenCalledTimes(1)
   })
+
+  it.each([
+    { vision: true, sent: [expect.objectContaining({ type: 'image', mimeType: 'image/png' })] },
+    { vision: false, sent: [] }
+  ])(
+    'sends an attached image with the message only to a model that takes images ($vision)',
+    async ({ vision, sent }) => {
+      snapshot.model.capabilities = vision ? ['function-call', 'image-recognition'] : ['function-call']
+      const path = join(directory, 'shot.png')
+      writeFileSync(
+        path,
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+          'base64'
+        )
+      )
+      const current = await connect()
+      await current.connection.send({
+        message: messages.saveMessage({
+          sessionId: input.sessionId,
+          message: {
+            id: uuid(),
+            role: 'user',
+            data: {
+              parts: [
+                { type: 'text', text: 'What is on the picture?' },
+                { type: 'file', url: pathToFileURL(path).href, mediaType: 'image/png', filename: 'shot.png' }
+              ]
+            }
+          }
+        })
+      })
+      await savedAnswer(current)
+
+      const content = script.calls[0].messages.findLast((entry) => entry.role === 'user')!.content
+      const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : content
+      expect(blocks.filter((block) => block.type === 'image')).toEqual(sent)
+      // The agent can still work on the file itself.
+      expect(JSON.stringify(blocks)).toContain(JSON.stringify(path).slice(1, -1))
+    }
+  )
 
   it('stops the admitted input when reference initialization is still pending', async () => {
     holdResponse('continuation in progress')

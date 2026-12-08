@@ -11,6 +11,7 @@ export type {
   NativeInputRef,
   BusyPolicy,
   InputDraft,
+  InputImage,
   RuntimeError,
   OperationResult,
   InputFact,

@@ -1054,7 +1054,12 @@ export async function createPiDurableRuntime(
               const submission = await entry.conversation.submit(
                 {
                   type: 'input',
-                  content: input.text,
+                  content: input.images?.length
+                    ? [
+                        { type: 'text', text: input.text },
+                        ...input.images.map((image) => ({ type: 'image' as const, ...image }))
+                      ]
+                    : input.text,
                   requestId: input.inputId,
                   whenBusy: input.whenBusy === 'follow-up' ? 'followUp' : input.whenBusy,
                   entry: { kind: 'cherry.user-input', data: { cherryInputId: input.inputId } }

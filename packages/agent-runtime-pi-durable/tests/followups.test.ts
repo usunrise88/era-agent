@@ -45,11 +45,12 @@ it('preserves queued IDs across edit, reorder and restart, and only withdraws wa
   ])
   const active = await conversation.submit({ type: 'input', content: 'Active', whenBusy: 'reject' }, context)
   await started
-  const submit = (text: string) =>
+  const picture = { type: 'image', data: 'aGk=', mimeType: 'image/png' } as const
+  const submit = (text: string, attached: (typeof picture)[] = []) =>
     conversation.submit(
       {
         type: 'input',
-        content: text,
+        content: attached.length ? [{ type: 'text', text }, ...attached] : text,
         whenBusy: 'followUp',
         requestId: text,
         entry: { kind: 'cherry.user-input', data: { cherryInputId: text } }
@@ -57,7 +58,7 @@ it('preserves queued IDs across edit, reorder and restart, and only withdraws wa
       context
     )
   const first = await submit('First')
-  const second = await submit('Second')
+  const second = await submit('Second', [picture])
   const removed = await submit('Removed')
   const mutate = (change: Parameters<typeof changeFollowups>[2]) =>
     changeFollowups(harness, conversation.id, change, context)
@@ -87,7 +88,8 @@ it('preserves queued IDs across edit, reorder and restart, and only withdraws wa
     })
   )
   resumed.resume()
-  await expect.poll(() => inputs).toEqual(['Active', 'Edited second', 'First'])
+  // An edit replaces the text and keeps the attached image.
+  await expect.poll(() => inputs).toEqual(['Active', [{ type: 'text', text: 'Edited second' }, picture], 'First'])
   await expect.poll(read).toEqual([])
   expect(await changeFollowups(resumed, conversation.id, { ...change, revision: 1 }, context)).toBe(false)
   expect(await changeFollowups(resumed, conversation.id, { type: 'withdraw', inputId: 'First' }, context)).toBe(false)

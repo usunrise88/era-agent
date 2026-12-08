@@ -16,11 +16,11 @@ export function withAgentContext(
 }
 
 /**
- * Build the user-turn content sent to an agent runtime. Agent runtimes are
- * filesystem agents (they have no native multimodal channel here), so attached
- * files are forwarded as their original filenames and absolute paths appended
- * to the text — the agent reads them with its own tools. Driver-neutral: shared
- * by the agent drivers to keep attachment handling consistent.
+ * Build the user-turn text sent to an agent runtime. Agent runtimes are
+ * filesystem agents, so attached files are forwarded as their original filenames
+ * and absolute paths appended to the text — the agent reads them with its own
+ * tools. Driver-neutral: shared by the agent drivers to keep attachment handling
+ * consistent. Images a vision model takes inline are added by the driver.
  */
 export function buildAgentUserContent(message: AgentSessionMessageEntity, context?: CherryMessagePart[]): string {
   message = withAgentContext(message, context)

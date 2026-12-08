@@ -73,7 +73,11 @@ export async function changeFollowups(
       const item = inbox.items.find((item) => followupId(item) === change.inputId)
       if (item?.mode !== 'followUp' || !item.entry || followupEdit(item.entry.data).revision !== change.revision)
         return false
-      item.content = change.content
+      // An edit rewrites the text; attached images stay with the input.
+      item.content =
+        typeof item.content === 'string'
+          ? change.content
+          : [{ type: 'text', text: change.content }, ...item.content.filter((part) => part.type === 'image')]
       item.entry = {
         ...item.entry,
         data: {

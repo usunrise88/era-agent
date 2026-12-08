@@ -18,6 +18,7 @@ import { resolveEffectiveEndpoint } from '../../provider/endpoint'
 import { needsPlainToolReasoning, ToolContinuationRouteError } from '../../provider/replayRoute'
 import { resolveReplayRouteId } from '../../provider/sdkConfig'
 import { resolveAgentContextWindow } from '../agentContextWindow'
+import { agentImageLimits } from '../agentInputImages'
 import type { AgentRuntimeConnectInput } from '../types'
 import { loadPiAi, loadPiApiStreamSimple, loadPiSdk } from './piSdk'
 import {
@@ -109,6 +110,7 @@ export async function createPiGatewayModelBinding(
         name: model.name,
         reasoning: model.capabilities.includes(MODEL_CAPABILITY.REASONING) || model.reasoning !== undefined,
         input: modalities,
+        inputLimits: { images: { resize: agentImageLimits(provider.id) } },
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         contextWindow,
         maxTokens: resolvePiMaxOutputTokens(model, contextWindow)
