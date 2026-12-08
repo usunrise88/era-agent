@@ -23,6 +23,7 @@ export const REASONING_WIRE_TARGETS = [
   'disable_reasoning',
   'reasoning_budget',
   'chat_template_kwargs.enable_thinking',
+  'chat_template_kwargs.reasoning_effort',
   'chat_template_kwargs.thinking',
   'chat_template_kwargs.thinking_mode',
   'chat_template_kwargs.thinking_budget',
