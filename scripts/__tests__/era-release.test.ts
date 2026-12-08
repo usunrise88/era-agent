@@ -19,10 +19,11 @@ const projectRoot = path.join(import.meta.dirname, '..', '..')
 const notesPath = 'build/brand/era/release-notes.md'
 const notes = readFileSync(path.join(projectRoot, notesPath), 'utf8')
 const describedVersion = /^### Что изменилось в (\S+)/.exec(notes)?.[1] ?? ''
-const workflow = parse(readFileSync(path.join(projectRoot, '.github/workflows/release-era-win.yml'), 'utf8'))
+const workflow = parse(readFileSync(path.join(projectRoot, '.github/workflows/release-era.yml'), 'utf8'))
 
 function runStep(name: string, cwd: string, env: Record<string, string> = {}) {
-  const step = workflow.jobs['build-windows'].steps.find((candidate: { name: string }) => candidate.name === name)
+  const steps: { name: string; run: string }[] = Object.values<any>(workflow.jobs).flatMap((job) => job.steps)
+  const step = steps.find((candidate) => candidate.name === name)!
   return spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', step.run], {
     cwd,
     env: { ...process.env, ...env },
@@ -32,8 +33,11 @@ function runStep(name: string, cwd: string, env: Record<string, string> = {}) {
 
 describe('Era packaging config', () => {
   let config: {
+    productName: string
     protocols: { schemes: string[] }[]
-    linux: { mimeTypes: string[] }
+    linux: { mimeTypes: string[]; executableName: string; desktop: { entry: { StartupWMClass: string } } }
+    deb: { packageName: string }
+    extraMetadata: { desktopName: string }
     beforePack: string
     releaseInfo: { releaseNotes: string }
     extraResources: { from: string; to: string }[]
@@ -65,11 +69,20 @@ describe('Era packaging config', () => {
   it('packages no claim on the Cherry Studio link scheme', () => {
     // The hook edits the lists it is given, so it gets copies of the shared config's.
     const packaged = { protocols: [...config.protocols], linux: { mimeTypes: [...config.linux.mimeTypes] } }
+    // electron-builder's Linux targets take the list before the hook runs.
+    const heldByTargets = packaged.linux.mimeTypes
 
     require(path.join(projectRoot, config.beforePack)).dropCherryScheme(packaged)
 
     expect(packaged.protocols.flatMap(({ schemes }) => schemes)).toEqual(['era-agent'])
-    expect(packaged.linux.mimeTypes).toEqual(['x-scheme-handler/era-agent'])
+    expect(heldByTargets).toEqual(['x-scheme-handler/era-agent'])
+  })
+
+  // Otherwise the deb replaces Cherry Studio's, or links and the dock point at an entry that is not there.
+  it('gives the Linux package an identity of its own that matches what the app announces', () => {
+    expect(config.deb.packageName).toBe('era-agent')
+    expect(config.extraMetadata.desktopName).toBe(`${config.linux.executableName}.desktop`)
+    expect(config.linux.desktop.entry.StartupWMClass).toBe(config.productName.replaceAll(' ', ''))
   })
 
   it.each(['LICENSE', 'NOTICE.txt'])('ships the vendored open-webSearch %s with the app', (file) => {
@@ -80,7 +93,7 @@ describe('Era packaging config', () => {
   })
 })
 
-// The release job runs these steps with Git Bash; the suite runs them where bash is native.
+// The Windows job runs its steps with Git Bash; the suite runs them where bash is native.
 describe.skipIf(process.platform === 'win32')('Era release workflow', () => {
   let workspace: string
 
@@ -136,12 +149,23 @@ describe.skipIf(process.platform === 'win32')('Era release workflow', () => {
     expect(result.stdout).toContain(`open-webSearch ${missing} is missing`)
   })
 
-  it('publishes a release text that names the model and lists the changes', () => {
+  it('publishes every platform file, with a text that names the model and lists the changes', () => {
     const bin = path.join(workspace, 'bin')
     mkdirSync(bin)
     // `gh release view` fails for a release that does not exist yet; creating it succeeds.
-    writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\n[ "$2" != view ]\n')
+    writeFileSync(path.join(bin, 'gh'), '#!/bin/sh\necho "$@" >> gh.log\n[ "$2" != view ]\n')
     chmodSync(path.join(bin, 'gh'), 0o755)
+    const built = [
+      'a-setup.exe',
+      'a-setup.exe.blockmap',
+      'a-portable.exe',
+      'a.AppImage',
+      'a.deb',
+      'latest.yml',
+      'latest-linux.yml'
+    ]
+    mkdirSync(path.join(workspace, 'dist'))
+    for (const file of built) writeFileSync(path.join(workspace, 'dist', file), file)
 
     const result = runStep('Publish GitHub Release', workspace, {
       PATH: `${bin}${path.delimiter}${process.env.PATH}`,
@@ -153,8 +177,10 @@ describe.skipIf(process.platform === 'win32')('Era release workflow', () => {
 
     expect(result.status, result.stderr).toBe(0)
     expect(result.stderr).toBe('')
-    expect(body).toContain(`## Era Agent v${describedVersion} (Windows x64)`)
-    expect(body).toContain('(`Qwen 3.8 27B | Dialogist`, 128K')
+    const created = readFileSync(path.join(workspace, 'gh.log'), 'utf8')
+    for (const file of built) expect(created).toContain(`dist/${file}`)
+    expect(body).toContain(`## Era Agent v${describedVersion}\n`)
+    expect(body).toContain('(`Qwen 4 35B A3B | Dialogist`')
     expect(body).toContain(notes.trim())
   })
 })
