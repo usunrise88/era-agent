@@ -21,7 +21,10 @@ module.exports = async function createEraEditionConfig() {
     ],
     extraMetadata: {
       cherryEdition: 'global',
-      appBrand: 'era'
+      appBrand: 'era',
+      // Linux: the entry Electron registers era-agent:// links to, named after `linux.executableName`.
+      desktopName: 'era-agent.desktop',
+      homepage: 'https://github.com/usunrise88/era-agent'
     },
 
     // The base hook plus an updater cache folder of Era's own.
@@ -64,6 +67,8 @@ module.exports = async function createEraEditionConfig() {
     },
     linux: {
       executableName: 'era-agent',
+      maintainer: 'Era Agent',
+      vendor: 'Era Agent',
       desktop: {
         entry: {
           Name: 'Era Agent',
@@ -71,6 +76,23 @@ module.exports = async function createEraEditionConfig() {
         }
       },
       mimeTypes: ['x-scheme-handler/era-agent']
+    },
+    // Otherwise the package is named after package.json and would replace Cherry Studio's.
+    deb: {
+      packageName: 'era-agent',
+      // electron-builder's own list plus ALSA, without which Electron does not start.
+      depends: [
+        'libgtk-3-0',
+        'libnotify4',
+        'libnss3',
+        'libxss1',
+        'libxtst6',
+        'xdg-utils',
+        'libatspi2.0-0',
+        'libuuid1',
+        'libsecret-1-0',
+        'libasound2t64 | libasound2'
+      ]
     }
   }
 }

@@ -1,5 +1,5 @@
 # Bilingual-pair consistency record (docs/dev/i18n/README.md).
 # After editing either side, update its counterpart and re-record with:
 #   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-11-29-unavailable-default-model-reason.md
-2026-11-29-unavailable-default-model-reason.md: 1aeb1126f7122a1b5cbcfc21fc734caf680acf89
-2026-11-29-unavailable-default-model-reason.zh.md: be85d6c30fac53f8f4c979937872acd6897aab56
+2026-11-29-unavailable-default-model-reason.md: 525e0520ce682b965ee4f4eaddd141b6386ba3ca
+2026-11-29-unavailable-default-model-reason.zh.md: 72a1e64e8d9dc282dddf5d58c00bdf0628421199

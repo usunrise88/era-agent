@@ -52,7 +52,7 @@ describe('parseEraReleases', () => {
 
     expect(release.portable).toBeUndefined()
     expect(release.installer).toBeUndefined()
-    expect(release.hasUpdateInfo).toBe(false)
+    expect(release.updateInfoFiles).toEqual([])
   })
 
   it('rejects an answer that is not a release list', () => {

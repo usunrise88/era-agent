@@ -2,7 +2,7 @@ import { type CustomPublishOptions, newError } from 'builder-util-runtime'
 import { type AppUpdater, Provider, type UpdateInfo } from 'electron-updater'
 import { parseUpdateInfo, type ProviderRuntimeOptions, resolveFiles } from 'electron-updater/out/providers/Provider'
 
-import { ERA_UPDATE_INFO_FILE, eraDownloadUrl, listEraReleases } from './releases'
+import { eraDownloadUrl, listEraReleases } from './releases'
 
 type EraUpdateInfo = UpdateInfo & { tag: string }
 
@@ -23,13 +23,16 @@ class EraReleaseProvider extends Provider<UpdateInfo> {
   }
 
   async getLatestVersion(): Promise<EraUpdateInfo> {
+    // `latest.yml` on Windows, `latest-linux.yml` on Linux: the files the built-in provider reads.
+    const updateInfoFile = `${this.getDefaultChannelName()}.yml`
     const release = (await listEraReleases()).find(
-      (candidate) => candidate.hasUpdateInfo && (!this.version || candidate.version === this.version)
+      (candidate) =>
+        candidate.updateInfoFiles.includes(updateInfoFile) && (!this.version || candidate.version === this.version)
     )
     if (!release) throw newError('No published versions on GitHub', 'ERR_UPDATER_NO_PUBLISHED_VERSIONS')
 
-    const url = new URL(eraDownloadUrl(release.tag, ERA_UPDATE_INFO_FILE))
-    const info = parseUpdateInfo(await this.httpRequest(url), ERA_UPDATE_INFO_FILE, url)
+    const url = new URL(eraDownloadUrl(release.tag, updateInfoFile))
+    const info = parseUpdateInfo(await this.httpRequest(url), updateInfoFile, url)
     return { ...info, tag: release.tag }
   }
 

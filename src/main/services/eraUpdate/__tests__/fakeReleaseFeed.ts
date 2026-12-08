@@ -1,6 +1,6 @@
 /**
  * An invented GitHub release feed for Era, in the shapes GitHub serves: the releases API, the Atom
- * feed, `releases/latest` and each release's `latest.yml`. Versions and notes are made up.
+ * feed, `releases/latest` and each release's update manifests. Versions and notes are made up.
  */
 import { createHash } from 'node:crypto'
 
@@ -18,6 +18,8 @@ export interface FakeRelease {
   digest?: boolean
   installer?: Buffer
   portable?: Buffer
+  /** Also publishes the Linux packages and `latest-linux.yml`. */
+  linux?: boolean
 }
 
 export const fakeInstaller = (version: string) => Buffer.from(`invented installer ${version}`)
@@ -60,15 +62,22 @@ export function apiReleases(releases: FakeRelease[]) {
       assets: [
         asset(`Era-Agent-${version}-win-x64-setup.exe`, release.installer ?? fakeInstaller(version)),
         asset(`Era-Agent-${version}-win-x64-portable.exe`, release.portable ?? fakePortable(version)),
-        ...(release.updateInfo === false ? [] : [asset('latest.yml', Buffer.from('yml'))])
+        ...(release.updateInfo === false ? [] : [asset('latest.yml', Buffer.from('yml'))]),
+        ...(release.linux
+          ? [
+              asset(`Era-Agent-${version}-linux-x64.AppImage`, Buffer.from('appimage')),
+              asset(`Era-Agent-${version}-linux-x64.deb`, Buffer.from('deb')),
+              asset('latest-linux.yml', Buffer.from('yml'))
+            ]
+          : [])
       ]
     }
   })
 }
 
-export function latestYml(release: FakeRelease): string {
+export function latestYml(release: FakeRelease, suffix = 'win-x64-setup.exe'): string {
   const content = release.installer ?? fakeInstaller(release.version)
-  const name = `Era-Agent-${release.version}-win-x64-setup.exe`
+  const name = `Era-Agent-${release.version}-${suffix}`
   return [
     `version: ${release.version}`,
     'files:',
@@ -102,8 +111,10 @@ export function githubPage(url: string, releases: FakeRelease[]): string | null 
     const latest = published.find((release) => !release.prerelease)
     return latest ? JSON.stringify({ tag_name: tagOf(latest) }) : null
   }
-  const release = published.find(
-    (candidate) => path === `${REPOSITORY}/releases/download/${tagOf(candidate)}/latest.yml`
-  )
-  return release && release.updateInfo !== false ? latestYml(release) : null
+  for (const release of published) {
+    const download = `${REPOSITORY}/releases/download/${tagOf(release)}`
+    if (path === `${download}/latest.yml` && release.updateInfo !== false) return latestYml(release)
+    if (path === `${download}/latest-linux.yml` && release.linux) return latestYml(release, 'linux-x64.AppImage')
+  }
+  return null
 }

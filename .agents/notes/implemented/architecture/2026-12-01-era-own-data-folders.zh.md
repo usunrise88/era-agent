@@ -28,6 +28,8 @@ Electron 以打包后 `package.json` 中的 `name` 命名 userData，而该值�
 
 **`cherrystudio://` 留给 Cherry Studio。** Era 只注册 `era-agent://`，启动时仅当 `cherrystudio://` 注册指向 Era 可执行文件时才删除它（Electron 的删除会比较整条命令）。Era 的安装包在任何平台上都不声明该协议。经由它返回的流程没有返回目标：坚果云面板只为此前已连接的账号保留（其他用户用应用密码通过 WebDAV 连接），PPIO 登录属于 Era 本来就隐藏的服务商，其他网站的“添加到 Cherry Studio”链接会打开 Cherry Studio，其中的服务商或 MCP 服务器需要手动添加。
 
+**Linux 上的系统级名称也属于 Era。** deb 包名和桌面文件是 `era-agent`，窗口类是 `EraAgent`，自启动条目和 AppImage 的配置键使用 Era 的名称，因此 Era 不会改动 Cherry Studio 的条目，也不会沿用它选定的数据目录。没有需要复制的旧 Linux 数据：Linux 版本从 0.4.4 开始。
+
 **`Local State` 随 userData 一起复制。** 在 Windows 上它保存 `safeStorage` 密钥；缺少它就无法解密已保存的令牌。
 
 ## 考虑过的替代方案

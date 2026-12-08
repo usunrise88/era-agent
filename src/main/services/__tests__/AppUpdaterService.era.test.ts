@@ -23,6 +23,7 @@ import { apiReleases, type FakeRelease, fakePortable } from '../eraUpdate/__test
 
 const state = vi.hoisted(() => ({
   isWin: true,
+  isLinux: false,
   activeTasks: false,
   removeOwnLoginItem: vi.fn(),
   trackAppUpdate: vi.fn(),
@@ -42,6 +43,9 @@ vi.mock('@main/core/lifecycle', () => ({
 vi.mock('@main/core/platform', () => ({
   get isWin() {
     return state.isWin
+  },
+  get isLinux() {
+    return state.isLinux
   }
 }))
 
@@ -106,6 +110,7 @@ describe('AppUpdaterService in the Era build', () => {
     MockMainPreferenceServiceUtils.setPreferenceValue('app.dist.auto_update.enabled', true)
     vi.stubGlobal('__APP_BRAND__', 'era')
     state.isWin = true
+    state.isLinux = false
     state.activeTasks = false
     releases = RELEASES
     requested = []
@@ -238,6 +243,24 @@ describe('AppUpdaterService in the Era build', () => {
       // A portable file without a checksum cannot be verified; an installer needs `latest.yml`.
       expect(forPortable.releases.map(({ installable }) => installable)).toEqual([false, true])
       expect(forInstaller.releases.map(({ installable }) => installable)).toEqual([true, false])
+    })
+
+    it('offers a Linux build only releases with its kind of package', async () => {
+      state.isWin = false
+      state.isLinux = true
+      releases = [{ version: '9.2.0', linux: true }, { version: '9.0.0' }]
+
+      vi.stubEnv('APPIMAGE', '/opt/invented/Era-Agent.AppImage')
+      const appImage = await installed().listReleaseChoices()
+      vi.stubEnv('APPIMAGE', '')
+      const deb = await installed().listReleaseChoices()
+
+      expect(appImage.releases).toEqual([
+        expect.objectContaining({ fileName: 'Era-Agent-9.2.0-linux-x64.AppImage', installable: true })
+      ])
+      expect(deb.releases).toEqual([
+        expect.objectContaining({ fileName: 'Era-Agent-9.2.0-linux-x64.deb', installable: true })
+      ])
     })
   })
 

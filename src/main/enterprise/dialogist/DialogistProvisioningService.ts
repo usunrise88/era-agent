@@ -5,30 +5,32 @@ import { application } from '@application'
 import { notifyDataApiDataChange } from '@data/dataApiDataChange'
 import { assistantTable } from '@data/db/schemas/assistant'
 import { preferenceTable } from '@data/db/schemas/preference'
-import { userModelTable } from '@data/db/schemas/userModel'
+import { type InsertUserModelRow, type UserModelRow, userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { agentService } from '@data/services/AgentService'
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { insertManyWithOrderKey, insertWithOrderKey } from '@data/services/utils/orderKey'
 import { loggerService } from '@logger'
 import { BaseService, Conditional, DependsOn, Injectable, Phase, ServicePhase, when } from '@main/core/lifecycle'
-import { DEFAULT_MODEL_PREFERENCE_KEYS } from '@main/data/db/seeding/seeders/cherryaiDefaultModelSeeder'
+import {
+  createDialogistModelRow,
+  DEFAULT_MODEL_PREFERENCE_KEYS
+} from '@main/data/db/seeding/seeders/cherryaiDefaultModelSeeder'
 import type { DataApiDataChangeEffect } from '@shared/data/api/types'
 import { CHERRY_CLOUD_PROVIDER_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
 import {
   DIALOGIST_CLIENT_ID,
   DIALOGIST_DEFAULT_CONTEXT_WINDOW,
   DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
-  DIALOGIST_DEFAULT_MODEL_GROUP,
   DIALOGIST_DEFAULT_MODEL_ID,
-  DIALOGIST_DEFAULT_MODEL_NAME,
   DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
   DIALOGIST_PROVIDER_ID,
   DIALOGIST_PROVIDER_NAME,
+  findDialogistModelPreset,
   resolveDialogistModelDisplayName,
   resolveDialogistModelGroup
 } from '@shared/data/presets/dialogist'
-import { createUniqueModelId, ENDPOINT_TYPE, type ModelCapability } from '@shared/data/types/model'
+import { createUniqueModelId, ENDPOINT_TYPE } from '@shared/data/types/model'
 import {
   type DialogistAuthState,
   type DialogistProvisioning,
@@ -60,6 +62,20 @@ function isReplaceableDefaultModelId(modelId: string | null | undefined, provisi
   if (modelId === provisionedModelId) return false
   if (modelId.startsWith(`${DIALOGIST_PROVIDER_ID}::`)) return true
   return modelId.startsWith(`${CHERRYAI_PROVIDER_ID}::`) || modelId.startsWith(`${CHERRY_CLOUD_PROVIDER_ID}::`)
+}
+
+/**
+ * A row written before Era had a preset for its model carries empty columns that would hide the
+ * preset's vision and reasoning. Drop only those; anything the user set stays as their override.
+ */
+function adoptDialogistPreset(row: UserModelRow): Partial<InsertUserModelRow> {
+  if (row.presetModelId || !findDialogistModelPreset(row.modelId)) return {}
+  return {
+    presetModelId: row.modelId,
+    ...(row.capabilities?.length ? {} : { capabilities: null }),
+    ...(row.inputModalities?.length || row.inputModalitiesExplicit ? {} : { inputModalities: null }),
+    ...(row.outputModalities?.length ? {} : { outputModalities: null })
+  }
 }
 
 @Injectable('DialogistProvisioningService')
@@ -277,37 +293,10 @@ export class DialogistProvisioningService extends BaseService {
           .all()
 
         if (!existingModel) {
-          insertManyWithOrderKey(
-            tx,
-            userModelTable,
-            [
-              {
-                id: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
-                providerId: DIALOGIST_PROVIDER_ID,
-                modelId: DIALOGIST_DEFAULT_MODEL_ID,
-                presetModelId: null,
-                name: DIALOGIST_DEFAULT_MODEL_NAME,
-                description: null,
-                group: DIALOGIST_DEFAULT_MODEL_GROUP,
-                capabilities: [] as ModelCapability[],
-                inputModalities: null,
-                outputModalities: null,
-                endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
-                contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
-                maxInputTokens: null,
-                maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
-                supportsStreaming: true,
-                reasoning: null,
-                parameters: null,
-                pricing: null,
-                isEnabled: true,
-                isHidden: false,
-                isDeprecated: false,
-                notes: null
-              }
-            ],
-            { pkColumn: userModelTable.id, scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID) }
-          )
+          insertManyWithOrderKey(tx, userModelTable, [createDialogistModelRow(DIALOGIST_DEFAULT_MODEL_ID)], {
+            pkColumn: userModelTable.id,
+            scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID)
+          })
           modelChanged = true
         }
 
@@ -488,40 +477,13 @@ export class DialogistProvisioningService extends BaseService {
           insertManyWithOrderKey(
             tx,
             userModelTable,
-            [
-              {
-                id: uniqueModelId,
-                providerId: DIALOGIST_PROVIDER_ID,
-                modelId: defaultModelName,
-                presetModelId: null,
-                name: resolveDialogistModelDisplayName(defaultModelName),
-                description: null,
-                group: resolveDialogistModelGroup(
-                  defaultModelName,
-                  deriveModelGroupName(defaultModelName) ?? DIALOGIST_PROVIDER_NAME
-                ),
-                capabilities: [] as ModelCapability[],
-                inputModalities: null,
-                outputModalities: null,
-                endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
-                contextWindow,
-                maxInputTokens: null,
-                maxOutputTokens,
-                supportsStreaming: true,
-                reasoning: null,
-                parameters: null,
-                pricing: null,
-                isEnabled: true,
-                isHidden: false,
-                isDeprecated: false,
-                notes: null
-              }
-            ],
+            [createDialogistModelRow(defaultModelName, contextWindow, maxOutputTokens)],
             { pkColumn: userModelTable.id, scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID) }
           )
         } else {
           tx.update(userModelTable)
             .set({
+              ...adoptDialogistPreset(existingModel),
               // Repair a row written before the alias had a display name, so installed
               // users stop seeing the raw gateway id.
               name: resolveDialogistModelDisplayName(defaultModelName),

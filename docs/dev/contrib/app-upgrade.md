@@ -6,7 +6,7 @@ sources:
   - src/main/core/paths/dataProfile.ts
   - src/main/services/userDataRelocation/ownProfileMigration.ts
   - electron-builder.era.config.cjs
-  - .github/workflows/release-era-win.yml
+  - .github/workflows/release-era.yml
   - resources/cherry-studio/release-history.json
   - electron-builder.yml
   - electron-builder.cn.config.cjs
@@ -88,7 +88,7 @@ History loading and failure never disable installation. Available target notes r
 
 Era publishes to the GitHub releases of `usunrise88/era-agent` and never asks `releases.cherry-ai.com`. Its update requests carry only `User-Agent`, `Cache-Control` and a nil `x-user-staging-id` (electron-updater would otherwise send a per-install UUID); there is no `Client-Id`, region lookup or update analytics event.
 
-Downloaded updates and the installer copy used for differential downloads live in `%LOCALAPPDATA%\era-agent-updater`. electron-builder would derive `cherrystudio-updater` from the package name, which Era shares with Cherry Studio, so `scripts/packaging/era-before-pack.js` overrides the name for both `app-update.yml` and the NSIS installer. Updating from 0.4.1 works because the running build downloads into its own old folder and only the installed one reads the new name; its first differential download has no cached installer there and the old folder is left in place.
+Downloaded updates and the installer copy used for differential downloads live in `%LOCALAPPDATA%\era-agent-updater`. electron-builder would derive `cherrystudio-updater` from the package name, which Era shares with Cherry Studio, so `scripts/packaging/era-before-pack.js` overrides the name for both `app-update.yml` and the NSIS installer. Updating from 0.4.1 works because the running build downloads into its own old folder and only the installed one reads the new name; its first differential download has no cached installer there and the old folder is left in place. On Linux the same name gives `~/.cache/era-agent-updater`.
 
 ### Data folders
 
@@ -104,6 +104,8 @@ Since 0.4.2 Era, installed and portable, keeps apart from Cherry Studio. Cherry 
 
 Installed and portable Era share none of these, so they run side by side. Move or back up a portable Era as the whole folder: `data` without `era-agent-home` loses MCP sign-ins and memory.
 
+Linux packages, published since 0.4.4, start in their own folders: userData `~/.config/EraAgent`, home `~/.era-agent`, temporary files `/tmp/EraAgent`. The deb package, executable and desktop entry are `era-agent`, the window class is `EraAgent`, autostart writes `~/.config/autostart/era-agent.desktop`, and an AppImage keys its chosen data folder as `era-agent.appimage`. None of these are Cherry Studio's.
+
 A folder the user chose (`app.user_data_path`) stays; only the home folder moves. Data is copied once, at the first launch that finds Era's own traces: a `0.x` run of that build type in `version.log` (portable also accepts an install line), or a Dialogist ID credentials file. Without them the new folders start empty. The old folders are never written to or removed; [the relocation service](../../../src/main/services/userDataRelocation/README.md#own-profile-migration) describes the copy.
 
 Going back to a version before 0.4.2 returns to the old folders. Installed Era shows the data as it was before the copy. Portable keeps `data`, so chats and sign-in stay, while MCP sign-ins and memory are those from before the copy. Nothing done in the old folders is carried over on the next upgrade. The version picker warns about this, and removes the autostart entry the old version could not.
@@ -113,19 +115,22 @@ Going back to a version before 0.4.2 returns to the old folders. Installed Era s
 Installed builds read this layout, so it does not change:
 
 - Tags are `era-vX.Y.Z[-rc.N]`.
-- Assets are `Era-Agent-<version>-win-x64-setup.exe` with its `.blockmap`, `Era-Agent-<version>-win-x64-portable.exe` and `latest.yml`.
-- `release-era-win.yml` marks a version with a pre-release suffix as a GitHub pre-release, which keeps it out of `releases/latest`.
+- Windows assets are `Era-Agent-<version>-win-x64-setup.exe` with its `.blockmap`, `Era-Agent-<version>-win-x64-portable.exe` and `latest.yml`.
+- Linux assets are `Era-Agent-<version>-linux-x64.AppImage`, `Era-Agent-<version>-linux-x64.deb` and `latest-linux.yml`.
+- The release is published only after both platforms have built.
+- `release-era.yml` marks a version with a pre-release suffix as a GitHub pre-release, which keeps it out of `releases/latest`.
 - The release text up to `### Возможности` or `### Артефакты` is the version's notes.
 
 ### Channels
 
-The stable channel uses electron-updater's built-in GitHub provider. That provider reads pre-releases only from semver tags and cannot read `era-v…`, so the pre-release channel uses `EraReleaseProvider`, which takes the highest version with a `latest.yml` from the releases API. Builds up to 0.4.0 still have the built-in provider: their pre-release channel finds nothing until they update through the stable one.
+The stable channel uses electron-updater's built-in GitHub provider. That provider reads pre-releases only from semver tags and cannot read `era-v…`, so the pre-release channel uses `EraReleaseProvider`, which takes the highest version with the platform's manifest (`latest.yml`, or `latest-linux.yml`) from the releases API. Builds up to 0.4.0 still have the built-in provider: their pre-release channel finds nothing until they update through the stable one.
 
 ### Downloading and applying
 
-A version is offered from the update check or picked in About, newer or older; the update window confirms it before anything is downloaded by hand.
+A version is offered from the update check or picked in About, newer or older; the update window confirms it before anything is downloaded by hand. A Linux build lists only releases that have its kind of package.
 
 - **Installed:** electron-updater downloads to disk, verifies the SHA-512 of `latest.yml` and runs the installer on restart. A found update still downloads by itself. A picked version points the updater at that release alone, and scheduled checks wait until the user checks again.
+- **Linux:** the same electron-updater path. An AppImage replaces its own file on restart, and a file name that holds a version takes the new one, so shortcuts the user made to the old name stop working; a deb is installed with `dpkg`, which asks for an administrator password.
 - **Portable:** nothing is downloaded until asked. The published executable is streamed next to the running one, verified against the SHA-256 digest GitHub reports for the asset, and given its real name only then. Restarting quits gracefully and starts the new file (`application.quitAndStart`).
 
 The portable restart relies on how electron-builder builds the target: the launcher extracts each start into a new temporary folder (`unpackDirName: true`), `data` is resolved from the launcher's folder rather than its file name, and Electron's relauncher starts the new launcher only after the old process has exited and released the single-instance lock. The old file stays, so a new build that does not start is recoverable. Autostart and the protocol handler are registered again at every start; shortcuts and taskbar pins the user made keep pointing at the old file.

@@ -15,9 +15,10 @@ const CHERRY_SCHEME = 'cherrystudio'
 /** `extends` concatenates the base config's lists, so Cherry Studio's link scheme is dropped here. */
 function dropCherryScheme(config) {
   config.protocols = [config.protocols ?? []].flat().filter((entry) => !entry.schemes.includes(CHERRY_SCHEME))
-  if (config.linux?.mimeTypes) {
-    config.linux.mimeTypes = config.linux.mimeTypes.filter((type) => type !== `x-scheme-handler/${CHERRY_SCHEME}`)
-  }
+  // In place: the Linux targets, created before this hook, already hold this array.
+  const mimeTypes = config.linux?.mimeTypes ?? []
+  const own = mimeTypes.filter((type) => type !== `x-scheme-handler/${CHERRY_SCHEME}`)
+  mimeTypes.splice(0, mimeTypes.length, ...own)
 }
 
 exports.applyEraUpdaterCache = applyEraUpdaterCache

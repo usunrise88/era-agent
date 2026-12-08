@@ -270,15 +270,10 @@ export class ProtocolService extends BaseService {
     logger.debug('AppImage environment detected on Linux, setting up deep link.')
 
     try {
-      const appPath = application.getPath('app.exe_file')
-      if (!appPath) {
-        logger.error('Could not determine App path.')
-        return
-      }
-
+      // The executable inside an AppImage sits in a mount that is gone once the app quits.
       const desktopFileContent = `[Desktop Entry]
 Name=${getActiveBrand().name}
-Exec=${escapePathForExec(appPath)} %U
+Exec=${escapePathForExec(process.env.APPIMAGE)} %U
 Terminal=false
 Type=Application
 MimeType=x-scheme-handler/${getActiveBrand().protocolScheme};

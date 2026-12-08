@@ -16,7 +16,7 @@ import { computeBackoff } from '@main/core/job/runtime/backoff'
 import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { logFailure } from '@main/core/logger/logFailure'
 import { isMacElectronBridgePackage } from '@main/core/macElectronBridge'
-import { isWin } from '@main/core/platform'
+import { isLinux, isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { getAppLanguage, t } from '@main/i18n'
 import { downloadPortable, ERA_UPDATE_FEED, eraReleaseFeed, listEraReleases } from '@main/services/eraUpdate'
@@ -502,8 +502,12 @@ export class AppUpdaterService extends BaseService {
       ownDataFolder: [getActiveBrand().ownDataDirs?.home, getActiveBrand().ownDataDirs?.portableHome].includes(
         path.basename(application.getPath('cherry.home'))
       ),
-      releases: releases.map((release) => {
-        const asset = portable ? release.portable : release.installer
+      releases: releases.flatMap((release) => {
+        const linuxAsset = process.env.APPIMAGE ? release.appImage : release.deb
+        const asset = portable ? release.portable : isLinux ? linuxAsset : release.installer
+        // A release without a Linux package would only lead a Linux user to Windows files.
+        if (isLinux && !asset) return []
+        const updateInfoFile = isLinux ? 'latest-linux.yml' : 'latest.yml'
         return {
           version: release.version,
           publishedAt: release.publishedAt,
@@ -512,7 +516,9 @@ export class AppUpdaterService extends BaseService {
           pageUrl: release.pageUrl,
           fileName: asset?.name ?? '',
           sizeBytes: asset?.size ?? 0,
-          installable: portable ? Boolean(asset?.sha256) : Boolean(asset) && release.hasUpdateInfo && isWin
+          installable: portable
+            ? Boolean(asset?.sha256)
+            : Boolean(asset) && release.updateInfoFiles.includes(updateInfoFile) && (isWin || isLinux)
         }
       })
     }

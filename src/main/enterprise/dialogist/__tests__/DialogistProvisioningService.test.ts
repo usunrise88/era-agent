@@ -40,6 +40,10 @@ import { CherrySupportSeeder } from '@data/db/seeding/seeders/cherrySupportSeede
 import { DialogistMcpServerSeeder } from '@data/db/seeding/seeders/dialogistMcpServerSeeder'
 import { agentService } from '@data/services/AgentService'
 import '@data/services/AgentSessionMessageService'
+import { modelService } from '@data/services/ModelService'
+import { providerRegistryService } from '@data/services/ProviderRegistryService'
+import { providerService } from '@data/services/ProviderService'
+import { encodeReasoningInvocation, resolveReasoningInvocation } from '@main/ai/utils/reasoningSerializers'
 import { BaseService } from '@main/core/lifecycle'
 import {
   DIALOGIST_DEFAULT_CONTEXT_WINDOW,
@@ -48,6 +52,7 @@ import {
 } from '@shared/data/presets/dialogist'
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
+import { dialogistProvisioningSchema } from '@shared/ipc/schemas/dialogist'
 
 import { DialogistProvisioningService } from '../DialogistProvisioningService'
 
@@ -638,6 +643,120 @@ describe('DialogistProvisioningService', () => {
       'Dialogist provisioning returned no AI gateway base URL',
       expect.objectContaining({ aiGatewayEnabled: true })
     )
+  })
+
+  describe('Qwen 4 model', () => {
+    const MODEL_ID = 'qwen4-35b-a3b'
+
+    /** The row Era 0.4.3 wrote for a model it knew nothing about. */
+    function insertRowFrom043(columns: Partial<typeof userModelTable.$inferInsert> = {}) {
+      dbh.db
+        .insert(userProviderTable)
+        .values({
+          providerId: DIALOGIST_PROVIDER_ID,
+          presetProviderId: DIALOGIST_PROVIDER_ID,
+          name: 'Dialogist',
+          defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS,
+          apiKeys: [],
+          isEnabled: true,
+          orderKey: 'a0'
+        })
+        .run()
+      dbh.db
+        .insert(userModelTable)
+        .values({
+          id: `${DIALOGIST_PROVIDER_ID}::${MODEL_ID}`,
+          providerId: DIALOGIST_PROVIDER_ID,
+          modelId: MODEL_ID,
+          name: MODEL_ID,
+          capabilities: [],
+          supportsStreaming: true,
+          contextWindow: 131_072,
+          maxOutputTokens: 32_768,
+          orderKey: 'a0',
+          ...columns
+        })
+        .run()
+    }
+
+    function provision(aiGateway: object = {}) {
+      new DialogistProvisioningService().syncLocalProviderAndDefaults(
+        dialogistProvisioningSchema.parse({
+          ai_gateway: {
+            enabled: true,
+            base_url: 'https://gw.dialogist.cc/v1',
+            default_model: MODEL_ID,
+            context_window: 262_144,
+            max_output_tokens: 65_536,
+            ...aiGateway
+          },
+          atlas: { enabled: false, base_url: null, audience: 'atlas', token_endpoint: null, state: null, roles: [] },
+          mcp: { enabled: false, url: null, oauth_metadata_url: null },
+          installation: { id: 'inst-cloud', name: { en: 'Dialogist Cloud' }, portal_url: 'https://id.dialogist.cc' },
+          profile: { sub: 'usr-9', email: 'frank@example.com', name: 'Frank', active_org: null, orgs: [] },
+          products: []
+        })
+      )
+      return modelService.getByKey(DIALOGIST_PROVIDER_ID, MODEL_ID)
+    }
+
+    /** The request parameters one composer choice turns into. */
+    function requestParams(selection: 'default' | 'none' | 'low' | 'medium' | 'xhigh') {
+      const model = modelService.getByKey(DIALOGIST_PROVIDER_ID, MODEL_ID)
+      const profile = providerRegistryService.resolveReasoningProfile(
+        providerService.getByProviderId(DIALOGIST_PROVIDER_ID),
+        model
+      )
+      return encodeReasoningInvocation(resolveReasoningInvocation({ selection, model, profile: profile.wire }))
+    }
+
+    it('gives an installed row vision and reasoning, with the provisioned limits', () => {
+      insertRowFrom043()
+
+      expect(provision()).toMatchObject({
+        name: 'Qwen 4 35B A3B',
+        capabilities: expect.arrayContaining(['image-recognition', 'function-call', 'reasoning']),
+        inputModalities: ['text', 'image'],
+        reasoning: expect.objectContaining({ selectableEfforts: ['low', 'high', 'xhigh', 'none'] }),
+        contextWindow: 262_144,
+        maxOutputTokens: 65_536
+      })
+    })
+
+    it('keeps the capabilities and default effort the user set themselves', () => {
+      insertRowFrom043({
+        capabilities: ['reasoning'],
+        inputModalities: ['text'],
+        inputModalitiesExplicit: true,
+        reasoning: { defaultEffort: 'low' }
+      })
+
+      expect(provision()).toMatchObject({
+        capabilities: ['reasoning'],
+        inputModalities: ['text'],
+        userDefaultReasoningEffort: 'low'
+      })
+    })
+
+    it('leaves the server default alone until an effort is chosen, then really switches thinking off', () => {
+      insertRowFrom043()
+      provision()
+
+      expect(requestParams('default')).toEqual({})
+      expect(requestParams('none')).toEqual({
+        chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' }
+      })
+      expect(requestParams('low')).toEqual({
+        chat_template_kwargs: { enable_thinking: true, reasoning_effort: 'low' }
+      })
+      expect(requestParams('xhigh')).toEqual({
+        chat_template_kwargs: { enable_thinking: true, reasoning_effort: 'xhigh' }
+      })
+      // The chat template rejects efforts it does not know.
+      expect(requestParams('medium')).toEqual({
+        chat_template_kwargs: { enable_thinking: true, reasoning_effort: 'high' }
+      })
+    })
   })
 
   describe('provisioned Dialogist agent', () => {

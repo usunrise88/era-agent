@@ -1,3 +1,5 @@
+import type { ProviderModelOverride } from '@cherrystudio/provider-registry'
+import { ENDPOINT_TYPE, MODALITY, MODEL_CAPABILITY, REASONING_EFFORT } from '@cherrystudio/provider-registry'
 import { createUniqueModelId } from '@shared/data/types/model'
 
 export const DIALOGIST_PROVIDER_ID = 'dialogist' as const
@@ -44,10 +46,12 @@ export function findDialogistProductByUrl<T extends { url: string }>(
  * Fallback id, used only when provisioning returns no usable
  * `ai_gateway.default_model`. The live default comes from that response.
  */
-export const DIALOGIST_DEFAULT_MODEL_ID = 'qwen3.6' as const
-export const DIALOGIST_DEFAULT_MODEL_NAME = 'Qwen 3.8 27B' as const
+export const DIALOGIST_DEFAULT_MODEL_ID = 'qwen4-35b-a3b' as const
+export const DIALOGIST_DEFAULT_MODEL_NAME = 'Qwen 4 35B A3B' as const
 export const DIALOGIST_DEFAULT_MODEL_GROUP = 'Qwen' as const
 export const DIALOGIST_DEFAULT_UNIQUE_MODEL_ID = createUniqueModelId(DIALOGIST_PROVIDER_ID, DIALOGIST_DEFAULT_MODEL_ID)
+
+const QWEN_3_8_27B_NAME = 'Qwen 3.8 27B'
 
 /**
  * Display names for gateway model ids that must not reach users: the gateway
@@ -55,9 +59,67 @@ export const DIALOGIST_DEFAULT_UNIQUE_MODEL_ID = createUniqueModelId(DIALOGIST_P
  * keep the id itself so a future gateway model still shows up in the list.
  */
 const DIALOGIST_MODEL_DISPLAY_NAMES: Readonly<Record<string, string>> = {
-  'qwen3.6': DIALOGIST_DEFAULT_MODEL_NAME,
+  [DIALOGIST_DEFAULT_MODEL_ID]: DIALOGIST_DEFAULT_MODEL_NAME,
+  'qwen3.6': QWEN_3_8_27B_NAME,
   // Legacy id still served by the gateway while the alias is being rolled out.
-  'qwen-3.8-27b': DIALOGIST_DEFAULT_MODEL_NAME
+  'qwen-3.8-27b': QWEN_3_8_27B_NAME
+}
+
+/**
+ * What Era knows about the models its gateway serves; the registry has no `dialogist` provider to say it.
+ * Qwen 4 facts: https://huggingface.co/Qwen/Qwen4-35B-A3B (video input is left out, agents cannot send it).
+ */
+const DIALOGIST_MODEL_PRESETS: Readonly<Record<string, ProviderModelOverride>> = {
+  [DIALOGIST_DEFAULT_MODEL_ID]: {
+    providerId: DIALOGIST_PROVIDER_ID,
+    modelId: DIALOGIST_DEFAULT_MODEL_ID,
+    name: DIALOGIST_DEFAULT_MODEL_NAME,
+    family: 'qwen',
+    ownedBy: 'alibaba',
+    capabilities: {
+      force: [
+        MODEL_CAPABILITY.FUNCTION_CALL,
+        MODEL_CAPABILITY.REASONING,
+        MODEL_CAPABILITY.IMAGE_RECOGNITION,
+        MODEL_CAPABILITY.STRUCTURED_OUTPUT
+      ]
+    },
+    inputModalities: [MODALITY.TEXT, MODALITY.IMAGE],
+    outputModalities: [MODALITY.TEXT],
+    // The provisioned context window and output limit are written to the row and win over these.
+    limits: { contextWindow: 1_048_576, maxOutputTokens: 131_072 },
+    reasoningContracts: {
+      [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: {
+        support: {
+          controls: [
+            { kind: 'toggle' },
+            { kind: 'effort', values: [REASONING_EFFORT.LOW, REASONING_EFFORT.HIGH, REASONING_EFFORT.XHIGH] }
+          ],
+          defaultEffort: REASONING_EFFORT.HIGH
+        },
+        // No `default` mode: an unchosen effort sends nothing. The chat template rejects the two keys
+        // disagreeing, so both are always written together.
+        wire: {
+          off: {
+            operations: [
+              { target: 'chat_template_kwargs.enable_thinking', value: { source: 'literal', value: false } },
+              { target: 'chat_template_kwargs.reasoning_effort', value: { source: 'literal', value: 'off' } }
+            ]
+          },
+          effort: {
+            operations: [
+              { target: 'chat_template_kwargs.enable_thinking', value: { source: 'literal', value: true } },
+              { target: 'chat_template_kwargs.reasoning_effort', value: { source: 'effort' } }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+
+export function findDialogistModelPreset(modelId: string): ProviderModelOverride | null {
+  return Object.hasOwn(DIALOGIST_MODEL_PRESETS, modelId) ? DIALOGIST_MODEL_PRESETS[modelId] : null
 }
 
 export function resolveDialogistModelDisplayName(modelId: string): string {

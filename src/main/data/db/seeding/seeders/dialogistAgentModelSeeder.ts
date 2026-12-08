@@ -7,18 +7,14 @@ import { agentService } from '@data/services/AgentService'
 import { insertManyWithOrderKey } from '@data/services/utils/orderKey'
 import { loggerService } from '@logger'
 import {
-  DIALOGIST_DEFAULT_CONTEXT_WINDOW,
-  DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
-  DIALOGIST_DEFAULT_MODEL_GROUP,
   DIALOGIST_DEFAULT_MODEL_ID,
-  DIALOGIST_DEFAULT_MODEL_NAME,
   DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
   DIALOGIST_PROVIDER_ID
 } from '@shared/data/presets/dialogist'
-import { ENDPOINT_TYPE, type ModelCapability } from '@shared/data/types/model'
 import { getActiveBrand } from '@shared/utils/brand'
 
 import type { DbType, ISeeder } from '../../types'
+import { createDialogistModelRow } from './cherryaiDefaultModelSeeder'
 
 const logger = loggerService.withContext('DialogistAgentModelSeeder')
 
@@ -77,37 +73,10 @@ export class DialogistAgentModelSeeder implements ISeeder {
         .limit(1)
         .all()
       if (!existingDefault) {
-        insertManyWithOrderKey(
-          tx,
-          userModelTable,
-          [
-            {
-              id: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
-              providerId: DIALOGIST_PROVIDER_ID,
-              modelId: DIALOGIST_DEFAULT_MODEL_ID,
-              presetModelId: null,
-              name: DIALOGIST_DEFAULT_MODEL_NAME,
-              description: null,
-              group: DIALOGIST_DEFAULT_MODEL_GROUP,
-              capabilities: [] as ModelCapability[],
-              inputModalities: null,
-              outputModalities: null,
-              endpointTypes: [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
-              contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
-              maxInputTokens: null,
-              maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
-              supportsStreaming: true,
-              reasoning: null,
-              parameters: null,
-              pricing: null,
-              isEnabled: true,
-              isHidden: false,
-              isDeprecated: false,
-              notes: null
-            }
-          ],
-          { pkColumn: userModelTable.id, scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID) }
-        )
+        insertManyWithOrderKey(tx, userModelTable, [createDialogistModelRow(DIALOGIST_DEFAULT_MODEL_ID)], {
+          pkColumn: userModelTable.id,
+          scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID)
+        })
       }
 
       // A retired row stays for message history but must not be offered again.

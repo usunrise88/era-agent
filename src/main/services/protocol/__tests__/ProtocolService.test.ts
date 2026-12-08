@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -263,6 +264,17 @@ describe('ProtocolService', () => {
       expect(navigations).toEqual(['cherrystudio://navigate/agents'])
     }
   )
+
+  it('registers an AppImage link handler that starts the AppImage file, not its temporary mount', async () => {
+    platformMock.isLinux = true
+    vi.stubEnv('APPIMAGE', '/home/alice/Apps/Invented.AppImage')
+    const write = vi.spyOn(fs, 'writeFile').mockResolvedValue()
+
+    await (service as any).onAllReady()
+
+    expect(write.mock.calls[0][1]).toContain("Exec='/home/alice/Apps/Invented.AppImage' %U")
+    write.mockRestore()
+  })
 
   it('broadcasts unknown protocol hosts to all windows', async () => {
     await markProtocolHandlingReady()

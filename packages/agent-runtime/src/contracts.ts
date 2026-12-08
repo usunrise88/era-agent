@@ -28,9 +28,16 @@ export interface NativeInputRef {
   readonly id: NativeInputId
 }
 export type BusyPolicy = 'reject' | 'steer' | 'follow-up'
+export interface InputImage {
+  /** Base64 bytes. */
+  readonly data: string
+  readonly mimeType: string
+}
 export interface InputDraft {
   readonly inputId: InputId
   readonly text: string
+  /** Shown to the model with the text; the adapter's model must accept images. */
+  readonly images?: readonly InputImage[]
   readonly whenBusy: BusyPolicy
 }
 export interface RuntimeError {

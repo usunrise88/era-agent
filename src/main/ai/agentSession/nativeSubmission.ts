@@ -12,8 +12,17 @@ import {
 import { agentSessionMessageService as messages } from '@data/services/AgentSessionMessageService'
 import type { AgentSessionMessageData, AgentSessionMessageRecord } from '@data/services/agentSessionMessageTree'
 
-function submissionDraft(message: AgentSessionMessageRecord, whenBusy: BusyPolicy, preparedText?: string): InputDraft {
-  if (preparedText !== undefined) return { inputId: runtimeId(message.id), text: preparedText, whenBusy }
+type PreparedContent = Pick<InputDraft, 'text' | 'images'>
+
+function submissionDraft(
+  message: AgentSessionMessageRecord,
+  whenBusy: BusyPolicy,
+  prepared?: PreparedContent
+): InputDraft {
+  if (prepared) {
+    const { text, images } = prepared
+    return { inputId: runtimeId(message.id), text, whenBusy, ...(images?.length && { images }) }
+  }
   if (!message.data.parts?.length) throw new Error('Native submission requires message content')
   const text = message.data.parts
     .map((part) => {
@@ -29,13 +38,13 @@ export function prepareNativeSubmission(
   messageId: string,
   contextId: string,
   whenBusy: BusyPolicy,
-  prepared?: { text: string; parts: AgentSessionMessageData['parts'] }
+  prepared?: PreparedContent & { parts: AgentSessionMessageData['parts'] }
 ): InputDraft {
   return application.get('DbService').withWriteTx((tx) => {
     const message = messages.bindInputContextTx(tx, sessionId, messageId, contextId)
     if (prepared && JSON.stringify(message.data.parts) !== JSON.stringify(prepared.parts))
       throw new Error('Native input content changed during preparation')
-    return submissionDraft(message, whenBusy, prepared?.text)
+    return submissionDraft(message, whenBusy, prepared)
   })
 }
 

@@ -56,7 +56,11 @@ describe('Era release feed', () => {
     vi.mocked(net.fetch).mockReset()
   })
 
-  function createUpdater(installed: string, feed: Parameters<AppUpdater['setFeedURL']>[0]) {
+  function createUpdater(
+    installed: string,
+    feed: Parameters<AppUpdater['setFeedURL']>[0],
+    platform: NodeJS.Platform = 'win32'
+  ) {
     const updater = new FeedUpdater({
       version: installed,
       name: 'era-agent',
@@ -77,8 +81,8 @@ describe('Era release feed', () => {
         return page
       }
     }
-    // The shipped app reads the Windows `latest.yml`, whatever machine runs this test.
-    internals._testOnlyOptions = { platform: 'win32' }
+    // The updater reads that platform's manifest, whatever machine runs this test.
+    internals._testOnlyOptions = { platform }
     updater.logger = null
     updater.autoDownload = false
     updater.setFeedURL(feed)
@@ -143,6 +147,18 @@ describe('Era release feed', () => {
       `${DOWNLOAD}/era-v9.2.0/Era-Agent-9.2.0-win-x64-setup.exe.blockmap`,
       `${DOWNLOAD}/era-v9.1.0/Era-Agent-9.1.0-win-x64-setup.exe.blockmap`
     ])
+  })
+
+  it('gives a Linux build the newest release that has Linux packages, never the Windows installer', async () => {
+    releases = [{ version: '9.4.0' }, { version: '9.2.5', linux: true }, ...releases]
+    const updater = createUpdater('9.2.0', eraReleaseFeed(), 'linux')
+
+    const result = await updater.checkForUpdates()
+
+    expect(result?.updateInfo.version).toBe('9.2.5')
+    expect(resolveUrls(updater, '9.2.5').file.url.href).toBe(
+      `${DOWNLOAD}/era-v9.2.5/Era-Agent-9.2.5-linux-x64.AppImage`
+    )
   })
 
   it('does not downgrade unless asked to', async () => {

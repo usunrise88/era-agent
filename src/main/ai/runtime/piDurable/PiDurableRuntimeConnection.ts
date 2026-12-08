@@ -36,7 +36,9 @@ import { replaceFollowupText, type AgentSessionFollowupChange } from '@shared/ai
 import type { AutonomousTurnOrigin } from '@shared/ai/agentSessionTurnOrigin'
 import type { RetryPartData } from '@shared/data/types/uiParts'
 import { AsyncEventQueue } from '@shared/utils/async'
+import { isVisionModel } from '@shared/utils/model'
 
+import { imageAttachments, loadInputImages } from '../agentInputImages'
 import { buildAgentUserContent } from '../agentUserContent'
 import { PiChildTasks } from '../pi/PiChildTasks'
 import { PiInvalidConnectionSnapshotError } from '../pi/piConnectionSignature'
@@ -57,6 +59,9 @@ import type { prepareDurableBranch } from './durableContext'
 import { saveDurableRequest } from './durableRequest'
 
 const logger = loggerService.withContext('PiDurableRuntimeConnection')
+
+/** The attachment list tells the model to read files by path, which it need not do for these. */
+const ATTACHED_IMAGES_NOTE = 'The attached images are included in this message; look at them directly.'
 
 /** Root access and its observed child projections borrow the backend owner. */
 type DurableChildResource = {
@@ -360,18 +365,23 @@ export class PiDurableRuntimeConnection implements AgentRuntimeConnection {
   }
 
   private async submit(input: AgentRuntimeCommand, text: string, whenBusy: 'follow-up' | 'steer') {
-    const submitted = (async () => {
+    const model = this.desktop?.snapshot.model
+    const attachments = model && isVisionModel(model) ? imageAttachments(input.message.data.parts) : []
+    // Chained: preparing one input's images must not let a later input overtake it.
+    const submitted = this.admission.then(async () => {
+      const images = attachments.length ? await loadInputImages(attachments, model!.providerId) : []
       if (input.context?.length)
         await this.handle!.durable.initializeContext(
           buildAgentUserContent({ ...input.message, data: { parts: input.context } })
         )
       const draft = prepareNativeSubmission(this.input.sessionId, input.message.id, this.context!.id, whenBusy, {
-        text,
+        text: images.length ? `${text}\n\n${ATTACHED_IMAGES_NOTE}` : text,
+        images,
         parts: input.message.data.parts
       })
       this.input.onInputPrepared?.(input.message.id, this.context!.id)
       return this.handle!.input.submit(draft)
-    })()
+    })
     this.admission = submitted.catch(() => undefined)
     const result = await submitted
     this.events.push({ type: 'input-submission', contextId: this.context!.id, result })

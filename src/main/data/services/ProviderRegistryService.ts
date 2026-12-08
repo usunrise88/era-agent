@@ -56,7 +56,7 @@ import type { StoredEndpointConfigOverride } from '@data/db/schemas/userProvider
 import { loggerService } from '@logger'
 import { ErrorCode, isDataApiError } from '@shared/data/api/errors'
 import type { ProviderPreset, ProviderPresetField } from '@shared/data/api/schemas/providers'
-import { isDialogistProviderId } from '@shared/data/presets/dialogist'
+import { findDialogistModelPreset, isDialogistProviderId } from '@shared/data/presets/dialogist'
 import type {
   Currency,
   ImageGenerationSupport,
@@ -1163,6 +1163,13 @@ class ProviderRegistryService {
     }
   }
 
+  /** The registry has no `dialogist` provider, so that gateway's models are described by Era's own presets. */
+  private findModelOverride(providerId: string, modelId: string): ProtoProviderModelOverride | null {
+    return isDialogistProviderId(providerId)
+      ? findDialogistModelPreset(modelId)
+      : this.getModelLoader().findOverride(providerId, modelId)
+  }
+
   /** Resolve the main-only wire profile for one already materialized request model. */
   resolveReasoningProfile(
     provider: ReasoningProviderContext,
@@ -1184,7 +1191,7 @@ class ProviderRegistryService {
     let matchedOverride: ProtoProviderModelOverride | null = null
     for (const providerId of providerIds) {
       for (const modelId of modelIds) {
-        const candidate = loader.findOverride(providerId, modelId)
+        const candidate = this.findModelOverride(providerId, modelId)
         contract = effectiveEndpoint ? candidate?.reasoningContracts?.[effectiveEndpoint] : undefined
         if (contract) matchedOverride = candidate
         if (contract) break
@@ -1312,7 +1319,8 @@ class ProviderRegistryService {
       }
     }
     const loader = this.getModelLoader()
-    const registryOverride = presetProvider ? loader.findOverride(presetProvider.id, modelId) : null
+    const overrideProviderId = isDialogistProviderId(providerContext.id) ? providerContext.id : presetProvider?.id
+    const registryOverride = overrideProviderId ? this.findModelOverride(overrideProviderId, modelId) : null
     const presetModel =
       loader.findModel(registryOverride?.modelId ?? modelId) ??
       (registryOverride ? synthesizePresetFromOverride(registryOverride) : null)
