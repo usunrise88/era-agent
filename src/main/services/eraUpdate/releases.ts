@@ -14,7 +14,6 @@ const REQUEST_TIMEOUT_MS = 10_000
 
 export const ERA_UPDATE_FEED = { provider: 'github', ...REPOSITORY } as const
 export const ERA_LATEST_RELEASE_URL = `${REPOSITORY_URL}/releases/latest`
-export const ERA_UPDATE_INFO_FILE = 'latest.yml'
 
 export const eraDownloadUrl = (tag: string, fileName: string) =>
   `${REPOSITORY_URL}/releases/download/${tag}/${fileName}`
@@ -46,13 +45,16 @@ export interface EraRelease {
   publishedAt: string
   notes: string
   pageUrl: string
-  /** Whether `latest.yml` is attached, without which electron-updater cannot install it. */
-  hasUpdateInfo: boolean
+  /** The attached `latest*.yml`; electron-updater cannot install on a platform without its own. */
+  updateInfoFiles: string[]
+  /** The Windows installer. */
   installer?: EraAsset
   portable?: EraAsset
+  appImage?: EraAsset
+  deb?: EraAsset
 }
 
-/** The "what changed" part of a release body written by `release-era-win.yml`. */
+/** The "what changed" part of a release body written by `release-era.yml`. */
 function extractNotes(body: string): string {
   const withoutTitle = body.replaceAll('\r\n', '\n').replace(/^\s*## Era Agent[^\n]*\n/, '')
   return stripReleaseNotesHeading(withoutTitle.split(/\n### (?:Возможности|Артефакты)/)[0])
@@ -82,9 +84,11 @@ export function parseEraReleases(payload: unknown): EraRelease[] {
           publishedAt: release.published_at ?? '',
           notes: extractNotes(release.body ?? ''),
           pageUrl: release.html_url,
-          hasUpdateInfo: release.assets.some(({ name }) => name === ERA_UPDATE_INFO_FILE),
+          updateInfoFiles: release.assets.map(({ name }) => name).filter((name) => /^latest.*\.yml$/.test(name)),
           installer: asset(`Era-Agent-${version}-win-x64-setup.exe`),
-          portable: asset(`Era-Agent-${version}-win-x64-portable.exe`)
+          portable: asset(`Era-Agent-${version}-win-x64-portable.exe`),
+          appImage: asset(`Era-Agent-${version}-linux-x64.AppImage`),
+          deb: asset(`Era-Agent-${version}-linux-x64.deb`)
         }
       ]
     })

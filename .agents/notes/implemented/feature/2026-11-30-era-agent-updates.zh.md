@@ -20,6 +20,8 @@ Status: implemented
 
 **Era 只匿名访问 GitHub。** 版本历史、升级说明、“新功能”和诊断探测都使用本仓库的 releases。更新请求不带 `Client-Id`、地区或版本类型字段，electron-updater 针对每次安装生成的 `x-user-staging-id` 被替换为全零 UUID。更新检查不发送分析事件。
 
+**每个平台只提供自己的安装包。** Linux x64 发布 AppImage 和 deb，并附带 `latest-linux.yml`。版本列表只提供带有当前平台安装包的发布；只有 Windows 和 Linux 构建都通过后才发布。electron-updater 直接替换 AppImage 文件本身，deb 则通过系统的提权提示安装。
+
 ## Alternatives considered
 
 - 改用 semver 标签（`vX.Y.Z`）可让内置 provider 识别预发布，但会改变已安装版本和旧版本选择器依赖的发布结构。
@@ -36,7 +38,7 @@ Status: implemented
 - releases API 对每个地址的匿名请求限制为每小时 60 次。预发布渠道、版本历史和版本列表使用它；稳定渠道检查不使用。
 - 回退后，旧版本会再次提示新版本；开启自动更新的安装版还会自动下载它。
 - `streamToFileVerified` 移到了 `src/main/utils`，`Application` 新增了 `quitAndStart`。
-- 尚未在 Windows 上实际验证重启。
+- 尚未在 Windows 上实际验证重启，也未验证 Linux 上的 deb 更新。
 
 ## Verification
 

@@ -20,6 +20,8 @@ The portable build did not update at all: the service skipped its checks and Abo
 
 **Era asks GitHub only, anonymously.** History, upgrade notes, "What's new" and the doctor's probe use the repository's releases. Update requests carry no `Client-Id`, region or edition fields, and electron-updater's per-install `x-user-staging-id` is replaced with a nil UUID. Update checks send no analytics event.
 
+**Each platform is offered its own package.** Linux x64 ships an AppImage and a deb with `latest-linux.yml`. The version list offers only releases that carry a package for the running one, and the release is published only after the Windows and Linux builds both pass. electron-updater replaces the AppImage file itself and installs a deb through the system's privilege prompt.
+
 ## Alternatives considered
 
 - Semver tags (`vX.Y.Z`) would let the built-in provider read pre-releases, but would change the release layout that installed builds and the previous version picker depend on.
@@ -36,7 +38,7 @@ The portable build did not update at all: the service skipped its checks and Abo
 - The releases API allows 60 anonymous requests an hour per address. The pre-release channel, history and the version list use it; the stable check does not.
 - After going back, the older build offers the newer version again, and an installed one downloads it by itself while automatic updates are on.
 - `streamToFileVerified` moved to `src/main/utils`, and `Application` gained `quitAndStart`.
-- The restart has not been exercised on Windows.
+- The restart has not been exercised on Windows, nor a deb update on Linux.
 
 ## Verification
 
