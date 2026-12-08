@@ -20,7 +20,7 @@ The portable build did not update at all: the service skipped its checks and Abo
 
 **Era asks GitHub only, anonymously.** History, upgrade notes, "What's new" and the doctor's probe use the repository's releases. Update requests carry no `Client-Id`, region or edition fields, and electron-updater's per-install `x-user-staging-id` is replaced with a nil UUID. Update checks send no analytics event.
 
-**Each platform is offered its own package.** Linux x64 ships an AppImage and a deb with `latest-linux.yml`. The version list offers only releases that carry a package for the running one, and the release is published only after the Windows and Linux builds both pass. electron-updater replaces the AppImage file itself and installs a deb through the system's privilege prompt.
+**Each platform is offered its own package.** Linux x64 ships an AppImage and a deb with `latest-linux.yml`. The version list offers only releases that carry a package for the running one, and the release is published only after the Windows and Linux builds both pass. electron-updater replaces the AppImage (renaming a file whose name holds a version) and installs a deb through the system's privilege prompt.
 
 ## Alternatives considered
 

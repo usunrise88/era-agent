@@ -20,7 +20,7 @@ Status: implemented
 
 **Era 只匿名访问 GitHub。** 版本历史、升级说明、“新功能”和诊断探测都使用本仓库的 releases。更新请求不带 `Client-Id`、地区或版本类型字段，electron-updater 针对每次安装生成的 `x-user-staging-id` 被替换为全零 UUID。更新检查不发送分析事件。
 
-**每个平台只提供自己的安装包。** Linux x64 发布 AppImage 和 deb，并附带 `latest-linux.yml`。版本列表只提供带有当前平台安装包的发布；只有 Windows 和 Linux 构建都通过后才发布。electron-updater 直接替换 AppImage 文件本身，deb 则通过系统的提权提示安装。
+**每个平台只提供自己的安装包。** Linux x64 发布 AppImage 和 deb，并附带 `latest-linux.yml`。版本列表只提供带有当前平台安装包的发布；只有 Windows 和 Linux 构建都通过后才发布。electron-updater 替换 AppImage（文件名带版本号时会改名），deb 则通过系统的提权提示安装。
 
 ## Alternatives considered
 
