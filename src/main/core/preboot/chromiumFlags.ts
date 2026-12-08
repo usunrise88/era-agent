@@ -2,6 +2,7 @@ import { app } from 'electron'
 
 import { isLinux, isLinuxWayland, isWin } from '@main/core/platform'
 import { bootConfigService } from '@main/data/bootConfig'
+import { getActiveBrand } from '@shared/utils/brand'
 
 /**
  * Configure Chromium startup flags — the umbrella term Electron uses for
@@ -51,8 +52,10 @@ export function configureChromiumFlags(): void {
   // Linux (X11 and Wayland): set the window class/name so window managers
   // identify the app correctly in alt-tab switchers, docks, etc.
   if (isLinux) {
-    app.commandLine.appendSwitch('class', 'CherryStudio')
-    app.commandLine.appendSwitch('name', 'CherryStudio')
+    // Must equal StartupWMClass of the packaged .desktop file.
+    const windowClass = getActiveBrand().productName.replaceAll(' ', '')
+    app.commandLine.appendSwitch('class', windowClass)
+    app.commandLine.appendSwitch('name', windowClass)
   }
 
   // Linux: Chromium uses plaintext key storage on desktops it doesn't recognise

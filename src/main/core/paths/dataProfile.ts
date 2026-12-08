@@ -37,7 +37,9 @@ export type DataProfile =
 
 export function getNormalizedExecutablePath(): string {
   if (isLinux && process.env.APPIMAGE) {
-    return path.join(path.dirname(process.env.APPIMAGE), 'cherry-studio.appimage')
+    // This keys the chosen data folder, so a brand beside Cherry Studio's AppImage needs a name of its own.
+    const { ownDataDirs, protocolScheme } = getActiveBrand()
+    return path.join(path.dirname(process.env.APPIMAGE), `${ownDataDirs ? protocolScheme : 'cherry-studio'}.appimage`)
   }
   if (isWin && isPortable) {
     return path.join(process.env.PORTABLE_EXECUTABLE_DIR || '', 'cherry-studio-portable.exe')

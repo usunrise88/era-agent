@@ -28,6 +28,8 @@ Electron names userData after `name` in the packaged `package.json`, which stays
 
 **`cherrystudio://` is left to Cherry Studio.** Era registers only `era-agent://`, and at start removes a `cherrystudio://` registration only where it names an Era executable (Electron's removal compares the whole command). Era packages claim it on no platform. The flows that return over it have nowhere to return to: the Nutstore panel stays only for an account connected earlier (others use WebDAV with an app password), PPIO sign-in belongs to a provider Era already hides, and other sites' "add to Cherry Studio" links open Cherry Studio, so a provider or MCP server from them is added by hand.
 
+**On Linux the system-wide names are Era's too.** The deb package and desktop file are `era-agent`, the window class is `EraAgent`, and the autostart entry and the AppImage's profile key use Era's name, so Era never edits Cherry Studio's entry or picks up its chosen data folder. Cherry Studio had no Linux Era data to copy: Linux builds start with 0.4.4.
+
 **`Local State` travels with userData.** On Windows it holds the `safeStorage` key; without it saved tokens cannot be decrypted.
 
 ## Alternatives considered

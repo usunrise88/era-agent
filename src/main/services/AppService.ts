@@ -74,8 +74,10 @@ export class AppService extends BaseService {
       if (isWin && getOwnIdentity()) this.removeSharedLoginItem()
     } else if (isLinux) {
       const autostartDir = AbsoluteFilePathSchema.parse(application.getPath('sys.appdata.autostart'))
+      // A build with its own folders must not write or remove Cherry Studio's entry.
+      const ownName = getOwnIdentity() && getActiveBrand().protocolScheme
       const desktopFile = AbsoluteFilePathSchema.parse(
-        path.join(autostartDir, isDev ? 'cherry-studio-dev.desktop' : 'cherry-studio.desktop')
+        path.join(autostartDir, ownName ? `${ownName}.desktop` : `cherry-studio${isDev ? '-dev' : ''}.desktop`)
       )
 
       if (isLaunchOnBoot) {
@@ -93,8 +95,8 @@ export class AppService extends BaseService {
   Type=Application
   Name=${getActiveBrand().name}
   Comment=A powerful AI assistant for producer.
-  Exec=${executablePath}
-  Icon=cherrystudio
+  Exec=${ownName ? `"${executablePath}"` : executablePath}
+  Icon=${ownName || 'cherrystudio'}
   Terminal=false
   StartupNotify=false
   Categories=Development;Utility;

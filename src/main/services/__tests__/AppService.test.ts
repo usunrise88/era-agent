@@ -334,6 +334,22 @@ describe('AppService', () => {
       expect(desktopContent).not.toContain(`Exec=${resolvePath('/mock/app.exe_file')}`)
     })
 
+    it("leaves Cherry Studio's autostart entry alone when the build keeps its own folders", async () => {
+      platform.isLinux = true
+      platform.isWin = false
+      ownDataDirs.current = true
+      const ownFile = path.join(autostartDir, 'era-agent.desktop')
+
+      const service = new AppService()
+      await service.setAppLaunchOnBoot(true)
+      await service.setAppLaunchOnBoot(false)
+
+      expect(atomicWriteFileMock.mock.calls[0][0]).toBe(ownFile)
+      // A deb installs under "/opt/Era Agent", so the command must be quoted.
+      expect(atomicWriteFileMock.mock.calls[0][1]).toContain(`Exec="${resolvePath('/mock/app.exe_file')}"`)
+      expect(removeMock.mock.calls.map(([target]) => target)).toEqual([ownFile])
+    })
+
     it('propagates Linux removal errors', async () => {
       platform.isLinux = true
       platform.isWin = false

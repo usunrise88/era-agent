@@ -208,6 +208,17 @@ describe('getNormalizedExecutablePath', () => {
     expect(getNormalizedExecutablePath()).toBe(resolvePath('/home/alice/Applications/cherry-studio.appimage'))
   })
 
+  it('Linux AppImage of Era: does not share the data folder key of a Cherry Studio AppImage beside it', async () => {
+    vi.stubGlobal('__APP_BRAND__', 'era')
+    vi.stubEnv('APPIMAGE', resolvePath('/home/alice/Applications/Era-Agent-1.0.0.AppImage'))
+    stubConstants({ isLinux: true, isWin: false, isPortable: false })
+    stubElectron({ exePath: resolvePath('/tmp/.mount_xxxx/era-agent') })
+    stubBootConfig()
+    stubFs()
+    const { getNormalizedExecutablePath } = await loadModule()
+    expect(getNormalizedExecutablePath()).toBe(resolvePath('/home/alice/Applications/era-agent.appimage'))
+  })
+
   it('Windows non-portable: returns app.getPath("exe") verbatim', async () => {
     stubConstants({ isLinux: false, isWin: true, isPortable: false })
     stubElectron({ exePath: 'C:\\Program Files\\Cherry Studio\\Cherry Studio.exe' })
