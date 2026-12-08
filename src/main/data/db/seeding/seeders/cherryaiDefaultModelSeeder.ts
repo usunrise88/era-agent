@@ -22,15 +22,21 @@ import {
   DIALOGIST_CLIENT_ID,
   DIALOGIST_DEFAULT_CONTEXT_WINDOW,
   DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
-  DIALOGIST_DEFAULT_MODEL_GROUP,
   DIALOGIST_DEFAULT_MODEL_ID,
-  DIALOGIST_DEFAULT_MODEL_NAME,
   DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
   DIALOGIST_PROVIDER_ID,
-  DIALOGIST_PROVIDER_NAME
+  DIALOGIST_PROVIDER_NAME,
+  findDialogistModelPreset,
+  resolveDialogistModelDisplayName,
+  resolveDialogistModelGroup
 } from '@shared/data/presets/dialogist'
-import { ENDPOINT_TYPE as MODEL_ENDPOINT_TYPE, type ModelCapability } from '@shared/data/types/model'
+import {
+  createUniqueModelId,
+  ENDPOINT_TYPE as MODEL_ENDPOINT_TYPE,
+  type ModelCapability
+} from '@shared/data/types/model'
 import { getActiveBrand } from '@shared/utils/brand'
+import { deriveModelGroupName } from '@shared/utils/model'
 
 import type { DbType, ISeeder } from '../../types'
 import { hashObject } from '../hashObject'
@@ -66,22 +72,28 @@ function createDialogistDefaultProviderRow(): ManagedCherryProviderRow {
   }
 }
 
-function createDialogistDefaultModelRow(): CherryAiDefaultModelRow {
+/** A model Era has a preset for inherits it through null columns; any other gateway model owns its row. */
+export function createDialogistModelRow(
+  modelId: string,
+  contextWindow: number = DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+  maxOutputTokens: number = DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS
+): CherryAiDefaultModelRow {
+  const hasPreset = findDialogistModelPreset(modelId) !== null
   return {
-    id: DIALOGIST_DEFAULT_UNIQUE_MODEL_ID,
+    id: createUniqueModelId(DIALOGIST_PROVIDER_ID, modelId),
     providerId: DIALOGIST_PROVIDER_ID,
-    modelId: DIALOGIST_DEFAULT_MODEL_ID,
-    presetModelId: null,
-    name: DIALOGIST_DEFAULT_MODEL_NAME,
+    modelId,
+    presetModelId: hasPreset ? modelId : null,
+    name: resolveDialogistModelDisplayName(modelId),
     description: null,
-    group: DIALOGIST_DEFAULT_MODEL_GROUP,
-    capabilities: [] as ModelCapability[],
+    group: resolveDialogistModelGroup(modelId, deriveModelGroupName(modelId) ?? DIALOGIST_PROVIDER_NAME),
+    capabilities: hasPreset ? null : ([] as ModelCapability[]),
     inputModalities: null,
     outputModalities: null,
     endpointTypes: [MODEL_ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS],
-    contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+    contextWindow,
     maxInputTokens: null,
-    maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
+    maxOutputTokens,
     supportsStreaming: true,
     reasoning: null,
     parameters: null,
@@ -220,7 +232,7 @@ function ensureDialogistDefaultProviderAndModelTx(tx: TxLike): void {
 
   if (existing) return
 
-  insertManyWithOrderKey(tx, userModelTable, [createDialogistDefaultModelRow()], {
+  insertManyWithOrderKey(tx, userModelTable, [createDialogistModelRow(DIALOGIST_DEFAULT_MODEL_ID)], {
     pkColumn: userModelTable.id,
     scope: eq(userModelTable.providerId, DIALOGIST_PROVIDER_ID)
   })
@@ -248,7 +260,7 @@ export class CherryAiDefaultModelSeeder implements ISeeder {
       useDialogist
         ? {
             provider: createDialogistDefaultProviderRow(),
-            model: createDialogistDefaultModelRow(),
+            model: createDialogistModelRow(DIALOGIST_DEFAULT_MODEL_ID),
             preferences: createDefaultModelPreferenceRows(DIALOGIST_DEFAULT_UNIQUE_MODEL_ID)
           }
         : {

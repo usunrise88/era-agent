@@ -96,7 +96,7 @@ describe('DialogistAgentModelSeeder', () => {
       .from(userModelTable)
       .where(eq(userModelTable.id, DIALOGIST_DEFAULT_UNIQUE_MODEL_ID))
       .get()
-    expect(current).toMatchObject({ modelId: 'qwen3.6', isEnabled: true, isHidden: false })
+    expect(current).toMatchObject({ name: 'Qwen 4 35B A3B', isEnabled: true, isHidden: false })
     const stale = dbh.db.select().from(userModelTable).where(eq(userModelTable.id, 'dialogist::qwen-3.8-27b')).get()
     expect(stale?.isHidden).toBe(true)
   })
