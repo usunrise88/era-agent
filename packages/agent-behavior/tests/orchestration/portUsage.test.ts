@@ -36,7 +36,8 @@ const HOST_PORT_METHODS = [
   'settings.permissionMode',
   'settings.attendance',
   'settings.maxBackground',
-  'settings.offloadThreshold'
+  'settings.offloadThreshold',
+  'settings.loopLimits'
 ] as const satisfies readonly HostPortMethod[]
 const called = (method: string) => {
   const [port, name] = method.split('.')

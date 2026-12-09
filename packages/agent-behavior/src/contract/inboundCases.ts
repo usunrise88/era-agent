@@ -240,6 +240,38 @@ export const inboundCases: readonly ContractCase[] = [
       check(facts[2]?.goalRound === false && facts[2].callWindow.length === 0, 'a human turn has no goal-round window')
     }
   },
+  // Catches a gate that sees no history in an ordinary turn, which leaves a model free to spam one tool (the web search loop).
+  {
+    name: "the gate sees the turn's calls up to this one, with how each ended",
+    covers: ['toolGate.register'],
+    needs: [],
+    async run(open) {
+      const facts: GateFacts[] = []
+      const h = await open((p) => {
+        p.tools.register(echoTool())
+        p.toolGate.register(
+          passGate(async (call, f) => {
+            facts.push(f)
+            return (call.args as { n: number }).n === 1 ? { block: 'no' } : {}
+          })
+        )
+      })
+      const t = await h.createThread()
+      h.script(t, [callTool('echo', { n: 1 }), callTool('echo', { n: 2 }), callTool('echo', { n: 3 }), reply('done')])
+      await h.sendUser(t, 'go')
+      await h.settle()
+      const seen = facts[2]?.turnCalls ?? []
+      same(
+        seen.slice(0, 3).map((c) => [c.args, c.outcome?.blocked]),
+        [
+          [{ n: 1 }, true],
+          [{ n: 2 }, false],
+          [{ n: 3 }, undefined]
+        ],
+        "an ordinary turn's window must hold its calls up to this one, with how each earlier one ended"
+      )
+    }
+  },
   // Catches reopen work running before the disarm handler, so an armed goal resumes on its own (G-f, DP K9).
   {
     name: 'onOpen runs on reopen before any resumed work',

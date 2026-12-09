@@ -13,6 +13,20 @@
       "description": "Predict a next prompt after Agent replies and let Tab fill it into the draft. Off by default: each prediction is one extra full-context model request per reply"
     },
     {
+      "targetKey": "agent.web_search.max_per_turn",
+      "type": "number",
+      "defaultValue": 15,
+      "status": "classified",
+      "description": "Web searches an Agent may run in one turn; past it the model is told to answer with what it found"
+    },
+    {
+      "targetKey": "agent.max_steps_per_turn",
+      "type": "number",
+      "defaultValue": 200,
+      "status": "classified",
+      "description": "Tool calls an Agent may make in one turn, 0 for no limit; past it the model is told to answer with what it has"
+    },
+    {
       "targetKey": "assistant.archive.related_topics",
       "type": "boolean",
       "defaultValue": false,

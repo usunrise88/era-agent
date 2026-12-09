@@ -1,5 +1,6 @@
 import type { JsonValue, ThreadId } from '@cherrystudio/agent-runtime'
 
+import type { LoopLimits } from '../core/approval/loopGuard'
 import type { BehaviorEvent } from '../core/decisions'
 import type { CallKey, ToolCallFact } from '../core/facts'
 import type {
@@ -148,6 +149,8 @@ export interface Settings {
   attendance(thread: ThreadId): Attendance
   maxBackground(): number
   offloadThreshold(): number
+  /** What one turn may do before the model is told to answer; a host that gives none takes the defaults. */
+  loopLimits?(): LoopLimits
 }
 
 /** The host side (design §6.3); `Workspaces` arrives with the worktree PR. */

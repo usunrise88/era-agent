@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { callTool, reply, toolBase, toolResults } from '../../src/contract/fixtures'
 import { ASK_WITHDRAWN, deniedReason, REPEATED_CALL } from '../../src/core/approval/approval'
+import { webSearchLimitReached, WEB_SEARCH_REPEATED } from '../../src/core/approval/loopGuard'
 import { offloadName } from '../../src/core/context/offload'
 import type { ToolCallFact } from '../../src/core/facts'
 import type { ApprovalHostFacts, CallRef } from '../../src/core/hostFacts'
@@ -114,6 +115,49 @@ describe('tool gate', () => {
     await w.enter(t, (entries, ports) => entries.goalCommand(ports, t, 'ship it', 'cmd-1'))
     await w.fake.settle()
     expect(toolResults(await w.read(t)).map(({ text }) => text.includes(REPEATED_CALL))).toEqual([false, false, true])
+  })
+
+  // Catches a model that spams one search in an ordinary turn: the owner's loop never reached an answer. The run must
+  // end with the model's answer, and distinct searches before the stop must still run.
+  it('turns a repeated search into a refusal and lets the turn end with an answer', async () => {
+    const w = world({ extra: register(tool('mcp__cherry_tools__web_search', 'five results')) })
+    const t = await w.fake.createThread()
+    const query = (text: string) => callTool('mcp__cherry_tools__web_search', { query: text })
+    w.fake.script(t, [
+      query('oktell ivr code 945'),
+      query('"oktell" ivr code 945'),
+      query('oktell ivr code 945 OR scenario'),
+      reply('answer')
+    ])
+    await w.fake.sendUser(t, 'research')
+    await w.fake.settle()
+    const facts = await w.read(t)
+    expect(toolResults(facts).map(({ text }) => text.includes(WEB_SEARCH_REPEATED))).toEqual([false, true, true])
+    expect(facts.history.at(-1)).toMatchObject({ kind: 'assistant', text: 'answer' })
+  })
+
+  // Catches normal research being slowed or cut: five different queries run, and the configured limit decides when it stops.
+  it('lets different searches run until the configured limit', async () => {
+    const w = world({
+      extra: register(tool('mcp__cherry_tools__web_search', 'five results')),
+      patchHost: (host) => ({
+        ...host,
+        settings: { ...host.settings, loopLimits: () => ({ steps: 200, webSearches: 5 }) }
+      })
+    })
+    const t = await w.fake.createThread()
+    const topics = ['sqlite wal', 'electron ipc', 'oauth refresh', 'vitest mock', 'drizzle migration', 'zod schema']
+    w.fake.script(t, [
+      ...topics.map((topic) => callTool('mcp__cherry_tools__web_search', { query: topic })),
+      reply('answer')
+    ])
+    await w.fake.sendUser(t, 'research')
+    await w.fake.settle()
+    const results = toolResults(await w.read(t))
+    expect(results.map(({ text }) => text)).toEqual([
+      ...Array(5).fill('five results'),
+      expect.stringContaining(webSearchLimitReached(5))
+    ])
   })
 
   // Catches an offload that misses a long result or swallows a read of an offloaded file (D31).

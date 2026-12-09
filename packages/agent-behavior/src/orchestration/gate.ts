@@ -1,4 +1,5 @@
 import { answerVerdict, ASK_WITHDRAWN, decideApproval, repeatBlock } from '../core/approval/approval'
+import { DEFAULT_LOOP_LIMITS, loopBlock } from '../core/approval/loopGuard'
 import { offloadPlan } from '../core/context/offload'
 import type { ToolCallFact } from '../core/facts'
 import type { ApprovalHostFacts, CallRef } from '../core/hostFacts'
@@ -26,6 +27,9 @@ export function gateHandlers(host: HostPorts): GateHandlers {
     async before(call, facts, ports) {
       const repeated = repeatBlock(call, facts)
       if (repeated !== undefined) return { block: repeated }
+      const { settings } = host
+      const looping = loopBlock(call, facts, settings.loopLimits ? settings.loopLimits() : DEFAULT_LOOP_LIMITS)
+      if (looping !== undefined) return { block: looping }
       const ref: CallRef = { thread: call.thread, key: call.key }
       // A gate call carries no provider call id; the host identifies the call by its `CallRef`.
       const tool: ToolCallFact = { callId: call.key, callKey: call.key, name: call.tool, args: call.args }

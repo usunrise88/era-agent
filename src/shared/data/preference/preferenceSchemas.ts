@@ -49,6 +49,8 @@ export interface PreferenceSchemas {
     // target-key-definitions/complex/complex
     'agent.language': PreferenceTypes.AgentLanguagePreference | null
     // target-key-definitions/complex/complex
+    'agent.max_steps_per_turn': number
+    // target-key-definitions/complex/complex
     'agent.session.display_mode': PreferenceTypes.AgentSessionDisplayMode
     // target-key-definitions/complex/complex
     'agent.session.position': PreferenceTypes.TopicTabPosition
@@ -56,6 +58,8 @@ export interface PreferenceSchemas {
     'agent.session.sort': PreferenceTypes.ConversationListSort
     // target-key-definitions/complex/complex
     'agent.skills.external_export.enabled': boolean
+    // target-key-definitions/complex/complex
+    'agent.web_search.max_per_turn': number
     // target-key-definitions/complex/complex
     'app.browser.agent_control.enabled': boolean
     // target-key-definitions/complex/complex
@@ -744,10 +748,12 @@ export const DefaultPreferences: PreferenceSchemas = {
     'agent.input.suggestions.enabled': false,
     'agent.input.toolbar.pinned_tools': ['composer:new-session', 'skills', 'permission-mode'],
     'agent.language': null,
+    'agent.max_steps_per_turn': 200,
     'agent.session.display_mode': 'agent',
     'agent.session.position': 'left',
     'agent.session.sort': { by: 'lastActivityAt', direction: 'desc' },
     'agent.skills.external_export.enabled': false,
+    'agent.web_search.max_per_turn': 15,
     'app.browser.agent_control.enabled': true,
     'app.browser.auto_open_panel': true,
     'app.browser.open_links_in_browser': true,

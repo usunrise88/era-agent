@@ -1,4 +1,5 @@
 import { setupTestDatabase } from '@test-helpers/db'
+import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceService'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { callKeyOf } from '@cherrystudio/agent-behavior'
@@ -124,6 +125,15 @@ describe('Pi behavior host model lookup', () => {
       observe: () => {}
     })
   }
+
+  it('takes the per-turn loop limits from the agent preferences', async () => {
+    MockMainPreferenceServiceUtils.setMultiplePreferenceValues({
+      'agent.web_search.max_per_turn': 4,
+      'agent.max_steps_per_turn': 0
+    })
+    const { host } = await createHost()
+    expect(host.settings.loopLimits?.()).toEqual({ steps: 0, webSearches: 4 })
+  })
 
   it('selects the provider-qualified model even when the parent uses another provider', async () => {
     const { host } = await createHost()

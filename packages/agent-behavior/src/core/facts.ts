@@ -279,9 +279,15 @@ export type GateCall = {
   /** Another tool made this call; `before` and `after` see the same value. */
   readonly nested: boolean
 }
+/** A call of the current turn and how it ended: absent `outcome` while it runs; `fingerprint` stands in for its result. */
+export type TurnCallFact = ToolCallFact & {
+  readonly outcome?: { readonly isError: boolean; readonly blocked: boolean; readonly fingerprint: string }
+}
 export type GateFacts = {
   readonly plan: PlanState | undefined
   readonly goalRound: boolean
   /** [plan choice] In a goal round: that round's calls in call order, up to and including this one; otherwise empty (C16). */
   readonly callWindow: readonly ToolCallFact[]
+  /** Every turn, not only goal rounds: the turn's model-issued calls in call order, up to and including this one. Absent where the harness does not fold it. */
+  readonly turnCalls?: readonly TurnCallFact[]
 }

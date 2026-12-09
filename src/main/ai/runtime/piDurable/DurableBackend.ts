@@ -11,7 +11,7 @@ import type {
 } from '@earendil-works/pi-durable'
 
 import { application } from '@application'
-import type { HostPorts, BehaviorEvent, CallRef } from '@cherrystudio/agent-behavior'
+import { DEFAULT_LOOP_LIMITS, type HostPorts, type BehaviorEvent, type CallRef } from '@cherrystudio/agent-behavior'
 import { runtimeId, type Thread, type ThreadId } from '@cherrystudio/agent-runtime'
 import type { DurableFollowup, DurableRecoveryWork, PiDurableRuntime } from '@cherrystudio/agent-runtime-pi-durable'
 import type { AgentSessionContextRow } from '@data/db/schemas/agentSessionContext'
@@ -465,7 +465,8 @@ export class DurableBackend {
         goalDefaults: () => global().settings.goalDefaults(),
         autonomy: () => global().settings.autonomy(),
         maxBackground: () => global().settings.maxBackground(),
-        offloadThreshold: () => global().settings.offloadThreshold()
+        offloadThreshold: () => global().settings.offloadThreshold(),
+        loopLimits: () => global().settings.loopLimits?.() ?? DEFAULT_LOOP_LIMITS
       }
     }
   }
