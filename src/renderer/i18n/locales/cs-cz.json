@@ -3588,6 +3588,8 @@
   "message.websearch.fetch_empty": "Nebyly nalezeny žádné výsledky hledání",
   "message.websearch.fetch_opaque": "Vyhledal model",
   "message.websearch.provider_fallback": "Webové hledání: {{provider}} nemohl požadavek dokončit. Zkouším místo něj {{fallbackProvider}}.",
+  "message.websearch.slowed": "Webové vyhledávání je zpomaleno, aby ho vyhledávače nezablokovaly.",
+  "message.websearch.slowed_blocked": "Vyhledávače omezují počet požadavků, proto je webové vyhledávání na chvíli pozastaveno.",
   "miniApp.activity.clear": "Vymazat log",
   "miniApp.activity.count": "{{name}} × {{calls}} ({{bytes}})",
   "miniApp.activity.denied_only": "Pouze zamítnutí",

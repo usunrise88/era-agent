@@ -27,19 +27,26 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+function mockIpcEvents() {
+  const listeners = new Map<(payload: unknown) => void, string>()
+  vi.spyOn(window.api.ipcApi, 'on').mockImplementation((event, callback) => {
+    listeners.set(callback, event)
+    return () => {
+      listeners.delete(callback)
+    }
+  })
+  const emit = (event: string, payload: unknown) =>
+    act(() => listeners.forEach((name, listener) => name === event && listener(payload)))
+  return { listeners, emit }
+}
+
 describe('web search fallback notice', () => {
   it('shows provider names, deduplicates by triple and unsubscribes', async () => {
-    const listeners = new Set<(payload: unknown) => void>()
-    vi.spyOn(window.api.ipcApi, 'on').mockImplementation((_event, callback) => {
-      listeners.add(callback)
-      return () => {
-        listeners.delete(callback)
-      }
-    })
+    const { listeners, emit: emitEvent } = mockIpcEvents()
     let now = 1000
     vi.spyOn(Date, 'now').mockImplementation(() => now)
     const view = render(<Notice />)
-    const emit = (payload: unknown) => act(() => listeners.forEach((listener) => listener(payload)))
+    const emit = (payload: unknown) => emitEvent('web_search.fallback', payload)
     const payload = { primaryProviderId: 'deepseek', fallbackProviderId: 'exa-mcp', capability: 'searchKeywords' }
     emit(payload)
     emit(payload)
@@ -62,5 +69,20 @@ describe('web search fallback notice', () => {
     expect(await screen.findAllByText(/DeepSeek.*ExaMCP/)).toHaveLength(3)
     view.unmount()
     expect(listeners.size).toBe(0)
+  })
+
+  it('tells the user once that search is slowed, and says so differently when the engines blocked it', async () => {
+    const { emit } = mockIpcEvents()
+    let now = 1000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    render(<Notice />)
+
+    emit('web_search.slowed', { blocked: false })
+    emit('web_search.slowed', { blocked: false })
+    expect(await screen.findAllByText(enUS['message.websearch.slowed'])).toHaveLength(1)
+
+    now += 31_000
+    emit('web_search.slowed', { blocked: true })
+    expect(await screen.findByText(enUS['message.websearch.slowed_blocked'])).toBeTruthy()
   })
 })

@@ -294,6 +294,10 @@ export interface PreferenceSchemas {
     'chat.web_search.model_tools_preferred': boolean
     // target-key-definitions/complex/complex
     'chat.web_search.provider_overrides': PreferenceTypes.WebSearchProviderOverrides
+    // target-key-definitions/complex/complex
+    'chat.web_search.throttle.free_per_minute': number
+    // target-key-definitions/complex/complex
+    'chat.web_search.throttle.max_delay_seconds': number
     // redux/settings/skipBackupFile
     'data.backup.general.skip_backup_file': boolean
     // redux/settings/localBackupAutoSync
@@ -871,6 +875,8 @@ export const DefaultPreferences: PreferenceSchemas = {
     'chat.web_search.max_results': 5,
     'chat.web_search.model_tools_preferred': true,
     'chat.web_search.provider_overrides': {  },
+    'chat.web_search.throttle.free_per_minute': 5,
+    'chat.web_search.throttle.max_delay_seconds': 8,
     'data.backup.general.skip_backup_file': false,
     'data.backup.local.auto_sync': false,
     'data.backup.local.dir': '',

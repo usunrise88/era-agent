@@ -3626,6 +3626,8 @@
   "message.websearch.fetch_empty": "Nie znaleziono wyników wyszukiwania",
   "message.websearch.fetch_opaque": "Wyszukane przez model",
   "message.websearch.provider_fallback": "Wyszukiwanie w sieci: dostawca {{provider}} nie mógł zrealizować zapytania. Próba użycia {{fallbackProvider}}.",
+  "message.websearch.slowed": "Wyszukiwanie w sieci zostało spowolnione, aby wyszukiwarki go nie zablokowały.",
+  "message.websearch.slowed_blocked": "Wyszukiwarki ograniczają liczbę zapytań, dlatego wyszukiwanie w sieci jest na chwilę wstrzymane.",
   "miniApp.activity.clear": "Wyczyść dziennik",
   "miniApp.activity.count": "{{name}} × {{calls}} ({{bytes}})",
   "miniApp.activity.denied_only": "Tylko odmowy",

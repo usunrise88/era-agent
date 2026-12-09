@@ -3571,6 +3571,8 @@
   "message.websearch.fetch_empty": "Nessun risultato trovato",
   "message.websearch.fetch_opaque": "Ricerca eseguita dal modello",
   "message.websearch.provider_fallback": "Ricerca web: {{provider}} non ha potuto completare una richiesta. Si tenta con {{fallbackProvider}}.",
+  "message.websearch.slowed": "La ricerca web viene rallentata per evitare che i motori di ricerca la blocchino.",
+  "message.websearch.slowed_blocked": "I motori di ricerca limitano le richieste, quindi la ricerca web è sospesa per un po’.",
   "miniApp.activity.clear": "Svuota registro",
   "miniApp.activity.count": "{{name}} × {{calls}} ({{bytes}})",
   "miniApp.activity.denied_only": "Solo rifiuti",

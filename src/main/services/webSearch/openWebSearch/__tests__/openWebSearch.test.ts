@@ -153,7 +153,11 @@ describe('open-webSearch pure-HTTP core', () => {
       ])
 
       const service = createOpenWebSearchService({ bing, duckduckgo, brave })
-      const output = await service.execute({ query: 'era platform', limit: 5 })
+      const output = await service.execute({
+        query: 'era platform',
+        engines: ['bing', 'duckduckgo', 'brave'],
+        limit: 5
+      })
 
       expect(output.enginesTried).toEqual(['bing', 'duckduckgo', 'brave'])
       expect(output.results).toHaveLength(1)

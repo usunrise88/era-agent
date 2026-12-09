@@ -23,6 +23,7 @@ import { normalizeWebSearchKeywords, normalizeWebSearchUrls } from './utils/inpu
 import { ApiKeyRotationState } from './utils/provider'
 import { WebPageNotFoundError } from './WebPageNotFoundError'
 import { WebSearchConfigError } from './WebSearchConfigError'
+import { WebSearchSlowedError } from './WebSearchSlowedError'
 
 const logger = loggerService.withContext('MainWebSearchService')
 
@@ -40,6 +41,11 @@ function describeFailure(error: unknown): string {
 function findPageNotFound(error: unknown): WebPageNotFoundError | undefined {
   if (error instanceof AggregateError) return error.errors.map(findPageNotFound).find(Boolean)
   return error instanceof WebPageNotFoundError ? error : undefined
+}
+
+function findSlowed(error: unknown): WebSearchSlowedError | undefined {
+  if (error instanceof AggregateError) return error.errors.map(findSlowed).find(Boolean)
+  return error instanceof WebSearchSlowedError ? error : undefined
 }
 
 type RunCapabilityRequest = {
@@ -273,6 +279,8 @@ export class WebSearchService extends BaseService {
       if (missingPages.every(Boolean)) {
         throw missingPages[0]
       }
+      const slowed = errors.map(findSlowed).find(Boolean)
+      if (slowed) throw slowed
       throw createWebSearchAggregateError(errors, failureMessage)
     }
 

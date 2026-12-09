@@ -1,6 +1,7 @@
 /**
  * Derived from Aas-ee/open-webSearch (Apache-2.0), adapted for pure-HTTP execution.
  */
+import type { SearchPacingConfig } from './searchPacing'
 
 export const SUPPORTED_OPEN_WEBSEARCH_ENGINES = [
   'bing',
@@ -13,10 +14,13 @@ export const SUPPORTED_OPEN_WEBSEARCH_ENGINES = [
 
 export type OpenWebSearchEngine = (typeof SUPPORTED_OPEN_WEBSEARCH_ENGINES)[number]
 
-export const DEFAULT_OPEN_WEBSEARCH_ENGINES: readonly OpenWebSearchEngine[] = ['bing', 'duckduckgo', 'brave']
+/** Brave is left out: it serves result links only its page scripts can decode, so it never yields results. */
+export const DEFAULT_OPEN_WEBSEARCH_ENGINES: readonly OpenWebSearchEngine[] = ['bing', 'duckduckgo']
 
 /** `code` on the error for a URL the site itself answers with 404/410; it survives the process boundary. */
 export const OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE = 'OPEN_WEBSEARCH_PAGE_NOT_FOUND'
+/** `code` on the error for a search every engine refused or was resting from; it survives the process boundary. */
+export const OPEN_WEBSEARCH_BLOCKED_CODE = 'OPEN_WEBSEARCH_BLOCKED'
 
 export interface OpenWebSearchItem {
   title: string
@@ -28,7 +32,7 @@ export interface OpenWebSearchItem {
 
 export interface OpenWebSearchFailure {
   engine: string
-  code: 'engine_error' | 'unsupported_engine' | 'empty_results'
+  code: 'engine_error' | 'unsupported_engine' | 'empty_results' | 'blocked' | 'resting'
   message: string
 }
 
@@ -45,6 +49,7 @@ export interface OpenWebSearchExecutionInput {
   limit: number
   timeoutMs?: number
   fakeIpCidrs?: readonly string[]
+  pacing?: SearchPacingConfig
 }
 
 export interface OpenWebSearchExecutionResult {
@@ -53,6 +58,8 @@ export interface OpenWebSearchExecutionResult {
   totalResults: number
   results: OpenWebSearchItem[]
   partialFailures: OpenWebSearchFailure[]
+  /** How long the search waited for the pace limit before it started. */
+  delayedMs: number
 }
 
 export interface OpenWebFetchRequestInput {

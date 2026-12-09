@@ -5,6 +5,7 @@ import axios from 'axios'
 import * as cheerio from 'cheerio'
 
 import { buildAxiosRequestOptions } from '../httpRequest'
+import { EngineBlockedError } from '../searchPacing'
 import type { OpenWebSearchItem, OpenWebSearchRequestContext } from '../types'
 
 const DEFAULT_TIMEOUT_MS = 15_000
@@ -84,7 +85,9 @@ export async function searchBrave(
     const html = String(response.data || '')
     const pageResults = parseBraveSearchHtml(html, limit - allResults.length)
     if (allResults.length === 0 && pageResults.length === 0 && html.includes('href="/go/v1/')) {
-      throw new Error('Brave returned only encrypted result links, which cannot be read without its page scripts')
+      throw new EngineBlockedError(
+        'Brave returned only encrypted result links, which cannot be read without its page scripts'
+      )
     }
     let added = 0
     for (const item of pageResults) {

@@ -3558,6 +3558,8 @@
   "message.websearch.fetch_empty": "Không tìm thấy kết quả tìm kiếm",
   "message.websearch.fetch_opaque": "Được tìm kiếm bởi mô hình",
   "message.websearch.provider_fallback": "Tra cứu web: {{provider}} không thể hoàn tất yêu cầu. Đang thử dùng {{fallbackProvider}}.",
+  "message.websearch.slowed": "Tìm kiếm web được làm chậm lại để các công cụ tìm kiếm không chặn.",
+  "message.websearch.slowed_blocked": "Các công cụ tìm kiếm đang giới hạn yêu cầu nên tìm kiếm web tạm dừng một lúc.",
   "miniApp.activity.clear": "Xóa nhật ký",
   "miniApp.activity.count": "{{name}} × {{calls}} ({{bytes}})",
   "miniApp.activity.denied_only": "Chỉ từ chối",

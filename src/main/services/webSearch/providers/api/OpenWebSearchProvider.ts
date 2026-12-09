@@ -6,7 +6,11 @@ import { isUtilityProcessError } from '@main/core/utilityProcess/UtilityProcessE
 import type { WebSearchProvider } from '@shared/data/preference/preferenceTypes'
 import type { WebSearchExecutionConfig, WebSearchResponse } from '@shared/data/types/webSearch'
 
-import { DEFAULT_OPEN_WEBSEARCH_ENGINES, OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE } from '../../openWebSearch/types'
+import {
+  DEFAULT_OPEN_WEBSEARCH_ENGINES,
+  OPEN_WEBSEARCH_BLOCKED_CODE,
+  OPEN_WEBSEARCH_PAGE_NOT_FOUND_CODE
+} from '../../openWebSearch/types'
 import type {
   OpenWebFetchRequestInput,
   OpenWebFetchResult,
@@ -16,9 +20,13 @@ import type {
 import { openWebSearchProcess } from '../../openWebSearchProcess'
 import type { ApiKeyRotationState } from '../../utils/provider'
 import { WebPageNotFoundError } from '../../WebPageNotFoundError'
+import { WebSearchSlowedError } from '../../WebSearchSlowedError'
 import { BaseWebSearchProvider } from '../base/BaseWebSearchProvider'
 
 const logger = loggerService.withContext('OpenWebSearchProvider')
+
+/** A pause this long is worth telling the user about. */
+const NOTICE_DELAY_MS = 2000
 
 export interface OpenWebSearchExecutor {
   search(input: OpenWebSearchExecutionInput, signal?: AbortSignal): Promise<OpenWebSearchExecutionResult>
@@ -132,7 +140,23 @@ export class OpenWebSearchProvider extends BaseWebSearchProvider {
     signal?.throwIfAborted()
 
     const engines = this.provider.engines.length > 0 ? this.provider.engines : [...DEFAULT_OPEN_WEBSEARCH_ENGINES]
-    const result = await this.executor.search({ query, engines, limit: config.maxResults }, signal)
+    const preferences = application.get('PreferenceService')
+    const pacing = {
+      freePerMinute: preferences.get('chat.web_search.throttle.free_per_minute'),
+      maxDelayMs: preferences.get('chat.web_search.throttle.max_delay_seconds') * 1000
+    }
+    const result = await this.executor
+      .search({ query, engines, limit: config.maxResults, pacing }, signal)
+      .catch((error: unknown) => {
+        if (isUtilityProcessError(error) && error.remote?.code === OPEN_WEBSEARCH_BLOCKED_CODE) {
+          application.get('IpcApiService').broadcast('web_search.slowed', { blocked: true })
+          throw new WebSearchSlowedError(error.remote.message, { cause: error })
+        }
+        throw error
+      })
+    if (result.delayedMs >= NOTICE_DELAY_MS) {
+      application.get('IpcApiService').broadcast('web_search.slowed', { blocked: false })
+    }
 
     if (result.partialFailures.length > 0) {
       logger.warn('Open WebSearch completed with partial engine failures', {

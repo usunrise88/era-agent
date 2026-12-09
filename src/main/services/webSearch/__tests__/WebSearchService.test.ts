@@ -53,6 +53,7 @@ vi.mock('@main/services/readableContent', () => ({
 
 import { WebPageNotFoundError } from '../WebPageNotFoundError'
 import { WebSearchService } from '../WebSearchService'
+import { WebSearchSlowedError } from '../WebSearchSlowedError'
 
 const runtimeConfig: WebSearchExecutionConfig = {
   maxResults: 4,
@@ -862,6 +863,35 @@ describe('WebSearchService', () => {
     await expect(
       webSearchService.fetchUrls({ providerId: 'open-websearch', urls: ['https://example.com/gone'] })
     ).rejects.toBeInstanceOf(WebPageNotFoundError)
+  })
+
+  describe('when the search engines refuse the built-in search', () => {
+    const refusedBuiltIn = (fallbackWorks: boolean) => (provider: WebSearchProvider) => ({
+      searchKeywords: (input: string) => {
+        if (provider.id === 'open-websearch') return Promise.reject(new WebSearchSlowedError('All engines refused'))
+        return fallbackWorks
+          ? Promise.resolve(
+              response(provider.id, 'searchKeywords', input, [{ title: 't', content: 'c', url: 'https://a.com' }])
+            )
+          : Promise.reject(new Error(`${provider.id} failed`))
+      }
+    })
+
+    it('says the search is slowed when no other provider could answer either', async () => {
+      createWebSearchProviderMock.mockImplementation(refusedBuiltIn(false))
+
+      await expect(
+        webSearchService.searchKeywords({ providerId: 'open-websearch', keywords: ['hello'] })
+      ).rejects.toBeInstanceOf(WebSearchSlowedError)
+    })
+
+    it('still returns what the fallback provider found', async () => {
+      createWebSearchProviderMock.mockImplementation(refusedBuiltIn(true))
+
+      const found = await webSearchService.searchKeywords({ providerId: 'open-websearch', keywords: ['hello'] })
+
+      expect(found.results.map((item) => item.url)).toEqual(['https://a.com'])
+    })
   })
 
   it('names the missing URL of a batch for the model, but gives ingestion no invented content', async () => {

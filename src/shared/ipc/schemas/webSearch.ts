@@ -49,4 +49,6 @@ export type WebSearchEventSchemas = {
     fallbackProviderId: WebSearchProviderId
     capability: WebSearchCapability
   }
+  /** `blocked`: the engines refused the client; otherwise a search waited because of the pace limit. */
+  'web_search.slowed': { blocked: boolean }
 }

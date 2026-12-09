@@ -21,7 +21,8 @@ import { citeId, newCitePrefix } from '@main/ai/utils/citationIds'
 import {
   isPermanentWebSearchConfigError,
   WebPageNotFoundError,
-  type WebSearchConfigErrorCode
+  type WebSearchConfigErrorCode,
+  WebSearchSlowedError
 } from '@main/services/webSearch'
 import { isAbortError } from '@main/utils/error'
 import type { WebSearchOutput } from '@shared/ai/builtinTools'
@@ -43,6 +44,7 @@ export const webLookupErrorSchema = z.object({
   retryable: z.boolean().optional(),
   terminal: z.literal(true).optional(),
   pageNotFound: z.literal(true).optional(),
+  slowed: z.literal(true).optional(),
   userMessage: z.string().optional(),
   i18nKey: z.string().optional()
 })
@@ -51,6 +53,10 @@ export type WebLookupResult = WebSearchOutput | WebLookupError
 
 /** Transient failure (network/provider hiccup) — a retry can succeed. Covers web_search and web_fetch. */
 export const WEB_LOOKUP_ERROR_NOTE = 'Web lookup failed (network/provider error); retry or inform the user.'
+
+/** The engines are limiting this client for a while; a retry now only prolongs it. */
+export const WEB_SEARCH_SLOWED_NOTE =
+  'Web search is temporarily slowed: the search engines are limiting requests. Do not search again now: answer from what you have, or tell the user that a search was not possible for the moment.'
 
 export const WEB_PAGE_NOT_FOUND_NOTE =
   'The page does not exist: the site itself answered 404/410. Do not retry this URL; search for the current address or tell the user.'
@@ -131,6 +137,10 @@ function classifyWebLookupError(error: unknown): WebLookupError {
     return { error: message, retryable: false, pageNotFound: true }
   }
 
+  if (error instanceof WebSearchSlowedError) {
+    return { error: message, retryable: false, slowed: true }
+  }
+
   if (isProxyFakeIpError(message)) {
     return {
       error: WEB_NETWORK_ERROR_MESSAGE,
@@ -146,6 +156,9 @@ function classifyWebLookupError(error: unknown): WebLookupError {
 
 /** Branch the model-facing note: permanent failures must not trigger a retry loop. */
 function webLookupNote(error: WebLookupError): string {
+  if (error.slowed) {
+    return WEB_SEARCH_SLOWED_NOTE
+  }
   if (error.pageNotFound) {
     return WEB_PAGE_NOT_FOUND_NOTE
   }

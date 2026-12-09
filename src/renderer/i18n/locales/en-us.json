@@ -3558,6 +3558,8 @@
   "message.websearch.fetch_empty": "No search results found",
   "message.websearch.fetch_opaque": "Searched by the model",
   "message.websearch.provider_fallback": "Web lookup: {{provider}} could not complete a request. Trying {{fallbackProvider}} instead.",
+  "message.websearch.slowed": "Web search is slowed down so search engines do not block it.",
+  "message.websearch.slowed_blocked": "Search engines are limiting requests, so web search is paused for a while.",
   "miniApp.activity.clear": "Clear log",
   "miniApp.activity.count": "{{name}} × {{calls}} ({{bytes}})",
   "miniApp.activity.denied_only": "Refusals only",

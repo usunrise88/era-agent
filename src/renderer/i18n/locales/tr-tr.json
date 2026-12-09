@@ -3558,6 +3558,8 @@
   "message.websearch.fetch_empty": "Arama sonucu bulunamadı",
   "message.websearch.fetch_opaque": "Model tarafından arandı",
   "message.websearch.provider_fallback": "Web araması: {{provider}} isteği tamamlayamadı. Bunun yerine {{fallbackProvider}} deneniyor.",
+  "message.websearch.slowed": "Arama motorları engellemesin diye web araması yavaşlatıldı.",
+  "message.websearch.slowed_blocked": "Arama motorları istekleri sınırlıyor, bu yüzden web araması bir süre duraklatıldı.",
   "miniApp.activity.clear": "Günlüğü temizle",
   "miniApp.activity.count": "{{name}} × {{calls}} ({{bytes}})",
   "miniApp.activity.denied_only": "Yalnızca reddedilenler",

@@ -6,6 +6,7 @@ import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import * as cheerio from 'cheerio'
 
 import { buildAxiosRequestOptions } from '../httpRequest'
+import { EngineBlockedError } from '../searchPacing'
 import type { OpenWebSearchItem, OpenWebSearchRequestContext } from '../types'
 import { parseBingSearchResults } from './bingParser'
 
@@ -130,7 +131,7 @@ export async function searchBing(
     const pageState = analyzeBlockedPage(html)
     if (pageState.blocked) {
       // The page title repeats the query, so it stays out of the message that reaches the log.
-      throw new Error(
+      throw new EngineBlockedError(
         `Bing returned a verification or anti-bot page (keywords: ${pageState.detectedKeywords.join(', ') || 'none'})`
       )
     }
