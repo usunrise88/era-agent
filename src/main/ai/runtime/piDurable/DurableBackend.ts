@@ -33,6 +33,7 @@ import { getRawModelId } from '@shared/utils/model'
 import { createPiGatewayModelBinding } from '../pi/gatewayModelBinding'
 import { createPiBehaviorHost } from '../pi/piBehaviorHost'
 import { type AgentRuntimeConnectInput, type AgentRuntimeEvent, unavailableNativeContext } from '../types'
+import { dialogistCompaction } from './durableCompaction'
 import { prepareDurableDesktop } from './durableDesktop'
 import { readDurableRequest } from './durableRequest'
 
@@ -302,7 +303,8 @@ export class DurableBackend {
         behavior,
         agent: {
           ...desktop.agentConfig,
-          model: { provider: binding.model.provider, modelId: binding.model.id }
+          model: { provider: binding.model.provider, modelId: binding.model.id },
+          ...dialogistCompaction(desktop.snapshot.model, binding.model)
         }
       }
       for (const extension of desktop.registry.snapshot().installed()) this.registry.install(extension)

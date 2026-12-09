@@ -4,6 +4,7 @@ import {
   DIALOGIST_DEFAULT_MODEL_ID,
   DIALOGIST_DEFAULT_MODEL_NAME,
   dialogistMiniAppId,
+  findDialogistModelPreset,
   findDialogistProductByUrl,
   isDialogistMiniAppId,
   resolveDialogistModelDisplayName,
@@ -64,5 +65,11 @@ describe('Dialogist product addresses', () => {
     expect(id).toMatch(/^[\w-]+$/)
     expect(isDialogistMiniAppId(id)).toBe(true)
     expect(isDialogistMiniAppId('chatgpt')).toBe(false)
+  })
+})
+
+describe('the Qwen 4 preset', () => {
+  it('has the 512K window the gateway serves, not the 1M of the model card', () => {
+    expect(findDialogistModelPreset(DIALOGIST_DEFAULT_MODEL_ID)?.limits?.contextWindow).toBe(524_288)
   })
 })
