@@ -18,7 +18,7 @@ Status: implemented
 - 连续失败五次的工具，以及三次给出相同结果的调用；
 - 超过 `agent.max_steps_per_turn`（200，0 表示不限制）的任何调用。
 
-失败的网页查找现在是 MCP 错误结果，每次工具调用都会记录其名称和参数的简短哈希。
+失败的网页查找现在是 MCP 错误结果，每次工具调用都会记录其名称和参数的简短哈希，网页搜索卡片会把被拒绝或被放慢的搜索显示为一条简短提示，而不是红色的“错误”标签。
 
 内置搜索一次只执行一个搜索。任意一分钟内的第六次搜索等待一秒，第七次两秒，依此类推，上限为 `chat.web_search.throttle.max_delay_seconds`（8，0 表示不暂停），带 20% 的随机抖动；`chat.web_search.throttle.free_per_minute`（5）设定免等待的搜索数。返回验证页或 HTTP 429/403 的引擎先休息一分钟，之后每多一次拦截休息时间加倍，最长 30 分钟，搜索继续交给下一个引擎。所有引擎都拒绝时，模型会被告知搜索暂时放慢且不应重复，用户会看到一条简短提示。Brave 不再是默认引擎。
 
@@ -39,4 +39,5 @@ Status: implemented
 - Regression — `packages/agent-behavior/tests/orchestration/gate.test.ts`：重复搜索变为拒绝并且回合以回答结束；不同的搜索可执行到配置的上限。
 - Regression — `packages/agent-runtime-pi-durable/tests/behaviorContract.test.ts`：真实的 Durable 工具链向闸门提供本回合的调用及其结局。
 - Regression — `src/main/services/webSearch/openWebSearch/__tests__/searchPacing.test.ts`：在假时钟和假引擎上，暂停随突发增长并不超过上限，搜索排队，被拦截的引擎以加倍的时间休息并被绕过，普通失败和空结果不会导致休息。
+- Regression — `src/renderer/components/chat/messages/tools/webSearch/__tests__/MessageWebSearch.test.tsx`：被拒绝或被放慢的搜索显示其简短提示，其他错误仍显示失败标签。
 - Regression — `src/main/services/webSearch/providers/__tests__/OpenWebSearchProvider.test.ts` 与 `src/main/services/webSearch/__tests__/WebSearchService.test.ts`：搜索等待较久时用户会被提示一次，所有引擎都拒绝的搜索会以“搜索放慢”传达给模型，除非备用提供方找到了结果。

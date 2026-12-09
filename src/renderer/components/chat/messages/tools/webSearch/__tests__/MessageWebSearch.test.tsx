@@ -102,6 +102,40 @@ describe('MessageWebSearchToolTitle — foreign result shapes', () => {
 
     expect(screen.getByText('Failed')).toBeTruthy()
   })
+
+  it.each([
+    [
+      'Web search stopped (repeat): nearly the same search already ran in this turn.',
+      'message.websearch.stopped_repeat'
+    ],
+    ['Web search stopped (limit): 15 searches already ran in this turn.', 'message.websearch.stopped_limit'],
+    ['Web search is temporarily slowed: the search engines are limiting requests.', 'message.websearch.slowed_result']
+  ])('shows a refusal as a short note, not as a failure: %s', (text, key) => {
+    const refused = {
+      ...opaque,
+      status: 'error',
+      arguments: { query: 'same words again' },
+      response: { isError: true, content: [{ type: 'text', text }] }
+    } as unknown as NormalToolResponse
+
+    render(<MessageWebSearchToolTitle toolResponse={refused} />)
+
+    expect(screen.getByText('same words again')).toBeTruthy()
+    expect(screen.getByText(key)).toBeTruthy()
+    expect(screen.queryByText('Failed')).toBeNull()
+  })
+
+  it('still shows a failure for an error that is not a refusal', () => {
+    const failed = {
+      ...opaque,
+      status: 'error',
+      response: { isError: true, content: [{ type: 'text', text: 'Web lookup failed (network/provider error)' }] }
+    } as unknown as NormalToolResponse
+
+    render(<MessageWebSearchToolTitle toolResponse={failed} />)
+
+    expect(screen.getByText('Failed')).toBeTruthy()
+  })
 })
 
 describe('MessageWebSearchToolTitle — provider-executed Responses actions', () => {

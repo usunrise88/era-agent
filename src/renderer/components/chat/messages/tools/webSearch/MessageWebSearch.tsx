@@ -7,7 +7,15 @@ import type { NormalToolResponse } from '@renderer/types/mcpTool'
 import { webSearchInputSchema, type WebSearchOutputItem, webSearchOutputSchema } from '@shared/ai/builtinTools'
 
 import { ToolDisclosure } from '../shared/ToolDisclosure'
+import { extractToolErrorText } from '../toolError'
 import { useToolResponsePreview } from '../useToolResponsePreview'
+
+/** Refusals the runtime and the search service give the model; each is a decision, not a failure. */
+const SEARCH_NOTES = [
+  ['Web search stopped (repeat)', 'message.websearch.stopped_repeat'],
+  ['Web search stopped (limit)', 'message.websearch.stopped_limit'],
+  ['Web search is temporarily slowed', 'message.websearch.slowed_result']
+] as const
 
 /** Split a result URL into the favicon hostname (keeps `www.`) and the display domain (drops it). */
 function parseResultUrl(url: string): { hostname: string; domain: string } {
@@ -57,10 +65,16 @@ const MessageWebSearchToolLabel = ({ toolResponse }: { toolResponse: NormalToolR
 
   // Only in-flight states get the spinner; an errored call must not spin forever.
   if (toolResponse.status === 'error') {
+    const errorText = extractToolErrorText(toolResponse.response) ?? ''
+    const note = SEARCH_NOTES.find(([marker]) => errorText.includes(marker))
     return (
       <span className="flex min-w-0 flex-1 items-center justify-between gap-3 py-0.5 text-[13px] text-muted-foreground leading-5">
         <span className="min-w-0 truncate">{query}</span>
-        <span className="shrink-0 text-danger">{t('message.tools.error')}</span>
+        {note ? (
+          <span className="shrink-0 text-foreground-tertiary">{t(note[1])}</span>
+        ) : (
+          <span className="shrink-0 text-danger">{t('message.tools.error')}</span>
+        )}
       </span>
     )
   }
