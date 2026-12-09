@@ -57,6 +57,7 @@ type Props = {
   setActiveBranch?: MessageListActions['setActiveBranch']
   deleteMessage?: MessageListActions['deleteMessage']
   startEditing?: (messageId: string) => Promise<void>
+  retryQuestion?: (messageId: string) => Promise<void>
   editBusy?: boolean
   respondToolApproval?: MessageListActions['respondToolApproval']
   navigateToForkSource?: NavigateToForkSource
@@ -88,6 +89,7 @@ const AgentSessionMessages = ({
   getMessageSiblings,
   setActiveBranch,
   startEditing,
+  retryQuestion,
   editBusy,
   respondToolApproval,
   navigateToForkSource
@@ -183,6 +185,7 @@ const AgentSessionMessages = ({
     setActiveBranch,
     deleteMessage,
     startEditing,
+    retryQuestion,
     editBusy,
     respondToolApproval,
     navigateToForkSource,

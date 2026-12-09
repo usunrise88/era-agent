@@ -36,6 +36,7 @@ it('opens a fork source in place with a way back to the fork', async () => {
       onOpenCitationsPanel={vi.fn()}
       deleteMessage={vi.fn()}
       startEditing={vi.fn()}
+      retryQuestion={vi.fn()}
       editBusy={false}
       respondToolApproval={vi.fn()}
     />

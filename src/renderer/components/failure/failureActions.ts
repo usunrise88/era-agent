@@ -24,7 +24,7 @@ export type FailureActionId =
 
 /** The first action is the main one; `retry` shows only where the caller can retry. */
 const FAILURE_ACTIONS: Readonly<Record<FailureKind, readonly FailureActionId[]>> = {
-  dialogist_signed_out: ['sign_in', 'check'],
+  dialogist_signed_out: ['sign_in', 'retry', 'check'],
   dialogist_refresh: ['retry', 'sign_in', 'check'],
   dialogist_login: ['sign_in', 'check'],
   forbidden: ['profile', 'check'],
@@ -110,6 +110,8 @@ export async function openFailureReport(description: string, chatTopicId?: strin
 export interface FailureActionContext {
   retry?: () => void | Promise<void>
   providerId?: string
+  /** Retry opens the sign-in first when signed out, and repeats only once it has succeeded. */
+  signInFirst?: boolean
 }
 
 const SETTINGS_PATHS: Partial<Record<FailureActionId, SettingsPath>> = {
@@ -119,14 +121,25 @@ const SETTINGS_PATHS: Partial<Record<FailureActionId, SettingsPath>> = {
   data_settings: '/settings/data'
 }
 
+async function signIn(): Promise<boolean> {
+  const result = await ipcApi.request('dialogist.auth.login', undefined)
+  if (result.outcome === 'failed') {
+    showFailureToast(result.error ?? '', { kind: loginFailureKind(result.error ?? '') })
+  }
+  return result.outcome === 'signed-in'
+}
+
 export async function runFailureAction(action: FailureActionId, context: FailureActionContext = {}): Promise<void> {
-  if (action === 'retry') return context.retry?.()
+  if (action === 'retry') {
+    if (context.signInFirst) {
+      const { phase } = await ipcApi.request('dialogist.auth.get_state')
+      if (phase !== 'signed-in' && !(await signIn())) return
+    }
+    return context.retry?.()
+  }
   if (action === 'check') return openConnectionCheck()
   if (action === 'sign_in') {
-    const result = await ipcApi.request('dialogist.auth.login', undefined)
-    if (result.outcome === 'failed') {
-      showFailureToast(result.error ?? '', { kind: loginFailureKind(result.error ?? '') })
-    }
+    await signIn()
     return
   }
   if (action === 'provider_settings') {

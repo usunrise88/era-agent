@@ -41,6 +41,7 @@ interface AgentChatMainProps {
   setActiveBranch?: MessageListActions['setActiveBranch']
   deleteMessage: (messageId: string) => Promise<void>
   startEditing: (messageId: string) => Promise<void>
+  retryQuestion: (messageId: string) => Promise<void>
   editBusy: boolean
   respondToolApproval: (input: MessageToolApprovalInput) => Promise<void>
 }
@@ -67,6 +68,7 @@ export default function AgentChatMain({
   getMessageSiblings,
   setActiveBranch,
   startEditing,
+  retryQuestion,
   editBusy,
   respondToolApproval
 }: AgentChatMainProps) {
@@ -104,6 +106,7 @@ export default function AgentChatMain({
           setActiveBranch={setActiveBranch}
           deleteMessage={agentId ? deleteMessage : undefined}
           startEditing={agentId ? startEditing : undefined}
+          retryQuestion={agentId ? retryQuestion : undefined}
           editBusy={editBusy}
           respondToolApproval={agentId ? respondToolApproval : undefined}
           navigateToForkSource={navigateToForkSource}

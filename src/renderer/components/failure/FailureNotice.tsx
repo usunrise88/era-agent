@@ -60,7 +60,7 @@ export function FailureNotice({
   const run = async (action: FailureActionId) => {
     setPending(action)
     try {
-      await runFailureAction(action, { retry, providerId })
+      await runFailureAction(action, { retry, providerId, signInFirst: resolvedKind === 'dialogist_signed_out' })
     } finally {
       setPending(null)
     }

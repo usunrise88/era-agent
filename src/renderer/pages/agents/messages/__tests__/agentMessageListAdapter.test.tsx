@@ -186,7 +186,8 @@ vi.mock('@renderer/services/mainWindowNavigation', () => ({
 
 vi.mock('@renderer/services/EventService', () => ({
   EVENT_NAMES: {
-    LOCATE_MESSAGE: 'LOCATE_MESSAGE'
+    LOCATE_MESSAGE: 'LOCATE_MESSAGE',
+    RESTORE_AGENT_COMPOSER_MESSAGE: 'RESTORE_AGENT_COMPOSER_MESSAGE'
   },
   EventEmitter: eventMocks
 }))
@@ -265,6 +266,66 @@ describe('useAgentMessageListProviderValue', () => {
     expect(ipcApiRequest).toHaveBeenCalledWith('ai.agent.session.fork', {
       sourceSessionId: 'fork-timeline',
       messageId: 'run'
+    })
+  })
+
+  describe('repeating the question of a failed reply', () => {
+    const topic = { id: 'agent-session:repeat', name: 'Repeat' } as Topic
+    const question: CherryUIMessage = { id: 'question', role: 'user', parts: [{ type: 'text', text: 'Question' }] }
+    const failed: CherryUIMessage = {
+      id: 'failed',
+      role: 'assistant',
+      metadata: { status: 'error' },
+      parts: [{ type: 'text', text: 'Failed' }]
+    }
+    const later: CherryUIMessage = { id: 'later', role: 'user', parts: [{ type: 'text', text: 'Later' }] }
+    const repeat = (
+      messages: CherryUIMessage[],
+      replyId: string,
+      edit: 'checkpoint_unsupported' | null,
+      retryQuestion = vi.fn(async () => {})
+    ) => {
+      const { result } = renderHook(() =>
+        useAgentMessageListProviderValue({
+          topic,
+          messages,
+          partsByMessageId: Object.fromEntries(messages.map((message) => [message.id, message.parts])),
+          historyActions: { question: { fork: null, edit } },
+          retryQuestion,
+          isLoading: false,
+          messageNavigation: 'none'
+        })
+      )
+      const reply = result.current.state.messages.find((item) => item.id === replyId)!
+      act(() => result.current.actions.repeatQuestion?.(reply))
+      return retryQuestion
+    }
+
+    it('replaces the question when the failed reply is the last message', () => {
+      const retryQuestion = repeat([question, failed], 'failed', null)
+
+      expect(retryQuestion).toHaveBeenCalledWith('question')
+      expect(eventMocks.emit).not.toHaveBeenCalled()
+    })
+
+    it('adds the question again when something follows the reply, so that nothing is dropped', () => {
+      const retryQuestion = repeat([question, failed, later], 'failed', null)
+
+      expect(retryQuestion).not.toHaveBeenCalled()
+      expect(eventMocks.emit).toHaveBeenCalledWith(
+        'RESTORE_AGENT_COMPOSER_MESSAGE',
+        expect.objectContaining({ topicId: 'agent-session:repeat', messageId: 'question', send: true })
+      )
+    })
+
+    it('adds the question again when the runtime cannot replace it', () => {
+      const retryQuestion = repeat([question, failed], 'failed', 'checkpoint_unsupported')
+
+      expect(retryQuestion).not.toHaveBeenCalled()
+      expect(eventMocks.emit).toHaveBeenCalledWith(
+        'RESTORE_AGENT_COMPOSER_MESSAGE',
+        expect.objectContaining({ messageId: 'question', send: true })
+      )
     })
   })
 
