@@ -107,6 +107,12 @@ describe('web search guard', () => {
     expect(gate([fetchOf('https://example.org/a/')], fetchOf('https://example.org/a#top'))).toBe(WEB_FETCH_REPEATED)
     expect(gate([fetchOf('https://example.org/a')], fetchOf('https://example.org/b'))).toBeUndefined()
   })
+
+  // Catches host case being taken for a different page; the path stays case-sensitive.
+  it('reads a host in any case as the same page, but not a path in another case', () => {
+    expect(gate([fetchOf('https://Example.ORG')], fetchOf('https://example.org/'))).toBe(WEB_FETCH_REPEATED)
+    expect(gate([fetchOf('https://example.org/Page')], fetchOf('https://example.org/page'))).toBeUndefined()
+  })
 })
 
 describe('general loop guard', () => {
