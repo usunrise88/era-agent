@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-12-09-agent-loop-and-search-pacing.md
+2026-12-09-agent-loop-and-search-pacing.md: c3d435047a0b76ea713ec1fa8aeb276872419da6
+2026-12-09-agent-loop-and-search-pacing.zh.md: facca5c4a285e2cf000b279a5b46abf713e22ff8
