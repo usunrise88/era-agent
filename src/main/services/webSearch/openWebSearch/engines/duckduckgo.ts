@@ -5,6 +5,7 @@ import axios from 'axios'
 import * as cheerio from 'cheerio'
 
 import { buildAxiosRequestOptions } from '../httpRequest'
+import { EngineBlockedError } from '../searchPacing'
 import type { OpenWebSearchItem, OpenWebSearchRequestContext } from '../types'
 
 const DEFAULT_TIMEOUT_MS = 15_000
@@ -218,7 +219,7 @@ async function searchDuckDuckGoHtml(
   const response = await axios.post<string>(requestUrl, new URLSearchParams({ q: query }).toString(), requestOptions)
   const html = String(response.data || '')
   if (response.status === 202 || html.includes('anomaly-modal') || html.includes('anomaly.js')) {
-    throw new Error('DuckDuckGo returned a bot-detection challenge page')
+    throw new EngineBlockedError('DuckDuckGo returned a bot-detection challenge page')
   }
 
   return parseDuckDuckGoHtml(html, maxResults)

@@ -8,7 +8,8 @@ export const DIALOGIST_CLIENT_ID = 'era-agent' as const
 export const DIALOGIST_DEFAULT_ISSUER_URL = 'https://id.dialogist.cc' as const
 export const DIALOGIST_MCP_DEFAULT_URL = 'https://mcp.dialogist.cc/mcp' as const
 export const DIALOGIST_OAUTH_SCOPES = 'openid profile email offline_access' as const
-export const DIALOGIST_DEFAULT_CONTEXT_WINDOW = 131_072
+/** 512K: what the gateway serves Qwen 4 with, a smaller window than the model card's 1M. */
+export const DIALOGIST_DEFAULT_CONTEXT_WINDOW = 524_288
 export const DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS = 32_768
 
 /** Session partition every Dialogist product webview shares; it holds nothing but their sign-in. */
@@ -87,7 +88,7 @@ const DIALOGIST_MODEL_PRESETS: Readonly<Record<string, ProviderModelOverride>> =
     inputModalities: [MODALITY.TEXT, MODALITY.IMAGE],
     outputModalities: [MODALITY.TEXT],
     // The provisioned context window and output limit are written to the row and win over these.
-    limits: { contextWindow: 1_048_576, maxOutputTokens: 131_072 },
+    limits: { contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW, maxOutputTokens: 131_072 },
     reasoningContracts: {
       [ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]: {
         support: {

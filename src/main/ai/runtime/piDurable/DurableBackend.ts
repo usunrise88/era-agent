@@ -11,7 +11,7 @@ import type {
 } from '@earendil-works/pi-durable'
 
 import { application } from '@application'
-import type { HostPorts, BehaviorEvent, CallRef } from '@cherrystudio/agent-behavior'
+import { DEFAULT_LOOP_LIMITS, type HostPorts, type BehaviorEvent, type CallRef } from '@cherrystudio/agent-behavior'
 import { runtimeId, type Thread, type ThreadId } from '@cherrystudio/agent-runtime'
 import type { DurableFollowup, DurableRecoveryWork, PiDurableRuntime } from '@cherrystudio/agent-runtime-pi-durable'
 import type { AgentSessionContextRow } from '@data/db/schemas/agentSessionContext'
@@ -33,6 +33,7 @@ import { getRawModelId } from '@shared/utils/model'
 import { createPiGatewayModelBinding } from '../pi/gatewayModelBinding'
 import { createPiBehaviorHost } from '../pi/piBehaviorHost'
 import { type AgentRuntimeConnectInput, type AgentRuntimeEvent, unavailableNativeContext } from '../types'
+import { dialogistCompaction } from './durableCompaction'
 import { prepareDurableDesktop } from './durableDesktop'
 import { readDurableRequest } from './durableRequest'
 
@@ -302,7 +303,8 @@ export class DurableBackend {
         behavior,
         agent: {
           ...desktop.agentConfig,
-          model: { provider: binding.model.provider, modelId: binding.model.id }
+          model: { provider: binding.model.provider, modelId: binding.model.id },
+          ...dialogistCompaction(desktop.snapshot.model, binding.model)
         }
       }
       for (const extension of desktop.registry.snapshot().installed()) this.registry.install(extension)
@@ -463,7 +465,8 @@ export class DurableBackend {
         goalDefaults: () => global().settings.goalDefaults(),
         autonomy: () => global().settings.autonomy(),
         maxBackground: () => global().settings.maxBackground(),
-        offloadThreshold: () => global().settings.offloadThreshold()
+        offloadThreshold: () => global().settings.offloadThreshold(),
+        loopLimits: () => global().settings.loopLimits?.() ?? DEFAULT_LOOP_LIMITS
       }
     }
   }

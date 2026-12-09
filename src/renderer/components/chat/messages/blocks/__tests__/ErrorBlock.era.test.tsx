@@ -65,6 +65,68 @@ describe('ErrorBlock in Era', () => {
     expect(mocks.request).toHaveBeenCalledWith('dialogist.auth.login', undefined)
   })
 
+  describe('on the sign-in card', () => {
+    const signedOut = () => failure({ message: 'Invalid token', statusCode: 401 })
+    const answer = (
+      phase: 'signed-in' | 'signed-out',
+      login: { outcome: string; error?: string } = { outcome: 'signed-in' }
+    ) =>
+      mocks.request.mockImplementation(async (route: string) =>
+        route === 'dialogist.auth.get_state' ? { phase } : login
+      )
+
+    it('repeats the question of a session that is still signed in', async () => {
+      const user = userEvent.setup()
+      const repeatQuestion = vi.fn()
+      mocks.actions = { repeatQuestion }
+      answer('signed-in')
+      show(signedOut())
+
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+      await waitFor(() => expect(repeatQuestion).toHaveBeenCalledWith(expect.objectContaining({ id: 'reply-1' })))
+      expect(mocks.request).not.toHaveBeenCalledWith('dialogist.auth.login', undefined)
+    })
+
+    it('signs in first when signed out, and repeats the question once that has worked', async () => {
+      const user = userEvent.setup()
+      const repeatQuestion = vi.fn()
+      mocks.actions = { repeatQuestion }
+      answer('signed-out')
+      show(signedOut())
+
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+      await waitFor(() => expect(repeatQuestion).toHaveBeenCalledTimes(1))
+      expect(mocks.request).toHaveBeenCalledWith('dialogist.auth.login', undefined)
+      expect(mocks.request.mock.invocationCallOrder.at(-1)).toBeLessThan(repeatQuestion.mock.invocationCallOrder[0])
+    })
+
+    it.each([{ outcome: 'cancelled' }, { outcome: 'failed', error: 'Sign-in did not complete' }])(
+      'repeats nothing when the sign-in ends as $outcome',
+      async (login) => {
+        const user = userEvent.setup()
+        const repeatQuestion = vi.fn()
+        mocks.actions = { repeatQuestion }
+        answer('signed-out', login)
+        show(signedOut())
+
+        await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+        await waitFor(() => expect(mocks.request).toHaveBeenCalledWith('dialogist.auth.login', undefined))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled())
+        expect(repeatQuestion).not.toHaveBeenCalled()
+      }
+    )
+
+    it('offers no retry where the caller cannot repeat anything', () => {
+      show(signedOut())
+
+      expect(screen.getByRole('button', { name: 'Sign in again' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    })
+  })
+
   it('repeats the question that a failed reply answered', async () => {
     const user = userEvent.setup()
     const repeatQuestion = vi.fn()

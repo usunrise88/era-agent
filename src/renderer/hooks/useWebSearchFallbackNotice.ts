@@ -28,4 +28,15 @@ export function useWebSearchFallbackNotice(): void {
       timeout: 8000
     })
   })
+
+  useIpcOn('web_search.slowed', ({ blocked }) => {
+    const now = Date.now()
+    const previous = notices.current.get('slowed')
+    if (previous !== undefined && now - previous < 30_000) return
+    notices.current.set('slowed', now)
+    toast.warning({
+      description: t(blocked ? 'message.websearch.slowed_blocked' : 'message.websearch.slowed'),
+      timeout: 8000
+    })
+  })
 }

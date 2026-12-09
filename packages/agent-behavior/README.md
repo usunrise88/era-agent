@@ -116,7 +116,7 @@ the worktree PR.
 | P4  | `Verifier`    | `verify`                                                                                        | Judge whether a goal is met.                                                              |
 | P5  | `OutputStore` | `save`                                                                                          | Store an oversized output and return a path the model's read tool can open.               |
 | P7  | `Observation` | `emit`                                                                                          | Tell the host what happened, for display only; results never reach a parent through here. |
-| P8  | `Settings`    | `goalDefaults`, `autonomy`, `permissionMode`, `attendance`, `maxBackground`, `offloadThreshold` | Settings read once per decision.                                                          |
+| P8  | `Settings`    | `goalDefaults`, `autonomy`, `permissionMode`, `attendance`, `maxBackground`, `offloadThreshold`, `loopLimits` | Settings read once per decision.                                                          |
 
 ## Keys
 
@@ -242,6 +242,12 @@ reports it truthfully: on Durable the call has a `parent`; on coding-agent (Pi 1
 `ctx.executeTool` carries a `parentToolCallId`. `before` and `after` receive the same `GateCall`, `nested` included
 (`after` with the arguments the call ran with); `GateFacts` does not repeat it. The fake makes no nested calls, so it is
 `false` there.
+
+`turnCalls` is the other window: in every turn, goal round or not, the turn's model-issued calls up to and including
+this one, each with how it ended. The loop guard reads it to refuse a call that repeats the turn's earlier work: a web
+search nearly the same as an earlier one, a page fetched twice, searches past `loopLimits().webSearches`, a tool that
+failed five calls in a row, a call that gave one result three times, and any call past `loopLimits().steps`. A refusal
+is a short result telling the model to answer with what it has, so a looping turn ends with an answer.
 
 ### History projection
 

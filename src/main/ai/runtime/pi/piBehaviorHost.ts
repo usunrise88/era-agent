@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 
 import * as z from 'zod'
@@ -8,6 +8,7 @@ import type { CallRef, HostPorts, BehaviorEvent } from '@cherrystudio/agent-beha
 import type { JsonValue, ThreadId, Thread } from '@cherrystudio/agent-runtime'
 import { modelService } from '@data/services/ModelService'
 import { providerService } from '@data/services/ProviderService'
+import { loggerService } from '@logger'
 import { toolApprovalRegistry, type DispatchDecision } from '@main/ai/toolApproval/ToolApprovalRegistry'
 import { isPiCompatibleModel } from '@shared/ai/piModelCompatibility'
 import { MODEL_CAPABILITY, type Model } from '@shared/data/types/model'
@@ -43,6 +44,13 @@ const answerSchema = z.object({
 const verdictSchema = z.object({ verdict: z.enum(['met', 'not_met', 'impossible']), reason: z.string() })
 // A CallRef repeats across Durable stores, including a fresh store after an edit and resend in the same session.
 const approvalId = () => `behavior:${randomUUID()}`
+const logger = loggerService.withContext('PiToolCalls')
+/** The arguments are not logged, only enough of their hash to see the same call repeat. */
+const argsHash = (args: unknown): string =>
+  createHash('sha256')
+    .update(JSON.stringify(args) ?? '')
+    .digest('hex')
+    .slice(0, 8)
 
 /** Desktop services for one root's behavior tree; no tool loop or policy decisions live here. */
 export async function createPiBehaviorHost(options: HostOptions): Promise<{
@@ -131,7 +139,14 @@ export async function createPiBehaviorHost(options: HostOptions): Promise<{
       permissionMode: () => approval.getPermissionMode() ?? 'default',
       attendance: () => approval.getInteractionState().userResponse,
       maxBackground: () => DEFAULT_MAX_BACKGROUND,
-      offloadThreshold: () => 20_000
+      offloadThreshold: () => 20_000,
+      loopLimits: () => {
+        const preferences = application.get('PreferenceService')
+        return {
+          steps: preferences.get('agent.max_steps_per_turn'),
+          webSearches: preferences.get('agent.web_search.max_per_turn')
+        }
+      }
     }
   }
   return {
@@ -214,7 +229,10 @@ export function createPiInteractionPorts(
 
   return {
     approvals: {
-      facts: (_call, tool) => readPiApprovalFacts(approval, tool.name, recordSchema.parse(tool.args)),
+      facts: (_call, tool) => {
+        logger.info('Tool call', { tool: tool.name, args: argsHash(tool.args) })
+        return readPiApprovalFacts(approval, tool.name, recordSchema.parse(tool.args))
+      },
       async ask({ call, tool, details }, signal) {
         const decision = await ask(call, tool.name, recordSchema.parse(tool.args), signal, details)
         if (!decision) return { kind: 'unavailable' }

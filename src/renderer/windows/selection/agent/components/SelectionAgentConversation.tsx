@@ -176,6 +176,7 @@ export const SelectionAgentConversation: FC<SelectionAgentConversationProps> = (
               selectAllPagination={runtime.selectAllPagination}
               deleteMessage={runtime.deleteMessage}
               startEditing={runtime.startEditing}
+              retryQuestion={runtime.retryQuestion}
               editBusy={runtime.editBusy}
               respondToolApproval={runtime.respondToolApproval}
             />

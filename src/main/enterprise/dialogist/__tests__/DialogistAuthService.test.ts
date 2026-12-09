@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
@@ -242,6 +243,53 @@ describe('DialogistAuthService', () => {
     expect(store.get()).toBeNull()
     expect(service.getState().sessionExpiredError).toContain('invalid_grant')
     await expect(service.logout()).resolves.not.toHaveProperty('sessionExpiredError')
+  })
+
+  describe('when the server rejects the refresh token', () => {
+    const refreshRejectedWith = async (body: string) => {
+      const refreshToken = 'refresh-secret-0123456789'
+      store.save({
+        accessToken: 'expired',
+        refreshToken,
+        expiresAt: Date.now() - 1000,
+        issuerUrl: 'https://id.example.test',
+        activeOrgId: 'org-1'
+      })
+      const fetchFn = vi.fn().mockResolvedValue(new Response(body, { status: 400 }))
+      const service = new DialogistAuthService({ credentialStore: store, fetchFn })
+      await service._doInit()
+      await expect(service.getAccessToken()).resolves.toBeNull()
+      const [, , reason] = mockMainLoggerService.warn.mock.calls.find(([message]) =>
+        String(message).includes('refresh token rejected')
+      )!
+      return { reason, refreshToken }
+    }
+
+    it('logs the OAuth error and its description, but nothing else of the answer', async () => {
+      const { reason, refreshToken } = await refreshRejectedWith(
+        JSON.stringify({
+          error: 'invalid_grant',
+          error_description: 'The refresh token refresh-secret-0123456789 was revoked',
+          access_token: 'must-not-be-logged'
+        })
+      )
+
+      expect(reason).toEqual({
+        oauthError: 'invalid_grant',
+        oauthErrorDescription: 'The refresh token <redacted> was revoked'
+      })
+      expect(JSON.stringify(reason)).not.toContain(refreshToken)
+      expect(JSON.stringify(reason)).not.toContain('must-not-be-logged')
+    })
+
+    it.each(['invalid_grant', '<html>Bad request</html>', JSON.stringify({ message: 'no oauth fields' })])(
+      'logs no OAuth fields from an answer that is not an OAuth error: %s',
+      async (body) => {
+        const { reason } = await refreshRejectedWith(body)
+
+        expect(reason).toEqual({})
+      }
+    )
   })
 
   it('caches product tokens strictly in RAM with 45s margin and clears on switchOrg and logout', async () => {

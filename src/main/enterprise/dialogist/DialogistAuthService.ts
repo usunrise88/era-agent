@@ -23,6 +23,7 @@ import {
 } from '@shared/data/presets/dialogist'
 import type { DialogistAuthState, DialogistLoginResult, DialogistProvisioning } from '@shared/ipc/schemas/dialogist'
 import { getActiveBrand } from '@shared/utils/brand'
+import { redactLiteral, redactSecretText } from '@shared/utils/redaction'
 
 import type { DialogistAuthHeaderContext } from './dialogistFetch'
 import { type DialogistStoredCredentials, EnterpriseCredentialStore } from './EnterpriseCredentialStore'
@@ -42,6 +43,24 @@ const tokenResponseSchema = z.object({
   token_type: z.string().optional(),
   expires_in: z.number().positive().optional()
 })
+
+const oauthErrorSchema = z.object({ error: z.string(), error_description: z.string().optional() })
+
+/** The server's own reason for a rejected token request; the rest of its answer stays out of the log. */
+function oauthRejection(
+  error: DialogistOAuthHttpError,
+  refreshToken: string
+): { oauthError?: string; oauthErrorDescription?: string } {
+  const clean = (text: string) => redactLiteral(redactSecretText(text), refreshToken).slice(0, 200)
+  try {
+    const parsed = oauthErrorSchema.safeParse(JSON.parse(error.body))
+    if (!parsed.success) return {}
+    const { error: code, error_description: description } = parsed.data
+    return { oauthError: clean(code), ...(description && { oauthErrorDescription: clean(description) }) }
+  } catch {
+    return {}
+  }
+}
 
 const productTokenResponseSchema = z.object({
   access_token: z.string().min(1),
@@ -476,7 +495,11 @@ export class DialogistAuthService extends BaseService {
           return null
         }
         if (isTerminalRefreshFailure(error)) {
-          logger.warn('Dialogist refresh token rejected; clearing session', error as Error)
+          logger.warn(
+            'Dialogist refresh token rejected; clearing session',
+            error as Error,
+            oauthRejection(error as DialogistOAuthHttpError, creds.refreshToken)
+          )
           this.clearLocalSessionState()
           const { message, body } = error as DialogistOAuthHttpError
           this.sessionExpiredError = body ? `${message}: ${body}` : message

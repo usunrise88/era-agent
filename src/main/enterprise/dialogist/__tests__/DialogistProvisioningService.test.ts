@@ -45,11 +45,7 @@ import { providerRegistryService } from '@data/services/ProviderRegistryService'
 import { providerService } from '@data/services/ProviderService'
 import { encodeReasoningInvocation, resolveReasoningInvocation } from '@main/ai/utils/reasoningSerializers'
 import { BaseService } from '@main/core/lifecycle'
-import {
-  DIALOGIST_DEFAULT_CONTEXT_WINDOW,
-  DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS,
-  DIALOGIST_PROVIDER_ID
-} from '@shared/data/presets/dialogist'
+import { DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS, DIALOGIST_PROVIDER_ID } from '@shared/data/presets/dialogist'
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 import { dialogistProvisioningSchema } from '@shared/ipc/schemas/dialogist'
@@ -340,8 +336,9 @@ describe('DialogistProvisioningService', () => {
 
     expect(getAccessToken).toHaveBeenNthCalledWith(2, { forceRefresh: true })
     const [modelRow] = dbh.db.select().from(userModelTable).where(eq(userModelTable.id, 'dialogist::qwen-max')).all()
+    // A gateway that sends no window is taken to serve the 512K Qwen 4 gets by default.
     expect(modelRow).toMatchObject({
-      contextWindow: DIALOGIST_DEFAULT_CONTEXT_WINDOW,
+      contextWindow: 524_288,
       maxOutputTokens: DIALOGIST_DEFAULT_MAX_OUTPUT_TOKENS
     })
   })

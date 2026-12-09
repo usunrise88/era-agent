@@ -149,6 +149,7 @@ interface AgentMessageListParams {
   setActiveBranch?: MessageListActions['setActiveBranch']
   deleteMessage?: MessageListActions['deleteMessage']
   startEditing?: (messageId: string) => Promise<void>
+  retryQuestion?: (messageId: string) => Promise<void>
   editBusy?: boolean
   respondToolApproval?: MessageListActions['respondToolApproval']
   navigateToForkSource?: NavigateToForkSource
@@ -221,6 +222,7 @@ export function useAgentMessageListProviderValue({
   getMessageSiblings,
   setActiveBranch,
   startEditing,
+  retryQuestion,
   editBusy,
   respondToolApproval,
   navigateToForkSource,
@@ -567,7 +569,12 @@ export function useAgentMessageListProviderValue({
         ? (reply) => {
             const index = messageItems.findIndex((item) => item.id === reply.id)
             const question = messageItems.slice(0, index).findLast((item) => item.role === 'user')
-            if (question) restoreUnsentMessage(question, true)
+            if (!question) return
+            // Replacing the question drops what follows it, so only the last reply is retried in place.
+            const questionId = question.sourceMessageId ?? question.id
+            const inPlace = retryQuestion && !editBusy && index === messageItems.length - 1
+            if (inPlace && historyActions?.[questionId]?.edit === null) void retryQuestion(questionId)
+            else restoreUnsentMessage(question, true)
           }
         : undefined,
       editUnsentMessage: normalInteractionsEnabled ? (message) => restoreUnsentMessage(message, false) : undefined,
@@ -638,6 +645,7 @@ export function useAgentMessageListProviderValue({
       sourceIds,
       setActiveBranch,
       startEditing,
+      retryQuestion,
       editBusy,
       historyActions,
       navigateToForkSource,

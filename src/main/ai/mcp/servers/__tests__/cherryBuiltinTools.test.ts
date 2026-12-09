@@ -167,6 +167,21 @@ describe('cherry-tools builtin tools', () => {
     ])
   })
 
+  it.each([
+    ['web_search', { query: 'hello' }, searchKeywords],
+    ['web_fetch', { urls: ['https://a.com'] }, fetchUrls]
+  ])(
+    'marks a failed %s as an error result so the runtime can tell it from an empty one',
+    async (name, args, lookup) => {
+      lookup.mockRejectedValue(new Error('provider down'))
+
+      const result = await callCherryTool(name, args)
+
+      expect(result.isError).toBe(true)
+      expect(textOf(result)).toMatch(/failed|unavailable|configured/i)
+    }
+  )
+
   it('routes web_fetch through WebSearchService', async () => {
     fetchUrls.mockResolvedValue(webResponse())
 

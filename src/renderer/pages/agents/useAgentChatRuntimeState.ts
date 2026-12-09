@@ -77,12 +77,14 @@ export type AgentSendOptions = AgentComposerSendOptions
 
 export interface AgentTurnInput {
   text: string
+  /** The parts to send as they are, when no composer built them. */
+  userMessageParts?: CherryMessagePart[]
   editTarget?: AgentSessionEditTarget
   options?: AgentSendOptions
 }
 
 export function getAgentTurnParts(input: AgentTurnInput): CherryMessagePart[] {
-  const parts = input.options?.body?.userMessageParts
+  const parts = input.userMessageParts ?? input.options?.body?.userMessageParts
   return parts ?? (input.text ? [{ type: 'text', text: input.text }] : [])
 }
 
@@ -183,6 +185,8 @@ export interface AgentChatRuntimeState {
   startEditing: (messageId: string) => Promise<void>
   cancelEditing: () => void
   resendEditedMessage: AgentChatRuntimeState['sendMessage']
+  /** Sends the question again in place of itself, so the history keeps one copy. */
+  retryQuestion: (messageId: string) => Promise<void>
   /** The latest reply failed because a provider other than Cherry Cloud ran out of quota. */
   providerQuotaExhausted: boolean
 }
@@ -581,6 +585,27 @@ export function useAgentChatRuntimeState({
     },
     [editBusy, editing, reportEditError, send, sessionId, t, uiMessages]
   )
+  const retryQuestion = useCallback(
+    async (messageId: string) => {
+      if (editBusy || editRequestRef.current) return
+      editRequestRef.current = true
+      setEditPending(true)
+      try {
+        const target = await ipcApi.request('ai.agent.session.edit_target', { sessionId, messageId })
+        if (currentSessionRef.current !== sessionId) return
+        const index = uiMessages.findIndex((item) => item.id === messageId)
+        if (index >= 0) setResendingHistory({ sessionId, messages: uiMessages.slice(0, index + 1) })
+        await send({ text: '', userMessageParts: target.parts, editTarget: target })
+      } catch (error) {
+        if (currentSessionRef.current === sessionId) reportEditError(error, messageId)
+      } finally {
+        setResendingHistory(undefined)
+        editRequestRef.current = false
+        setEditPending(false)
+      }
+    },
+    [editBusy, reportEditError, send, sessionId, uiMessages]
+  )
 
   const composerContext = useMemo<ComposerContextValue>(
     () => ({
@@ -628,6 +653,7 @@ export function useAgentChatRuntimeState({
     startEditing,
     cancelEditing,
     resendEditedMessage,
+    retryQuestion,
     providerQuotaExhausted
   }
 }

@@ -24,7 +24,7 @@
  */
 
 import type { ImageContent } from '@modelcontextprotocol/server'
-import { McpServer } from '@modelcontextprotocol/server'
+import { type CallToolResult, McpServer } from '@modelcontextprotocol/server'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
@@ -40,9 +40,11 @@ import {
 } from '@main/ai/tools/painting'
 import {
   fetchWeb,
+  isWebLookupError,
   searchWeb,
   WEB_FETCH_DESCRIPTION,
   WEB_SEARCH_DESCRIPTION,
+  type WebLookupResult,
   webLookupModelOutput
 } from '@main/ai/tools/webLookup'
 import {
@@ -87,16 +89,21 @@ async function readGeneratedImages(files: { id: string }[], signal: AbortSignal)
   return blocks
 }
 
+/** A failed lookup is an error result, so the runtime and its loop guards can tell it from a lookup that found nothing. */
+function webLookupResult(output: WebLookupResult): CallToolResult {
+  return { ...modelOutputToMcpResult(webLookupModelOutput(output)), ...(isWebLookupError(output) && { isError: true }) }
+}
+
 function registerBuiltinTools(server: McpServer, context: ReportArtifactsContext): void {
   server.registerTool(
     WEB_SEARCH_TOOL_NAME,
     { description: WEB_SEARCH_DESCRIPTION, inputSchema: webSearchInputSchema },
-    async ({ query }, ctx) => modelOutputToMcpResult(webLookupModelOutput(await searchWeb(query, ctx.mcpReq.signal)))
+    async ({ query }, ctx) => webLookupResult(await searchWeb(query, ctx.mcpReq.signal))
   )
   server.registerTool(
     WEB_FETCH_TOOL_NAME,
     { description: WEB_FETCH_DESCRIPTION, inputSchema: webFetchInputSchema },
-    async ({ urls }, ctx) => modelOutputToMcpResult(webLookupModelOutput(await fetchWeb(urls, ctx.mcpReq.signal)))
+    async ({ urls }, ctx) => webLookupResult(await fetchWeb(urls, ctx.mcpReq.signal))
   )
   // The model reports its final deliverable file(s). The tool *input* feeds the renderer artifacts
   // card; the handler indexes them for the Agent's Outputs and confirms.

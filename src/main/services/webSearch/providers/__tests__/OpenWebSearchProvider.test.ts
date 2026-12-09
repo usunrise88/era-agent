@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { application } from '@application'
 import { WEB_SEARCH_PROVIDER_CATALOG } from '@cherrystudio/web-search/catalog'
 import { UtilityProcessError } from '@main/core/utilityProcess/UtilityProcessError'
 import { DefaultPreferences } from '@shared/data/preference/preferenceSchemas'
@@ -7,8 +8,10 @@ import type { WebSearchProvider } from '@shared/data/preference/preferenceTypes'
 import { WEB_SEARCH_PROVIDER_PRESET_MAP } from '@shared/data/presets/webSearchProviders'
 import type { WebSearchExecutionConfig } from '@shared/data/types/webSearch'
 
+import { OPEN_WEBSEARCH_BLOCKED_CODE } from '../../openWebSearch/types'
 import { ApiKeyRotationState } from '../../utils/provider'
 import { WebPageNotFoundError } from '../../WebPageNotFoundError'
+import { WebSearchSlowedError } from '../../WebSearchSlowedError'
 import { OpenWebSearchProvider, type OpenWebSearchExecutor, parseProxyRuleToUrl } from '../api/OpenWebSearchProvider'
 import { WEB_SEARCH_PROVIDER_REGISTRY } from '../registry'
 
@@ -80,7 +83,8 @@ describe('OpenWebSearchProvider', () => {
           engine: 'duckduckgo'
         }
       ],
-      partialFailures: [{ engine: 'bing', code: 'empty_results' as const, message: 'empty' }]
+      partialFailures: [{ engine: 'bing', code: 'empty_results' as const, message: 'empty' }],
+      delayedMs: 0
     }))
 
     const executor: OpenWebSearchExecutor = {
@@ -95,8 +99,9 @@ describe('OpenWebSearchProvider', () => {
     expect(searchMock).toHaveBeenCalledWith(
       {
         query: 'era agent',
-        engines: ['bing', 'duckduckgo', 'brave'],
-        limit: 5
+        engines: ['bing', 'duckduckgo'],
+        limit: 5,
+        pacing: { freePerMinute: 5, maxDelayMs: 8000 }
       },
       undefined
     )
@@ -114,6 +119,44 @@ describe('OpenWebSearchProvider', () => {
         }
       ]
     })
+  })
+
+  it('tells the user when a search waited long for the pace limit, and not when it barely waited', async () => {
+    const answer = (delayedMs: number) => ({
+      query: 'q',
+      enginesTried: ['bing'],
+      totalResults: 0,
+      results: [],
+      partialFailures: [],
+      delayedMs
+    })
+    const search = vi.fn().mockResolvedValueOnce(answer(500)).mockResolvedValueOnce(answer(4000))
+    const provider = new OpenWebSearchProvider(baseProvider, new ApiKeyRotationState(), {
+      executor: { search, fetchUrl: vi.fn() }
+    })
+    const broadcast = vi.mocked(application.get('IpcApiService').broadcast)
+    broadcast.mockClear()
+
+    await provider.searchKeywords('q', runtimeConfig)
+    expect(broadcast).not.toHaveBeenCalled()
+
+    await provider.searchKeywords('q', runtimeConfig)
+    expect(broadcast).toHaveBeenCalledWith('web_search.slowed', { blocked: false })
+  })
+
+  it('turns a search every engine refused into a slowed error and tells the user', async () => {
+    const refused = new UtilityProcessError('PROCESS_REMOTE_ERROR', 'remote failed', {
+      processId: 'websearch.openwebsearch',
+      remote: { name: 'Error', message: 'All engines refused', code: OPEN_WEBSEARCH_BLOCKED_CODE }
+    })
+    const provider = new OpenWebSearchProvider(baseProvider, new ApiKeyRotationState(), {
+      executor: { search: vi.fn().mockRejectedValue(refused), fetchUrl: vi.fn() }
+    })
+    const broadcast = vi.mocked(application.get('IpcApiService').broadcast)
+    broadcast.mockClear()
+
+    await expect(provider.searchKeywords('q', runtimeConfig)).rejects.toBeInstanceOf(WebSearchSlowedError)
+    expect(broadcast).toHaveBeenCalledWith('web_search.slowed', { blocked: true })
   })
 
   it('proxies fetchUrls and maps readability output', async () => {

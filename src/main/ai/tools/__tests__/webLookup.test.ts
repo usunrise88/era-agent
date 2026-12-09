@@ -17,7 +17,7 @@ vi.mock('@application', () => ({
   }
 }))
 
-import { WebPageNotFoundError } from '@main/services/webSearch'
+import { WebPageNotFoundError, WebSearchSlowedError } from '@main/services/webSearch'
 
 import { fetchWeb, searchWeb, webLookupModelOutput } from '../webLookup'
 
@@ -35,6 +35,18 @@ describe('searchWeb', () => {
   it('keeps the error shape on lookup failure', async () => {
     searchKeywordsMock.mockRejectedValueOnce(new Error('provider down'))
     expect(await searchWeb('query')).toEqual({ error: 'provider down', retryable: true })
+  })
+
+  it('tells the model the search is slowed by the engines, not to search again right away', async () => {
+    searchKeywordsMock.mockRejectedValueOnce(new WebSearchSlowedError('All engines refused'))
+
+    const output = await searchWeb('query')
+
+    expect(output).toMatchObject({ retryable: false, slowed: true })
+    expect(webLookupModelOutput(output)).toEqual({
+      type: 'text',
+      value: expect.stringMatching(/temporarily slowed.*Do not search again/)
+    })
   })
 })
 

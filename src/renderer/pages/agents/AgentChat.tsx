@@ -728,6 +728,7 @@ const AgentChatSessionCenter = ({
       setActiveBranch={runtime.setActiveBranch}
       deleteMessage={runtime.deleteMessage}
       startEditing={runtime.startEditing}
+      retryQuestion={runtime.retryQuestion}
       editBusy={runtime.editBusy}
       respondToolApproval={runtime.respondToolApproval}
     />

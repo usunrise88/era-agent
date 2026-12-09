@@ -5,6 +5,7 @@ import axios from 'axios'
 import * as cheerio from 'cheerio'
 
 import { buildAxiosRequestOptions } from '../httpRequest'
+import { EngineBlockedError } from '../searchPacing'
 import type { OpenWebSearchItem, OpenWebSearchRequestContext } from '../types'
 
 const STARTPAGE_BASE_URL = 'https://www.startpage.com'
@@ -94,7 +95,7 @@ async function getScCode(context: OpenWebSearchRequestContext): Promise<string> 
 
   const html = String(response.data || '')
   if (isCaptchaPage(html)) {
-    throw new Error('Startpage returned a verification or anti-bot page while requesting the search token')
+    throw new EngineBlockedError('Startpage returned a verification or anti-bot page while requesting the search token')
   }
 
   const scCode = extractScCode(html)
@@ -109,7 +110,7 @@ async function getScCode(context: OpenWebSearchRequestContext): Promise<string> 
 
 function extractResultsFromHtml(html: string): OpenWebSearchItem[] {
   if (isCaptchaPage(html)) {
-    throw new Error('Startpage returned a verification or anti-bot page')
+    throw new EngineBlockedError('Startpage returned a verification or anti-bot page')
   }
 
   const $ = cheerio.load(html)

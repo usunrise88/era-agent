@@ -242,6 +242,54 @@ describe('useAgentChatRuntimeState', () => {
     expect(result.current.editing).toMatchObject(draft)
   })
 
+  it("sends a failed turn's question again in place of itself, with its own attachments", async () => {
+    const { useConversationTurnController } = await vi.importActual<typeof TurnControllerModule>(
+      '@renderer/hooks/useConversationTurnController'
+    )
+    mocks.controllerOptions.mockImplementation(useConversationTurnController)
+    const parts = [
+      { type: 'text' as const, text: 'Question' },
+      { type: 'file' as const, url: 'file:///ws/brief.pdf', filename: 'brief.pdf', mediaType: 'application/pdf' }
+    ]
+    mocks.editTarget.mockResolvedValue({ messageId: 'question', version: 'v1', parts })
+    mocks.editResend.mockResolvedValue({ mode: 'started', reservedMessages: [] })
+    const { result } = renderHook(() =>
+      useAgentChatRuntimeState({ sessionId: 'session-1', sessionMessagesEnabled: true, reservedMessages: [] })
+    )
+
+    await act(() => result.current.retryQuestion('question'))
+
+    expect(mocks.editResend).toHaveBeenCalledTimes(1)
+    expect(mocks.editResend).toHaveBeenCalledWith({
+      sessionId: 'session-1',
+      target: { messageId: 'question', version: 'v1' },
+      userMessageParts: parts
+    })
+    expect(mocks.streamOpen).not.toHaveBeenCalled()
+    expect(result.current.editing).toBeUndefined()
+    expect(result.current.editBusy).toBe(false)
+  })
+
+  it('says why a question cannot be sent again in place and sends nothing', async () => {
+    mocks.editTarget.mockRejectedValue(
+      new IpcError(aiErrorCodes.AI_AGENT_SESSION_EDIT_FAILED, 'Native checkpoint cannot be restored', {
+        reason: 'checkpoint_unsupported'
+      })
+    )
+    const { result } = renderHook(() =>
+      useAgentChatRuntimeState({ sessionId: 'session-1', sessionMessagesEnabled: true, reservedMessages: [] })
+    )
+
+    await act(() => result.current.retryQuestion('question'))
+
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'agent.edit_resend.error.checkpoint_unsupported' })
+    )
+    expect(mocks.editResend).not.toHaveBeenCalled()
+    expect(mocks.sendTurn).not.toHaveBeenCalled()
+    expect(result.current.editBusy).toBe(false)
+  })
+
   it.each([{ reserved: [] }, { reserved: [assistantMessage] }])(
     'revalidates the selected branch once after an accepted edit',
     async ({ reserved }) => {

@@ -28,9 +28,12 @@ export type {
   RunEndFacts,
   ToolResultFact,
   GateCall,
-  GateFacts
+  GateFacts,
+  TurnCallFact
 } from './core/facts'
 export { callKeyOf, ENTRY_KINDS } from './core/facts'
+export type { LoopLimits } from './core/approval/loopGuard'
+export { DEFAULT_LOOP_LIMITS, resultFingerprint } from './core/approval/loopGuard'
 export type {
   CallRef,
   ToolCategory,

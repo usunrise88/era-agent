@@ -13,6 +13,20 @@
       "description": "Predict a next prompt after Agent replies and let Tab fill it into the draft. Off by default: each prediction is one extra full-context model request per reply"
     },
     {
+      "targetKey": "agent.web_search.max_per_turn",
+      "type": "number",
+      "defaultValue": 15,
+      "status": "classified",
+      "description": "Web searches an Agent may run in one turn; past it the model is told to answer with what it found"
+    },
+    {
+      "targetKey": "agent.max_steps_per_turn",
+      "type": "number",
+      "defaultValue": 200,
+      "status": "classified",
+      "description": "Tool calls an Agent may make in one turn, 0 for no limit; past it the model is told to answer with what it has"
+    },
+    {
       "targetKey": "assistant.archive.related_topics",
       "type": "boolean",
       "defaultValue": false,
@@ -284,6 +298,20 @@
       "defaultValue": true,
       "status": "classified",
       "description": "Prefer model-native web search and URL fetching over configured services when both are available"
+    },
+    {
+      "targetKey": "chat.web_search.throttle.free_per_minute",
+      "type": "number",
+      "defaultValue": 5,
+      "status": "classified",
+      "description": "Web searches allowed in a minute without a pause; each further one waits longer, so search engines do not block the user's IP"
+    },
+    {
+      "targetKey": "chat.web_search.throttle.max_delay_seconds",
+      "type": "number",
+      "defaultValue": 8,
+      "status": "classified",
+      "description": "Longest pause before a web search when searches come in fast, 0 to never slow searches down"
     },
     {
       "targetKey": "chat.web_search.compression.cutoff_limit",

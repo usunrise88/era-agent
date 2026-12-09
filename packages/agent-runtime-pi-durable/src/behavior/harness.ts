@@ -44,7 +44,8 @@ import {
   type SubagentOrigin,
   type ToolDefinition,
   FORK_PLACEHOLDER_RESULT,
-  INTERRUPTED_CALL_RESULT
+  INTERRUPTED_CALL_RESULT,
+  resultFingerprint
 } from '@cherrystudio/agent-behavior'
 import { type JsonValue, type InputId, type ThreadId } from '@cherrystudio/agent-runtime'
 
@@ -780,12 +781,31 @@ export function createPiDurableBehavior(options: PiDurableBehaviorOptions) {
             const fold = await folds.advance(tx, api.conversationId)
             const turn = fold.history[fold.turn]
             const goalRound = turn?.kind === 'marker' && turn.marker.type === 'goal-round'
+            const items = fold.turn < 0 ? [] : fold.history.slice(fold.turn)
+            const results = new Map(
+              items.flatMap((item) => (item.kind === 'tool-result' ? [[item.callKey, item]] : []))
+            )
             return {
               plan: fold.plan,
               goalRound,
-              callWindow: goalRound
-                ? fold.history.slice(fold.turn).flatMap((item) => (item.kind === 'assistant' ? item.toolCalls : []))
-                : []
+              callWindow: goalRound ? items.flatMap((item) => (item.kind === 'assistant' ? item.toolCalls : [])) : [],
+              turnCalls: items.flatMap((item) =>
+                item.kind === 'assistant'
+                  ? item.toolCalls.map((call) => {
+                      const result = results.get(call.callKey)
+                      return result
+                        ? {
+                            ...call,
+                            outcome: {
+                              isError: result.isError,
+                              blocked: result.blocked !== undefined,
+                              fingerprint: resultFingerprint(result.text)
+                            }
+                          }
+                        : call
+                    })
+                  : []
+              )
             }
           }, context)
           const result = await gate.before(

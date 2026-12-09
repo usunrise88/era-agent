@@ -1,6 +1,7 @@
 import type { ItemId, JsonValue, ThreadId } from '@cherrystudio/agent-runtime'
 
 import type { ScriptedReply } from '../contract/harness'
+import { resultFingerprint } from '../core/approval/loopGuard'
 import { isFields } from '../core/args'
 import type { JobKind, JobSpec, TurnInput, TxOp } from '../core/decisions'
 import { decodeEntry } from '../core/entryCodec'
@@ -289,7 +290,23 @@ export function gateFacts(thread: ThreadState, window: readonly ToolCallFact[]):
   for (const { entry } of thread.entries)
     if (entry.kind === 'record' && entry.record.type === 'plan') plan = entry.record.value
   const goalRound = thread.active?.goalRound === true
-  return { plan, goalRound, callWindow: goalRound ? [...window] : [] }
+  const results = new Map(
+    thread.entries.flatMap(({ entry }) => (entry.kind === 'tool-result' ? [[entry.callKey, entry] as const] : []))
+  )
+  const turnCalls = window.map((call) => {
+    const result = results.get(call.callKey)
+    return result
+      ? {
+          ...call,
+          outcome: {
+            isError: result.isError,
+            blocked: result.blocked !== undefined,
+            fingerprint: resultFingerprint(result.text)
+          }
+        }
+      : call
+  })
+  return { plan, goalRound, callWindow: goalRound ? [...window] : [], turnCalls }
 }
 
 export type CommitContext = {
