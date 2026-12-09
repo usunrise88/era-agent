@@ -47,14 +47,13 @@ function sameQuery(a: Set<string>, b: Set<string>): boolean {
   return shared / (a.size + b.size - shared) >= SAME_QUERY_AT
 }
 
+/** Core has no `URL`: the same page is the same address without its fragment, trailing slash or host case. */
 function normalizedUrl(url: string): string {
-  try {
-    const parsed = new URL(url)
-    parsed.hash = ''
-    return parsed.href.replace(/\/$/, '')
-  } catch {
-    return url.trim()
-  }
+  return url
+    .trim()
+    .replace(/#.*$/s, '')
+    .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, (origin) => origin.toLowerCase())
+    .replace(/\/$/, '')
 }
 
 const urlsOf = (args: GateCall['args']): string[] => {
@@ -64,8 +63,8 @@ const urlsOf = (args: GateCall['args']): string[] => {
 
 /** The turn's calls before this one; the harness lists them up to and including it, or with later calls of its step. */
 function earlierCalls(call: GateCall, calls: readonly TurnCallFact[]): readonly TurnCallFact[] {
-  const at = calls.findLastIndex((earlier) => earlier.callKey === call.key)
-  return at < 0 ? calls : calls.slice(0, at)
+  for (let at = calls.length - 1; at >= 0; at--) if (calls[at].callKey === call.key) return calls.slice(0, at)
+  return calls
 }
 
 /** A search the model repeats, or only a different wording of, is not run again; the answer is the web half of it. */
