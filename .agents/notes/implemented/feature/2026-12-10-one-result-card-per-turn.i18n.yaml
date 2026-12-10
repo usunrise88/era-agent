@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/implemented/feature/2026-12-10-one-result-card-per-turn.md
+2026-12-10-one-result-card-per-turn.md: daf6451488482543f45c09abb5a6e061fb8a8ce9
+2026-12-10-one-result-card-per-turn.zh.md: 43210768a05799cd7daafd2140c726d08d7ddfd7

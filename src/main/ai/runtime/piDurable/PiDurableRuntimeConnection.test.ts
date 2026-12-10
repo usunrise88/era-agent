@@ -77,11 +77,16 @@ import {
   mcpCall,
   storedCard
 } from '@renderer/components/chat/messages/tools/mcp/dialogist/dialogistCardSource'
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- So does the choice of which cards repeat.
+import { cardsOfMessage, findRepeatedCards } from '@renderer/components/chat/messages/tools/repeatedCards'
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- The list row type that choice reads.
+import type { MessageListItem } from '@renderer/components/chat/messages/types'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports -- Run the renderer reducer against real Main and native events in the integration test.
 import { MessageProjectionService } from '@renderer/services/aiTransport/MessageProjectionService'
 import { AGENT_SESSION_STREAM_TOPIC_CACHE_KEY } from '@shared/ai/agentSessionStreamTopic'
 import { BUILTIN_AGENT_ROLE } from '@shared/ai/builtinAgent'
 import { McpServerSchema } from '@shared/data/types/mcpServer'
+import type { CherryMessagePart } from '@shared/data/types/message'
 import { ENDPOINT_TYPE, ModelSchema } from '@shared/data/types/model'
 import { ProviderSchema } from '@shared/data/types/provider'
 import type { SpanEntity } from '@shared/data/types/trace'
@@ -701,11 +706,13 @@ describe('desktop Pi Durable connection', () => {
         toolCallPart('made', named('atlas_kb_create'), { query: 'Прайс' }),
         toolCallPart('turn', named('forge_session_turn'), { query: 'Алло' }),
         toolCallPart('down', named('prism_live')),
-        toolCallPart('journal', named('prism_conversation_get'), { query: 'conv-1' })
+        toolCallPart('journal', named('prism_conversation_get'), { query: 'conv-1' }),
+        // The same bases asked for another way: the card would be the one already on screen.
+        toolCallPart('list-again', named('atlas_kb_list'), { query: 'ещё раз' })
       ),
       calls(
         toolCallPart('script', 'codemode', {
-          code: `await tools.${named('atlas_search')}({ query: 'в скрипте' }); await tools.${named('atlas_ask')}({ query: 'q' }); await tools.${named('forge_session_turn')}({ query: 'q' }); await tools.${named('atlas_kb_create')}({ query: 'q' }); await tools.${named('atlas_chunks_list')}({}); return 'ok'`
+          code: `await tools.${named('atlas_search')}({ query: 'в скрипте' }); await tools.${named('atlas_ask')}({ query: 'q' }); await tools.${named('forge_session_turn')}({ query: 'q' }); await tools.${named('atlas_kb_create')}({ query: 'q' }); await tools.${named('atlas_chunks_list')}({}); await tools.${named('atlas_kb_list')}({}); return 'ok'`
         })
       ),
       assistantReply('Готово')
@@ -739,8 +746,8 @@ describe('desktop Pi Durable connection', () => {
     )
     const nested = [...parts.values()].filter((part) => part.callProviderMetadata?.pi?.nested)
     expect(nested.map((part) => part.toolName)).toEqual(
-      ['atlas_search', 'atlas_ask', 'forge_session_turn', 'atlas_kb_create', 'atlas_chunks_list'].map((tool) =>
-        named(tool)
+      ['atlas_search', 'atlas_ask', 'forge_session_turn', 'atlas_kb_create', 'atlas_chunks_list', 'atlas_kb_list'].map(
+        (tool) => named(tool)
       )
     )
 
@@ -788,6 +795,41 @@ describe('desktop Pi Durable connection', () => {
     expect(shown(big).call.tool).toMatchObject({ serverId: dialogist.id, serverName: '@cherry/dialogist' })
     expect(storedCard(parts.get('foreign')!)).toBeUndefined()
     expect(shown(parts.get('foreign')!).call.tool).toMatchObject({ serverId: lookalike.id })
+
+    // A turn draws each card once: a repeated call and a repeated script call stay plain lines.
+    const repeated = (reply: CherryMessagePart[]) =>
+      [
+        ...findRepeatedCards(
+          [
+            { id: 'ask', role: 'user' },
+            { id: 'reply', role: 'assistant' }
+          ] as MessageListItem[],
+          ({ id, role }) =>
+            role === 'user'
+              ? []
+              : cardsOfMessage(id, reply, {
+                  topicId: `agent-session:${input.sessionId}`,
+                  isDialogistServer: (serverId) => serverId === dialogist.id,
+                  load: () => {
+                    throw new Error('A stored card needs no answer')
+                  },
+                  cache: new WeakMap()
+                })
+        )
+      ].map((key) => key.split('\n')[1])
+    const reply = [...live.values()].flatMap((item) => (item.role === 'assistant' ? item.parts : []))
+    // The script's question and creation read like the direct ones; its search names another query.
+    const twice = [parts.get('list-again')!, nested[1], nested[3], nested[5]].map((part) => part.toolCallId)
+    expect(repeated(reply as CherryMessagePart[])).toEqual(twice)
+    // The same after a reload, from the saved message as the history hands it to the renderer.
+    messages.saveMessage({
+      sessionId: input.sessionId,
+      message: { id: uuid(), role: 'assistant', status: 'success', data: { parts: reply as CherryMessagePart[] } }
+    })
+    const history = messages
+      .listSessionMessages(input.sessionId, { deferToolOutputs: true })
+      .items.find((row) => row.role === 'assistant')!
+    expect(repeated(history.data.parts!)).toEqual(twice)
 
     // The card is still on the part after the transport projection the renderer receives it through.
     const sent = projectMessagePartForRenderer(big, `agent-session:${input.sessionId}`, 'reply')

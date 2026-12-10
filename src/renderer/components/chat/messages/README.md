@@ -71,6 +71,9 @@ content segment renders the Run header; the final content segment owns its actio
 Timeline markers bypass the assistant frame and are not selectable messages. Toggling the identity
 slot keeps the body node and its focused or expanded tool descendants mounted.
 
+A turn draws equal result cards once. `tools/repeatedCards.ts` decides that from message data, so a new
+result card must be readable there and ask `useIsRepeatedCard` before drawing.
+
 Shared UI components should treat missing actions as unavailable capabilities. Do not add `isAgent`, `isHome`, `mode`, or other page-mode booleans to shared components.
 
 ## Adapter Rules
