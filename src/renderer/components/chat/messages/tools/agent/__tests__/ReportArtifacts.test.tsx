@@ -11,7 +11,8 @@ import type { ExternalOpenTarget } from '@shared/types/externalApp'
 
 import { MessageListProvider } from '../../../MessageListProvider'
 import { defaultMessageRenderConfig, type MessageListProviderValue } from '../../../types'
-import { getReportArtifactsViewModel, isReportArtifactsToolResponse, MessageReportArtifacts } from '../ReportArtifacts'
+import { MessageReportArtifacts } from '../ReportArtifacts'
+import { getReportArtifactsViewModel, isReportArtifactsToolResponse } from '../reportArtifactsViewModel'
 
 // The global UI mock does not implement DropdownMenuTrigger's asChild contract,
 // so use the real menu primitives for these interaction tests.

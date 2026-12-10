@@ -14,6 +14,7 @@ import type { CherryMessagePart } from '@shared/data/types/message'
 
 import { PartsProvider } from './blocks/MessagePartsContext'
 import { SubagentStatusProvider } from './blocks/SubagentStatusContext'
+import { RepeatedCardsProvider } from './tools/RepeatedCardsProvider'
 import type {
   MessageListActions,
   MessageListItem,
@@ -224,27 +225,35 @@ export const MessageListProvider = ({
           messageIds={messageIds}
           rows={taskRows ?? state.partsByMessageId}
           target={taskTarget ?? defaultTarget}>
-          <PartsProvider value={state.partsByMessageId}>
-            <MessageListCitationRegistryContext value={citationRegistry}>
-              <MessageListActionsContext value={actions}>
-                <MessageListMetaContext value={meta}>
-                  <MessageListRenderConfigContext value={state.renderConfig}>
-                    <MessageListSelectionContext value={state.selection}>
-                      <MessageListUiStaticContext value={uiStatic}>
-                        <MessageListUiSelectorsContext value={uiSelectors}>
-                          <MessageListActivityContext value={activity}>
-                            <MessageListEditingContext value={state.editingMessageId ?? null}>
-                              {children}
-                            </MessageListEditingContext>
-                          </MessageListActivityContext>
-                        </MessageListUiSelectorsContext>
-                      </MessageListUiStaticContext>
-                    </MessageListSelectionContext>
-                  </MessageListRenderConfigContext>
-                </MessageListMetaContext>
-              </MessageListActionsContext>
-            </MessageListCitationRegistryContext>
-          </PartsProvider>
+          <RepeatedCardsProvider
+            messages={state.messages}
+            partsByMessageId={state.partsByMessageId}
+            liveRows={taskRows ?? state.partsByMessageId}
+            target={taskTarget ?? defaultTarget}
+            topicId={state.topic.id}
+            isDialogistServer={state.isDialogistServer}>
+            <PartsProvider value={state.partsByMessageId}>
+              <MessageListCitationRegistryContext value={citationRegistry}>
+                <MessageListActionsContext value={actions}>
+                  <MessageListMetaContext value={meta}>
+                    <MessageListRenderConfigContext value={state.renderConfig}>
+                      <MessageListSelectionContext value={state.selection}>
+                        <MessageListUiStaticContext value={uiStatic}>
+                          <MessageListUiSelectorsContext value={uiSelectors}>
+                            <MessageListActivityContext value={activity}>
+                              <MessageListEditingContext value={state.editingMessageId ?? null}>
+                                {children}
+                              </MessageListEditingContext>
+                            </MessageListActivityContext>
+                          </MessageListUiSelectorsContext>
+                        </MessageListUiStaticContext>
+                      </MessageListSelectionContext>
+                    </MessageListRenderConfigContext>
+                  </MessageListMetaContext>
+                </MessageListActionsContext>
+              </MessageListCitationRegistryContext>
+            </PartsProvider>
+          </RepeatedCardsProvider>
         </SubagentStatusProvider>
       </MessageListMessagesContext>
     </MessageListDataContext>

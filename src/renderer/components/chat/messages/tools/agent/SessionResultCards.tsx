@@ -6,7 +6,9 @@ import { Button, Tooltip } from '@cherrystudio/ui'
 import { getActiveBrand } from '@shared/utils/brand'
 import { CONVERSATION_ROUTES } from '@shared/utils/conversationRoute'
 
+import { useMessagePartsScopeId } from '../../blocks/MessagePartsContext'
 import { useOptionalMessageListActions } from '../../MessageListProvider'
+import { useIsRepeatedCard } from '../RepeatedCardsProvider'
 import type { ToolResponseLike } from '../toolResponse'
 import { useToolResponsePreview } from '../useToolResponsePreview'
 import { getSessionToolTargets, type SessionToolTarget } from './sessionToolResult'
@@ -34,7 +36,8 @@ export const SessionResultCards = React.memo(function SessionResultCards({
 
 function SessionToolResultCards({ toolResponse }: { toolResponse: ToolResponseLike }) {
   const { toolResponse: resolvedToolResponse } = useToolResponsePreview(toolResponse)
-  const targets = getSessionToolTargets(resolvedToolResponse)
+  const isRepeated = useIsRepeatedCard(useMessagePartsScopeId())
+  const targets = getSessionToolTargets(resolvedToolResponse).filter((target) => !isRepeated(target.renderKey))
   const { t } = useTranslation()
   const actions = useOptionalMessageListActions()
 

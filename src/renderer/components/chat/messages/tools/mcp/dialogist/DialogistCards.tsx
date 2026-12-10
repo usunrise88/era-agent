@@ -6,6 +6,7 @@ import { useToolResult } from '@renderer/hooks/useToolResult'
 import { hasDialogistCard } from '@shared/ai/dialogist'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
+import { useIsRepeatedCard } from '../../RepeatedCardsProvider'
 import { useToolOutputReference } from '../../useToolResponsePreview'
 import { cardOfCall, mcpCall, storedCard } from './dialogistCardSource'
 import { DialogistResultCard } from './DialogistResultCard'
@@ -26,6 +27,7 @@ const CallCard = memo(function CallCard({
   messageId: string
 }) {
   const getProductUrl = useOptionalMessageListUi()?.getDialogistProductUrl
+  const isRepeated = useIsRepeatedCard(messageId)
   const part = useProjectionPart(partId, fallback) ?? fallback
   const call = useMemo(() => mcpCall(part, partId), [part, partId])
   const stored = useMemo(() => storedCard(part), [part])
@@ -40,7 +42,8 @@ const CallCard = memo(function CallCard({
     [answered, call, response, stored]
   )
 
-  if (!call || !card) return null
+  // A repeat stays only as its line in the tool history.
+  if (!call || !card || isRepeated(call.id)) return null
   return (
     <DialogistResultCard
       card={card}

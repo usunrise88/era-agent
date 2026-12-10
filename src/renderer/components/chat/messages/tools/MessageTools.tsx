@@ -1,11 +1,13 @@
 import type { McpToolResponse, NormalToolResponse } from '@renderer/types/mcpTool'
 import type { McpTool } from '@renderer/types/tool'
 
+import { useMessagePartsScopeId } from '../blocks/MessagePartsContext'
 import { agentInlineResultPresentationRegistry, isReportArtifactsToolResponse, MessageChannelConfigTool } from './agent'
 import { getAutomationReplKind } from './automation/automationRepl'
 import { isChannelAuthQrRequest, isChannelAuthQrToolResponse } from './channelConfigTool'
 import MessageMcpTool from './mcp/MessageMcpTool'
 import MessageTool, { canRenderMessageToolResponse } from './MessageTool'
+import { useIsRepeatedCard } from './RepeatedCardsProvider'
 
 interface Props {
   toolResponse: McpToolResponse | NormalToolResponse
@@ -35,8 +37,9 @@ export function canRenderMessageTool(toolResponse: McpToolResponse | NormalToolR
 }
 
 export default function MessageTools({ toolResponse }: Props) {
+  const isRepeated = useIsRepeatedCard(useMessagePartsScopeId())
   const agentInlineResult = agentInlineResultPresentationRegistry.renderResult(toolResponse)
-  if (agentInlineResult) return agentInlineResult
+  if (agentInlineResult && !isRepeated(toolResponse.toolCallId ?? toolResponse.id)) return agentInlineResult
   if (isReportArtifactsToolResponse(toolResponse)) return null
   if (isChannelAuthQrRequest(toolResponse)) {
     return <MessageChannelConfigTool toolResponse={toolResponse} />

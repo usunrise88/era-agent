@@ -77,6 +77,8 @@ import {
 import { DialogistCards } from '../tools/mcp/dialogist/DialogistCards'
 import { McpAppResultCards } from '../tools/mcp/McpAppResultCards'
 import MessageTools, { canRenderMessageTool } from '../tools/MessageTools'
+import { REPORT_ARTIFACTS_CARD_ID } from '../tools/repeatedCards'
+import { useIsRepeatedCard } from '../tools/RepeatedCardsProvider'
 import { AgentToolsType, isAskUserQuestionToolName } from '../tools/shared/agentToolTypes'
 import { hasPartParentToolCallId } from '../tools/toolParentMetadata'
 import { buildToolResponseFromPart, type ToolRenderItem, type ToolResponseLike } from '../tools/toolResponse'
@@ -1972,8 +1974,12 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
       displayProjection.hiddenImageTokens
     ]
   )
+  const isRepeatedCard = useIsRepeatedCard(message.id)
   const canRenderReportArtifacts =
-    !isActiveTurnProcessing && unsettledTextPlayoutPartIds.size === 0 && reportArtifactToolResponses.length > 0
+    !isActiveTurnProcessing &&
+    unsettledTextPlayoutPartIds.size === 0 &&
+    reportArtifactToolResponses.length > 0 &&
+    !isRepeatedCard(REPORT_ARTIFACTS_CARD_ID)
   const placeholder = isActiveTurnProcessing ? (
     <AnimatedBlockWrapper key="message-loading-placeholder" enableAnimation={true}>
       <PlaceholderBlock isProcessing={true} createdAt={message.createdAt} status={placeholderStatus} />
