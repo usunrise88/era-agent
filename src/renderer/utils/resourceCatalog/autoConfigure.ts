@@ -123,15 +123,115 @@ const DraftSchema = z.object({
   enableWebSearch: z.boolean().catch(false)
 })
 
-function extractJsonObject(text: string): unknown {
-  const start = text.indexOf('{')
-  const end = text.lastIndexOf('}')
-  if (start < 0 || end <= start) return undefined
-  try {
-    return JSON.parse(text.slice(start, end + 1))
-  } catch {
-    return undefined
+/** Drops the reasoning block some models write before the answer; an unclosed one leaves nothing. */
+function stripReasoning(text: string): string {
+  const block = /^\s*<(think|thinking)>[\s\S]*?<\/\1>/i
+  let rest = text
+  while (block.test(rest)) rest = rest.replace(block, '')
+  return /^\s*<think(?:ing)?>/i.test(rest) ? '' : rest
+}
+
+/**
+ * The JSON object that starts at `start`, repaired for what small models get wrong: raw line breaks
+ * inside strings are escaped and a comma before a closing bracket is dropped. `undefined` when it never closes.
+ */
+function repairJsonObject(text: string, start: number): string | undefined {
+  let out = ''
+  let depth = 0
+  let inString = false
+  for (let i = start; i < text.length; i++) {
+    const char = text[i]
+    if (inString) {
+      if (char === '\\') out += char + (text[++i] ?? '')
+      else {
+        if (char === '"') inString = false
+        out += char < ' ' ? `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}` : char
+      }
+      continue
+    }
+    if (char === '"') inString = true
+    else if (char === '{' || char === '[') depth++
+    else if (char === '}' || char === ']') {
+      out = out.replace(/,\s*$/, '')
+      if (--depth === 0) return out + char
+    }
+    out += char
   }
+  return undefined
+}
+
+const FIELD_KEYS = [
+  'name',
+  'emoji',
+  'description',
+  'prompt',
+  'knowledgeBaseIds',
+  'mcpServerIds',
+  'skillIds',
+  'permissionMode',
+  'enableWebSearch'
+]
+const NEXT_FIELD = new RegExp(`"\\s*,\\s*"(?:${FIELD_KEYS.join('|')})"\\s*:`)
+const JSON_ESCAPES: Record<string, string> = {
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  b: '\b',
+  f: '\f',
+  '"': '"',
+  '\\': '\\',
+  '/': '/'
+}
+
+/**
+ * A string value read without trusting its quoting: it ends where the next known field starts, so a
+ * `"` inside it needs no escape. A reply cut off mid-value keeps what was written.
+ */
+function readLooseString(text: string, key: string): string | undefined {
+  const match = keyPattern(key, '"').exec(text)
+  if (!match) return undefined
+  const rest = text.slice(match.index + match[0].length)
+  const next = rest.search(NEXT_FIELD)
+  const lastClose = Math.max(...Array.from(rest.matchAll(/"\s*\}/g), (close) => close.index), -1)
+  const raw = rest.slice(0, next >= 0 ? next : lastClose >= 0 ? lastClose : rest.length)
+  return raw
+    .replace(/\\(?:u[0-9a-fA-F]{0,3})?$/, '')
+    .replace(/\\(?:u([0-9a-fA-F]{4})|([\s\S]))/g, (sequence, hex?: string, char?: string) =>
+      hex ? String.fromCharCode(parseInt(hex, 16)) : (JSON_ESCAPES[char!] ?? sequence)
+    )
+}
+
+/** The configuration fields of a reply that is not valid JSON, read one by one. */
+function readLooseFields(text: string): Record<string, unknown> {
+  return {
+    ...Object.fromEntries(
+      ['name', 'emoji', 'description', 'prompt', 'permissionMode'].map((key) => [key, readLooseString(text, key)])
+    ),
+    knowledgeBaseIds: readStringArray(text, 'knowledgeBaseIds')?.items,
+    mcpServerIds: readStringArray(text, 'mcpServerIds')?.items,
+    skillIds: readStringArray(text, 'skillIds')?.items,
+    enableWebSearch: /"enableWebSearch"\s*:\s*true/.test(text)
+  }
+}
+
+/** The usable fields of a reply: the first complete JSON object with a name and prompt, else the fields read loosely. */
+function readDraftFields(text: string): z.infer<typeof DraftSchema> | undefined {
+  const reply = stripReasoning(text)
+  const usable = (value: unknown) => {
+    const parsed = DraftSchema.safeParse(value)
+    return parsed.success && parsed.data.name.trim() && parsed.data.prompt.trim() ? parsed.data : undefined
+  }
+  for (const { index } of reply.matchAll(/\{\s*"/g)) {
+    const object = repairJsonObject(reply, index)
+    if (!object) continue
+    try {
+      const draft = usable(JSON.parse(object))
+      if (draft) return draft
+    } catch {
+      // Not JSON even after repair; the loose read below may still find the fields.
+    }
+  }
+  return usable(readLooseFields(reply))
 }
 
 function keepKnown(ids: string[], catalog: AutoConfigCatalogItem[]): string[] {
@@ -144,10 +244,9 @@ export function parseAutoConfigDraft(
   text: string,
   { kind, agentType, catalogs }: { kind: AutoConfigKind; agentType: AgentType; catalogs: AutoConfigCatalogs }
 ): AutoConfigDraft | null {
-  const parsed = DraftSchema.safeParse(extractJsonObject(text))
-  if (!parsed.success) return null
+  const raw = readDraftFields(text)
+  if (!raw) return null
 
-  const raw = parsed.data
   const name = raw.name.trim()
   const prompt = raw.prompt.trim()
   if (!name || !prompt) return null

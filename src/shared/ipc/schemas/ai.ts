@@ -277,7 +277,12 @@ export const aiRequestSchemas = {
       prompt: z.string().optional(),
       messages: z.array(z.custom<ModelMessage>()).optional()
     }),
-    output: z.object({ text: z.string(), usage: z.custom<LanguageModelUsage>().optional() })
+    output: z.object({
+      text: z.string(),
+      usage: z.custom<LanguageModelUsage>().optional(),
+      // Why the model stopped: `length` means the reply was cut off.
+      finishReason: z.string().optional()
+    })
   }),
   'ai.profile_starters.generate': defineRoute({
     input: z.strictObject({

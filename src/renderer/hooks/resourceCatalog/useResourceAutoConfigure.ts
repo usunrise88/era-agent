@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { loggerService } from '@logger'
 import { useBuiltinMcpCatalog } from '@renderer/hooks/useBuiltinMcpCatalog'
 import { useKnowledgeBases } from '@renderer/hooks/useKnowledgeBase'
 import { useInstalledSkills } from '@renderer/hooks/useSkills'
@@ -21,6 +22,11 @@ import {
 import type { AgentType } from '@shared/data/types/agent'
 import { isBrowserMcpServer } from '@shared/utils/mcp'
 
+const logger = loggerService.withContext('useResourceAutoConfigure')
+
+/** How much of an unreadable reply is logged from each end; never all of it. */
+const LOG_EXCERPT_CHARS = 300
+
 /** What a streaming auto create has produced so far, named for display. */
 export type AutoConfigProgressView = {
   prompt: string
@@ -31,10 +37,18 @@ export type AutoConfigProgressView = {
   skills: { done: boolean; picks: string[] }
 }
 
+const NO_PROGRESS: AutoConfigProgressView = {
+  prompt: '',
+  promptDone: false,
+  tools: { done: false, picks: [] },
+  skills: { done: false, picks: [] }
+}
+
 /**
  * Runs the creator skill against what the user actually has installed, plus the featured MCP
  * servers that need no configuration. Generation uses the default model (as prompt polishing
- * does); agent-only models may not serve one-shot text.
+ * does); agent-only models may not serve one-shot text. A reply that cannot be read is asked
+ * for once more before giving up.
  */
 export function useResourceAutoConfigure(kind: AutoConfigKind) {
   const { t } = useTranslation()
@@ -77,34 +91,58 @@ export function useResourceAutoConfigure(kind: AutoConfigKind) {
       const { onProgress, ...input } = request
       const nameOf = (items: { id: string; name: string }[], ids: string[]) =>
         ids.flatMap((id) => items.find((item) => item.id === id)?.name ?? [])
-      let streamed = ''
-      const text = await fetchGenerate({
-        prompt: RESOURCE_AUTO_CONFIG_SYSTEM_PROMPT,
-        content: buildAutoConfigInput({ kind, catalogs, ...input }),
-        throwOnError: true,
-        signal,
-        onTextDelta: onProgress
-          ? (delta) => {
-              streamed += delta
-              const { prompt, promptDone, tools, skills } = readAutoConfigProgress(streamed, kind)
-              const permission = permissionModeCards.find((card) => card.mode === tools.permissionMode)
-              onProgress({
-                prompt,
-                promptDone,
-                tools: {
-                  done: tools.done,
-                  picks: [
-                    ...nameOf(catalogs.mcpServers, tools.mcpServerIds),
-                    ...(permission ? [t(permission.titleKey)] : []),
-                    ...(tools.enableWebSearch ? [t('library.config.dialogs.create.result.web_search')] : [])
-                  ]
-                },
-                skills: { done: skills.done, picks: nameOf(catalogs.skills, skills.skillIds) }
-              })
-            }
-          : undefined
-      })
-      return parseAutoConfigDraft(text, { kind, agentType: input.agentType, catalogs })
+      const content = buildAutoConfigInput({ kind, catalogs, ...input })
+
+      const attempt = async (number: 1 | 2): Promise<AutoConfigDraft | null> => {
+        let streamed = ''
+        let finishReason: string | undefined
+        const text = await fetchGenerate({
+          prompt: RESOURCE_AUTO_CONFIG_SYSTEM_PROMPT,
+          content,
+          throwOnError: true,
+          signal,
+          onFinishReason: (reason) => {
+            finishReason = reason
+          },
+          onTextDelta: onProgress
+            ? (delta) => {
+                streamed += delta
+                const { prompt, promptDone, tools, skills } = readAutoConfigProgress(streamed, kind)
+                const permission = permissionModeCards.find((card) => card.mode === tools.permissionMode)
+                onProgress({
+                  prompt,
+                  promptDone,
+                  tools: {
+                    done: tools.done,
+                    picks: [
+                      ...nameOf(catalogs.mcpServers, tools.mcpServerIds),
+                      ...(permission ? [t(permission.titleKey)] : []),
+                      ...(tools.enableWebSearch ? [t('library.config.dialogs.create.result.web_search')] : [])
+                    ]
+                  },
+                  skills: { done: skills.done, picks: nameOf(catalogs.skills, skills.skillIds) }
+                })
+              }
+            : undefined
+        })
+        const draft = parseAutoConfigDraft(text, { kind, agentType: input.agentType, catalogs })
+        if (!draft) {
+          logger.warn('Auto configure reply could not be read', {
+            kind,
+            attempt: number,
+            length: text.length,
+            finishReason,
+            head: text.slice(0, LOG_EXCERPT_CHARS),
+            tail: text.length > LOG_EXCERPT_CHARS ? text.slice(-LOG_EXCERPT_CHARS) : ''
+          })
+        }
+        return draft
+      }
+
+      const draft = await attempt(1)
+      if (draft) return draft
+      onProgress?.(NO_PROGRESS)
+      return attempt(2)
     },
     [catalogs, kind, t]
   )
