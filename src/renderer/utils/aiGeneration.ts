@@ -110,7 +110,8 @@ export async function fetchGenerate({
   model,
   throwOnError = false,
   signal,
-  onTextDelta
+  onTextDelta,
+  onFinishReason
 }: {
   prompt: string
   content: string
@@ -119,6 +120,8 @@ export async function fetchGenerate({
   signal?: AbortSignal
   /** Streams the reply: each text delta as it arrives; the returned text is still the whole reply. */
   onTextDelta?: (delta: string) => void
+  /** Reports why the model stopped once the reply is complete (`length` means it was cut off). */
+  onFinishReason?: (finishReason: string) => void
 }): Promise<string> {
   let stopAbortRelay: (() => void) | undefined
   let stopDeltas: (() => void) | undefined
@@ -148,7 +151,7 @@ export async function fetchGenerate({
       stopAbortRelay = () => signal.removeEventListener('abort', relayAbort)
     }
 
-    const { text } = await ipcApi.request('ai.text.generate', {
+    const { text, finishReason } = await ipcApi.request('ai.text.generate', {
       ...(requestId ? { requestId } : {}),
       ...(onTextDelta ? { streamDeltas: true } : {}),
       uniqueModelId: resolvedModel.id,
@@ -156,6 +159,7 @@ export async function fetchGenerate({
       system: prompt,
       prompt: content
     })
+    if (finishReason) onFinishReason?.(finishReason)
     return text || ''
   } catch (error: any) {
     if (!signal?.aborted) {

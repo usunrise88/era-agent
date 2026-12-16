@@ -1,10 +1,17 @@
 import { MockUseDataApiUtils } from '@test-mocks/renderer/useDataApi'
+import { mockRendererLoggerService } from '@test-mocks/RendererLoggerService'
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useResourceAutoConfigure } from '../useResourceAutoConfigure'
 
-const fetchGenerate = vi.hoisted(() => vi.fn<(input: { content: string }) => Promise<string>>())
+type GenerateInput = {
+  content: string
+  signal?: AbortSignal
+  onTextDelta?: (delta: string) => void
+  onFinishReason?: (finishReason: string) => void
+}
+const fetchGenerate = vi.hoisted(() => vi.fn<(input: GenerateInput) => Promise<string>>())
 const installPreset = vi.hoisted(() => vi.fn())
 
 vi.mock('@renderer/utils/aiGeneration', () => ({ fetchGenerate }))
@@ -117,5 +124,106 @@ describe('useResourceAutoConfigure', () => {
     const { result } = renderHook(() => useResourceAutoConfigure('agent'))
 
     await expect(result.current.installFeaturedMcpServers(['preset:@cherry/fetch'])).rejects.toThrow('npm offline')
+  })
+
+  describe('a reply that cannot be read', () => {
+    const usable = JSON.stringify({ name: 'Reviewer', prompt: 'You review.' })
+    const unusable = 'Sure! What should the reviewer be called?'
+    const request = (signal = new AbortController().signal) => ({
+      agentType: 'claude-code' as const,
+      purpose: 'Review PRs',
+      name: '',
+      signal
+    })
+    let warn: ReturnType<typeof vi.spyOn>
+
+    beforeEach(() => {
+      fetchGenerate.mockReset()
+      warn = vi.spyOn(mockRendererLoggerService, 'warn').mockImplementation(() => {})
+    })
+
+    it('asks once more, with the same request and cancellation, and uses the second reply', async () => {
+      fetchGenerate.mockResolvedValueOnce(unusable).mockResolvedValueOnce(usable)
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+      const signal = new AbortController().signal
+
+      const draft = await result.current.generate(request(signal))
+
+      expect(draft).toMatchObject({ name: 'Reviewer', prompt: 'You review.' })
+      expect(fetchGenerate).toHaveBeenCalledTimes(2)
+      expect(fetchGenerate.mock.calls[1][0]).toMatchObject({ content: fetchGenerate.mock.calls[0][0].content, signal })
+      expect(fetchGenerate.mock.calls[0][0].signal).toBe(signal)
+    })
+
+    it('does not ask again when the first reply is readable', async () => {
+      fetchGenerate.mockResolvedValue(usable)
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+
+      await result.current.generate(request())
+
+      expect(fetchGenerate).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks exactly twice, then gives up with null so the wizard shows its usual message', async () => {
+      fetchGenerate.mockResolvedValue(unusable)
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+
+      await expect(result.current.generate(request())).resolves.toBeNull()
+
+      expect(fetchGenerate).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not ask again after a failed request, which has its own message', async () => {
+      fetchGenerate.mockRejectedValue(new Error('Provider is down'))
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+
+      await expect(result.current.generate(request())).rejects.toThrow('Provider is down')
+
+      expect(fetchGenerate).toHaveBeenCalledTimes(1)
+    })
+
+    it('clears the progress shown for the unreadable reply before the second one streams', async () => {
+      fetchGenerate.mockImplementationOnce(async ({ onTextDelta }) => {
+        onTextDelta?.('{"name":"Reviewer","prompt":"You rev')
+        return 'cut off, no usable fields'
+      })
+      fetchGenerate.mockResolvedValueOnce(usable)
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+      const onProgress = vi.fn()
+
+      await result.current.generate({ ...request(), onProgress })
+
+      expect(onProgress.mock.calls.map(([progress]) => progress.prompt)).toEqual(['You rev', ''])
+    })
+
+    it('logs how the reply ended and only its two ends, once per unreadable reply', async () => {
+      const reply = `START-${'x'.repeat(1000)}-MIDDLE-${'y'.repeat(1000)}-END`
+      fetchGenerate.mockImplementation(async ({ onFinishReason }) => {
+        onFinishReason?.('length')
+        return reply
+      })
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+
+      await result.current.generate(request())
+
+      expect(warn).toHaveBeenCalledTimes(2)
+      const [message, details] = warn.mock.calls[0] as [string, Record<string, unknown>]
+      expect(message).toBe('Auto configure reply could not be read')
+      expect(details).toMatchObject({ kind: 'agent', attempt: 1, length: reply.length, finishReason: 'length' })
+      expect(details.head).toBe(reply.slice(0, 300))
+      expect(details.tail).toBe(reply.slice(-300))
+      expect(JSON.stringify(details)).not.toContain('MIDDLE')
+      expect(warn.mock.calls[1][1]).toMatchObject({ attempt: 2 })
+    })
+
+    it('logs an empty reply without failing, and nothing for a readable one', async () => {
+      fetchGenerate.mockResolvedValueOnce('').mockResolvedValueOnce(usable)
+      const { result } = renderHook(() => useResourceAutoConfigure('agent'))
+
+      await expect(result.current.generate(request())).resolves.toMatchObject({ name: 'Reviewer' })
+
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0][1]).toMatchObject({ length: 0, head: '', tail: '' })
+    })
   })
 })

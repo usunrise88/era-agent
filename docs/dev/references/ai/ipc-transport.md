@@ -75,7 +75,9 @@ Claude Code, Pi and Pi Durable use `ai.agent.session.predict_prompt` and
 `ai.agent.session.abort_prediction`; see [Agent Session Runtime](./agent-session-runtime.md#next-prompt-suggestions).
 The flag suppresses tool registration
 without creating or changing an Agent execution. An optional `requestId` pairs
-the request with `ai.text.abort`; callers must still ignore stale results.
+the request with `ai.text.abort`; callers must still ignore stale results. The
+reply carries `text`, `usage` and `finishReason`; `length` means the output
+limit cut the text off.
 
 ## Related references
 

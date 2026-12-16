@@ -20,7 +20,7 @@ const { generateTextMock, ipcRequestMock, ipcEvents } = vi.hoisted(() => ({
         system?: string
         prompt?: string
         streamDeltas?: boolean
-      }) => Promise<{ text: string }>
+      }) => Promise<{ text: string; finishReason?: string }>
     >(),
   ipcRequestMock: vi.fn()
 }))
@@ -137,6 +137,22 @@ describe('fetchGenerate streaming', () => {
     expect(text).toBe('Hello')
     expect(deltas).toEqual(['Hel', 'lo'])
     expect(ipcEvents.get('ai.text.delta')?.size ?? 0).toBe(0)
+  })
+})
+
+describe('fetchGenerate finish reason', () => {
+  // A cut-off reply is told apart from a malformed one only by this.
+  it('reports why the model stopped, and stays quiet when the result does not say', async () => {
+    const onFinishReason = vi.fn()
+    generateTextMock.mockResolvedValueOnce({ text: 'cut off', finishReason: 'length' })
+
+    await expect(fetchGenerate({ prompt: 'p', content: 'c', onFinishReason })).resolves.toBe('cut off')
+    expect(onFinishReason).toHaveBeenCalledExactlyOnceWith('length')
+
+    onFinishReason.mockClear()
+    generateTextMock.mockResolvedValueOnce({ text: 'done' })
+    await fetchGenerate({ prompt: 'p', content: 'c', onFinishReason })
+    expect(onFinishReason).not.toHaveBeenCalled()
   })
 })
 

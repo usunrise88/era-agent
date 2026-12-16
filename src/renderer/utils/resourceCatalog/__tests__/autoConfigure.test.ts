@@ -93,6 +93,95 @@ describe('parseAutoConfigDraft', () => {
   })
 })
 
+// Replies as small models actually break them: each is hand-written text, never produced by JSON.stringify.
+describe('parseAutoConfigDraft with a damaged reply', () => {
+  const rest =
+    '"knowledgeBaseIds": ["kb-docs", "kb-invented"], "mcpServerIds": ["mcp-github"], "permissionMode": "default", "skillIds": ["skill-review"]'
+  const head = '"name": "PR Reviewer", "emoji": "🔍", "description": "Reviews PRs"'
+  const markdown = '# Role\nYou review pull requests.\n\n## Style\n- Be brief.'
+
+  it.each([
+    ['raw line breaks inside the prompt', `{${head}, "prompt": "${markdown}", ${rest}}`, markdown],
+    [
+      'unescaped double quotes inside the prompt',
+      `{${head}, "prompt": "You are a "senior" reviewer. Say "no" when unsure.", ${rest}}`,
+      'You are a "senior" reviewer. Say "no" when unsure.'
+    ],
+    [
+      'a code fence with braces in the text around it',
+      `Here is the setup ({} is a placeholder):\n\`\`\`json\n{${head}, "prompt": "You review.", ${rest}}\n\`\`\`\nWrite {} to run it.`,
+      'You review.'
+    ],
+    [
+      'a comma after the last field',
+      `{${head}, "prompt": "You review.", ${rest.replace('["skill-review"]', '["skill-review",]')},\n}`,
+      'You review.'
+    ],
+    [
+      'a reasoning block with braces before the JSON',
+      `<think>\nThe user wants {a reviewer}. Maybe {"name": "Draft"}.\n</think>\n\n{${head}, "prompt": "You review.", ${rest}}`,
+      'You review.'
+    ],
+    [
+      'an upper-case reasoning tag',
+      `<THINK>{"name": "x"}</THINK>{${head}, "prompt": "You review.", ${rest}}`,
+      'You review.'
+    ]
+  ])('reads the configuration despite %s', (_case, text, prompt) => {
+    expect(parseAutoConfigDraft(text, agent)).toMatchObject({
+      name: 'PR Reviewer',
+      emoji: '🔍',
+      description: 'Reviews PRs',
+      prompt,
+      knowledgeBaseIds: ['kb-docs'],
+      mcpServerIds: ['mcp-github'],
+      permissionMode: 'default',
+      skillIds: ['skill-review']
+    })
+  })
+
+  it('keeps what a reply cut off inside the prompt had written, without a half-written escape', () => {
+    const cut = `{${head}, "prompt": "# Role\\nYou review pull requests. Be br`
+    expect(parseAutoConfigDraft(cut, agent)).toMatchObject({
+      name: 'PR Reviewer',
+      prompt: '# Role\nYou review pull requests. Be br',
+      knowledgeBaseIds: [],
+      permissionMode: 'auto'
+    })
+    expect(parseAutoConfigDraft(`${cut}\\u00`, agent)?.prompt).toBe('# Role\nYou review pull requests. Be br')
+  })
+
+  it('still drops invented ids and never accepts bypassPermissions from a damaged reply', () => {
+    const text = `{${head}, "prompt": "You are a "senior" reviewer.", "knowledgeBaseIds": ["kb-invented"], "mcpServerIds": ["mcp-github", "mcp-invented"], "permissionMode": "bypassPermissions", "skillIds": ["skill-invented"]}`
+
+    expect(parseAutoConfigDraft(text, agent)).toMatchObject({
+      knowledgeBaseIds: [],
+      mcpServerIds: ['mcp-github'],
+      skillIds: [],
+      permissionMode: 'auto'
+    })
+  })
+
+  it('reads a damaged assistant reply with its web search choice', () => {
+    const text = `{${head}, "prompt": "Say "hi".", "knowledgeBaseIds": [], "mcpServerIds": [], "enableWebSearch": true}`
+
+    expect(parseAutoConfigDraft(text, assistant)).toMatchObject({ prompt: 'Say "hi".', enableWebSearch: true })
+  })
+
+  it.each([
+    ['a reply cut off before the prompt', `{${head}, "pro`],
+    [
+      'a reply cut off while it was still reasoning',
+      '<think>\nThe user wants a reviewer, {"name": "Draft", "prompt": "x"}'
+    ],
+    ['a name without a prompt', `{${head}, ${rest}}`],
+    ['a prompt without a name', '{"description": "Reviews PRs", "prompt": "You review."}'],
+    ['an empty reply', '']
+  ])('still rejects %s', (_case, text) => {
+    expect(parseAutoConfigDraft(text, agent)).toBeNull()
+  })
+})
+
 describe('buildAutoConfigInput', () => {
   it('never offers bypassPermissions to the model', () => {
     const input = buildAutoConfigInput({ ...agent, purpose: 'Review PRs' })
