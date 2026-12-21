@@ -5858,6 +5858,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "Chọn tệp MCPB",
   "settings.mcp.addServer.importFrom.tooltip": "Vui lòng sao chép cấu hình JSON (ưu tiên\n cấu hình NPX hoặc UVX) từ trang giới thiệu Máy chủ MCP và dán vào ô nhập.",
   "settings.mcp.addSuccess": "Đã thêm máy chủ thành công",
+  "settings.mcp.apiKeyInvalid": "Khóa chỉ được chứa chữ cái Latinh, chữ số và dấu câu, không có dấu cách hoặc ngắt dòng.",
+  "settings.mcp.apiKeyTooltip": "Không bắt buộc. Được gửi trong tiêu đề “Authorization: Bearer” và lưu trong tiêu đề của máy chủ, thay thế tiêu đề Authorization đã nhập ở đó.",
   "settings.mcp.args": "Lập luận",
   "settings.mcp.argsTooltip": "Mỗi lập luận trên một dòng mới",
   "settings.mcp.baseUrlTooltip": "URL cơ sở máy chủ từ xa",

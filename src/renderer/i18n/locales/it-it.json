@@ -5871,6 +5871,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "Seleziona file MCPB",
   "settings.mcp.addServer.importFrom.tooltip": "Copia la configurazione JSON (preferibilmente\n una configurazione NPX o UVX) dalla pagina di presentazione dei server MCP e incollala nel campo di testo.",
   "settings.mcp.addSuccess": "Server aggiunto",
+  "settings.mcp.apiKeyInvalid": "La chiave può contenere solo lettere latine, cifre e segni di punteggiatura, senza spazi o interruzioni di riga.",
+  "settings.mcp.apiKeyTooltip": "Facoltativo. Inviata nell’intestazione «Authorization: Bearer» e salvata nelle intestazioni del server; sostituisce l’intestazione Authorization scritta lì.",
   "settings.mcp.args": "Argomenti",
   "settings.mcp.argsTooltip": "Un argomento per riga",
   "settings.mcp.baseUrlTooltip": "URL di base del server remoto",

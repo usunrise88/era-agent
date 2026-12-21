@@ -5858,6 +5858,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "MCPBファイルを選択",
   "settings.mcp.addServer.importFrom.tooltip": "MCP サーバーの紹介ページから設定 JSON（\n NPX または UVX の設定を優先）をコピーし、入力欄に貼り付けてください。",
   "settings.mcp.addSuccess": "サーバーが正常に追加されました",
+  "settings.mcp.apiKeyInvalid": "キーに使用できるのは半角の英字、数字、記号のみです。スペースや改行は使用できません。",
+  "settings.mcp.apiKeyTooltip": "任意。「Authorization: Bearer」ヘッダーとして送信され、サーバーのヘッダーに保存されます。そこに入力した Authorization ヘッダーは置き換えられます。",
   "settings.mcp.args": "引数",
   "settings.mcp.argsTooltip": "1行に1つの引数を入力してください",
   "settings.mcp.baseUrlTooltip": "リモートURLアドレス",

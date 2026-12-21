@@ -5871,6 +5871,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "Selecionar Ficheiro MCPB",
   "settings.mcp.addServer.importFrom.tooltip": "Copie o JSON de configuração da página de apresentação dos MCP Servers (de preferência,\n configurações NPX ou UVX) e cole-o na caixa de entrada",
   "settings.mcp.addSuccess": "Servidor adicionado com sucesso",
+  "settings.mcp.apiKeyInvalid": "A chave só pode conter letras latinas, algarismos e sinais de pontuação, sem espaços nem quebras de linha.",
+  "settings.mcp.apiKeyTooltip": "Opcional. É enviada no cabeçalho «Authorization: Bearer» e guardada nos cabeçalhos do servidor; substitui o cabeçalho Authorization aí escrito.",
   "settings.mcp.args": "Argumentos",
   "settings.mcp.argsTooltip": "Cada argumento numa linha",
   "settings.mcp.baseUrlTooltip": "Endereço de URL remoto",

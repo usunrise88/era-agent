@@ -35,11 +35,18 @@ import { DataApiError, DataApiErrorFactory, ErrorCode, toDataApiError } from '@s
 import type { BodyForPath, QueryParamsForPath, ResponseForPath } from '@shared/data/api/paths'
 import type { ApiClient, ConcreteApiPaths, DataApiDataChangeEffect, GetMethodApiPaths } from '@shared/data/api/types'
 import type { DataRequest, DataResponse, HttpMethod } from '@shared/data/api/types'
+import { redactRecord } from '@shared/utils/redaction'
 
 import { DataApiDevtools } from './utils/dataApiDevtools'
 
 const logger = loggerService.withContext('DataApiService')
 const REQUEST_TIMEOUT_MS = 3000
+
+/** An MCP server body carries its `Authorization` header, which must not reach the log. */
+function forLog(request: DataRequest) {
+  const body = request.body as { headers?: Record<string, string> } | null | undefined
+  return body?.headers ? { ...request, body: { ...body, headers: redactRecord(body.headers) } } : request
+}
 
 /**
  * Retry options interface.
@@ -139,7 +146,7 @@ export class DataApiService implements ApiClient {
     }
 
     try {
-      logger.debug(`Making ${request.method} request to ${request.path}`, { request })
+      logger.debug(`Making ${request.method} request to ${request.path}`, { request: forLog(request) })
 
       const timeoutMs = readDeadline === undefined ? REQUEST_TIMEOUT_MS : Math.max(0, readDeadline - Date.now())
       if (timeoutMs === 0) {
@@ -260,7 +267,7 @@ export class DataApiService implements ApiClient {
       }
     }
 
-    logger.debug(`Making ${method} request to ${path}`, { request })
+    logger.debug(`Making ${method} request to ${path}`, { request: forLog(request) })
 
     let readDeadline: number | undefined
     if (method === 'GET') {
