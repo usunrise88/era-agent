@@ -103,6 +103,21 @@ describe('DataApiService devtools instrumentation', () => {
     expect(events[0].clientDuration).toEqual(expect.any(Number))
   })
 
+  it('keeps a credential in the request body out of its debug log', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    const service = await createService()
+    request.mockImplementationOnce(async (req) => ({ id: req.id, status: 201, data: {} }))
+
+    await service.post('/mcp-servers', {
+      body: { name: 'remote', headers: { Authorization: 'Bearer invented-mcp-key' } }
+    })
+
+    expect(JSON.stringify(debug.mock.calls)).toContain('/mcp-servers')
+    expect(JSON.stringify(debug.mock.calls)).not.toContain('invented-mcp-key')
+    // The request itself still carries the header to the main process.
+    expect(request.mock.calls[0][0].body.headers.Authorization).toBe('Bearer invented-mcp-key')
+  })
+
   it('does not let devtools payload inspection block the request', async () => {
     const service = await createService({ capturePayloads: true })
     request.mockImplementationOnce(async (req) => ({

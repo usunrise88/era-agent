@@ -25,6 +25,7 @@ import type { McpServer, McpServerType } from '@shared/data/types/mcpServer'
 import {
   buildMcpSchema,
   MCP_FORM_DEFAULT_VALUES,
+  McpApiKeyField,
   McpArgsField,
   McpEndpointField,
   type McpFormValues,
@@ -112,7 +113,7 @@ const QuickCreateMcpServerDialog: FC<Props> = ({ open, onOpenChange, existingSer
             <form className="flex flex-col gap-7" id="mcp-quick-create-form">
               <McpIdentityFields {...fieldsProps} />
               <McpEndpointField {...fieldsProps} />
-              {serverType === 'stdio' && <McpArgsField form={form} />}
+              {serverType === 'stdio' ? <McpArgsField form={form} /> : <McpApiKeyField form={form} />}
 
               <Accordion
                 type="single"

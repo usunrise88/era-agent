@@ -109,6 +109,52 @@ describe('QuickCreateMcpServerDialog', () => {
     expect(onCreate).not.toHaveBeenCalled()
   })
 
+  it('offers the API key only for remote servers', async () => {
+    const { user } = setup()
+    const apiKey = () => screen.queryByLabelText('settings.provider.api_key.label')
+
+    expect(apiKey()).not.toBeInTheDocument()
+    for (const type of ['settings.mcp.sse', 'settings.mcp.streamableHttp']) {
+      await user.click(screen.getByRole('button', { name: type }))
+      expect(apiKey()).toBeInTheDocument()
+    }
+    await user.click(screen.getByRole('button', { name: 'settings.mcp.stdio' }))
+    expect(apiKey()).not.toBeInTheDocument()
+  })
+
+  it('hides the key until asked and saves it as the Authorization header', async () => {
+    const { onCreate, user } = setup()
+
+    await user.type(screen.getByLabelText('settings.mcp.name'), 'remote')
+    await user.click(screen.getByRole('button', { name: 'settings.mcp.streamableHttp' }))
+    await user.type(screen.getByLabelText('settings.mcp.url'), 'https://example.com/mcp')
+    const apiKey = screen.getByLabelText('settings.provider.api_key.label')
+    await user.type(apiKey, 'Bearer abc123')
+
+    expect(apiKey).toHaveAttribute('type', 'password')
+    await user.click(screen.getByRole('button', { name: 'settings.provider.api_key.show_key' }))
+    expect(apiKey).toHaveAttribute('type', 'text')
+
+    await user.click(submit())
+
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ headers: { Authorization: 'Bearer abc123' }, type: 'streamableHttp' })
+    )
+  })
+
+  it('does not carry a typed key over to the next server', async () => {
+    const { setOpen, user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'settings.mcp.sse' }))
+    await user.type(screen.getByLabelText('settings.provider.api_key.label'), 'abc123')
+    setOpen(false)
+    setOpen(true)
+    await user.click(screen.getByRole('button', { name: 'settings.mcp.sse' }))
+
+    expect(screen.getByLabelText('settings.provider.api_key.label')).toHaveValue('')
+  })
+
   it('resets registry options when reopened', async () => {
     const { setOpen, user } = setup()
 

@@ -5858,6 +5858,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "選擇 MCPB 檔案",
   "settings.mcp.addServer.importFrom.tooltip": "請從 MCP 伺服器介紹頁複製設定 JSON（優先採用 NPX 或 UVX 設定），\n再貼到輸入框。",
   "settings.mcp.addSuccess": "伺服器新增成功",
+  "settings.mcp.apiKeyInvalid": "金鑰只能包含拉丁字母、數字和標點符號，不能包含空格或換行。",
+  "settings.mcp.apiKeyTooltip": "選填。以「Authorization: Bearer」標頭傳送並儲存在伺服器標頭中，會取代其中填寫的 Authorization 標頭。",
   "settings.mcp.args": "參數",
   "settings.mcp.argsTooltip": "每個參數佔一行",
   "settings.mcp.baseUrlTooltip": "遠端 URL 位址",

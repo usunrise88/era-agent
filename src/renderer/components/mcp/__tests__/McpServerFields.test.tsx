@@ -165,3 +165,59 @@ describe('showsEnvEditor', () => {
     expect(showsEnvEditor('sse')).toBe(false)
   })
 })
+
+describe('API key field', () => {
+  const remote = (overrides: Partial<McpFormValues>) =>
+    stdioFormValues({ serverType: 'streamableHttp', baseUrl: 'https://example.com/mcp', command: '', ...overrides })
+
+  it.each(['abc123', '  abc123\n', 'Bearer abc123', 'bearer\n abc123\r\n', '\tBEARER   abc123 '])(
+    'sends one Bearer prefix and no stray whitespace for %j',
+    (apiKey) => {
+      expect(toMcpServerFields(remote({ apiKey })).headers).toEqual({ Authorization: 'Bearer abc123' })
+    }
+  )
+
+  it.each(['', '  \n', 'Bearer ', 'Bearer'])('adds no Authorization header for %j', (apiKey) => {
+    expect(toMcpServerFields(remote({ apiKey, headers: 'X-Org=1' })).headers).toEqual({ 'X-Org': '1' })
+    expect(toMcpServerFields(remote({ apiKey, headers: 'authorization=Basic typed' })).headers).toEqual({
+      authorization: 'Basic typed'
+    })
+  })
+
+  it('replaces an Authorization header typed under headers, whatever its case', () => {
+    const fields = toMcpServerFields(remote({ apiKey: 'abc123', headers: 'authorization=Bearer old\nX-Org=1' }))
+
+    expect(fields.headers).toEqual({ 'X-Org': '1', Authorization: 'Bearer abc123' })
+  })
+
+  it('stays editable as a header line that saves back unchanged', () => {
+    const apiKey = `a#b%25c"d'e=f$g\\h`
+    const saved = toMcpServerFields(remote({ apiKey })).headers
+    const form = toMcpFormDefaultValues({ id: '1', name: 'x', isActive: false, type: 'streamableHttp', headers: saved })
+
+    expect(toMcpServerFields(remote({ headers: form.headers })).headers).toEqual({ Authorization: `Bearer ${apiKey}` })
+  })
+
+  it('never reaches a stdio server', () => {
+    const fields = toMcpServerFields(stdioFormValues({ apiKey: 'abc123' }))
+
+    expect(fields.headers).toBeUndefined()
+    expect(JSON.stringify(fields)).not.toContain('abc123')
+  })
+
+  // `Headers` rejects these with a message that quotes the whole value, which would put the key in logs.
+  it.each(['abc 123', 'abc\n123', 'abc\u0000', 'ключ', 'abc\u200b'])(
+    'rejects %j without repeating it in the message',
+    (apiKey) => {
+      const result = buildMcpSchema((key) => key).safeParse(remote({ apiKey }))
+
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({ path: ['apiKey'], message: 'settings.mcp.apiKeyInvalid' })
+      ])
+    }
+  )
+
+  it('ignores an unusable key left behind after switching to stdio', () => {
+    expect(buildMcpSchema((key) => key).safeParse(stdioFormValues({ apiKey: 'abc 123' })).success).toBe(true)
+  })
+})

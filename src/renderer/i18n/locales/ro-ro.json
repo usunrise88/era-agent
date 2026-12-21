@@ -5875,6 +5875,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "Selectează fișierul MCPB",
   "settings.mcp.addServer.importFrom.tooltip": "Te rugăm să copiezi JSON-ul de configurare (prioritizând configurațiile\n NPX sau UVX) din pagina de introducere a serverelor MCP și să-l lipești în caseta de intrare.",
   "settings.mcp.addSuccess": "Server adăugat cu succes",
+  "settings.mcp.apiKeyInvalid": "Cheia poate conține doar litere latine, cifre și semne de punctuație, fără spații sau rânduri noi.",
+  "settings.mcp.apiKeyTooltip": "Opțional. Se trimite în antetul „Authorization: Bearer” și se salvează în antetele serverului; înlocuiește antetul Authorization scris acolo.",
   "settings.mcp.args": "Argumente",
   "settings.mcp.argsTooltip": "Fiecare argument pe o linie nouă",
   "settings.mcp.baseUrlTooltip": "URL de bază server la distanță",

@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import type React from 'react'
 import { useCallback, useState } from 'react'
 import type { DefaultValues, UseFormReturn } from 'react-hook-form'
@@ -5,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import * as z from 'zod'
 
 import {
+  Button,
   FormControl,
   FormField,
   FormItem,
@@ -28,6 +30,14 @@ import { cn } from '@renderer/utils/style'
 import { type McpServer, type McpServerType, McpServerTypeSchema } from '@shared/data/types/mcpServer'
 import { BuiltinMcpServerNames } from '@shared/utils/mcp'
 
+const isRemoteType = (type: McpServer['type']) => type === 'sse' || type === 'streamableHttp'
+
+/** A pasted key often carries the scheme or stray whitespace; the header adds `Bearer` itself. */
+const normalizeBearerKey = (value: string) => value.trim().replace(/^bearer(\s+|$)/i, '')
+
+// Anything else makes `Headers` throw an error that quotes the whole value, key included.
+const BEARER_KEY_CHARS = /^[\x21-\x7e]*$/
+
 export const buildMcpSchema = (t: (key: string) => string) =>
   z
     .object({
@@ -41,6 +51,7 @@ export const buildMcpSchema = (t: (key: string) => string) =>
       env: z.string().optional(),
       isActive: z.boolean().optional(),
       headers: z.string().optional(),
+      apiKey: z.string().optional(),
       longRunning: z.boolean().optional(),
       timeout: z.coerce.number().optional(),
       provider: z.string().optional(),
@@ -49,8 +60,11 @@ export const buildMcpSchema = (t: (key: string) => string) =>
       tags: z.array(z.string()).optional()
     })
     .superRefine((value, ctx) => {
-      if ((value.serverType === 'sse' || value.serverType === 'streamableHttp') && !value.baseUrl?.trim()) {
+      if (isRemoteType(value.serverType) && !value.baseUrl?.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['baseUrl'], message: t('settings.mcp.url') })
+      }
+      if (isRemoteType(value.serverType) && !BEARER_KEY_CHARS.test(normalizeBearerKey(value.apiKey ?? ''))) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['apiKey'], message: t('settings.mcp.apiKeyInvalid') })
       }
       if (resolveMcpConfigTransportType(value.serverType, value.name) === 'stdio' && !value.command?.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['command'], message: t('settings.mcp.command') })
@@ -94,6 +108,7 @@ export const MCP_FORM_DEFAULT_VALUES: McpFormValues = {
   env: '',
   isActive: false,
   headers: '',
+  apiKey: '',
   longRunning: false,
   timeout: undefined,
   provider: '',
@@ -254,9 +269,17 @@ export function toMcpServerFields(values: McpFormValues): Partial<McpServer> {
     tags: values.tags
   }
 
-  if (values.serverType === 'sse' || values.serverType === 'streamableHttp') {
+  if (isRemoteType(values.serverType)) {
     fields.baseUrl = values.baseUrl
     fields.headers = parseKeyValueString(values.headers ?? '')
+    const apiKey = normalizeBearerKey(values.apiKey ?? '')
+    if (apiKey) {
+      // The API key field wins over an Authorization line typed under headers.
+      for (const name of Object.keys(fields.headers)) {
+        if (name.toLowerCase() === 'authorization') delete fields.headers[name]
+      }
+      fields.headers.Authorization = `Bearer ${apiKey}`
+    }
   } else {
     fields.command = values.command
     fields.args = values.args ? values.args.split('\n').filter((arg) => arg.trim() !== '') : []
@@ -446,6 +469,49 @@ export function McpArgsField({ form }: Pick<FieldsProps, 'form'>) {
           <FormControl>
             <Textarea.Input rows={3} placeholder={`arg1\narg2`} className={codeAreaClassName} {...field} />
           </FormControl>
+        </FormItem>
+      )}
+    />
+  )
+}
+
+/** Optional Bearer key for a remote server, saved as its `Authorization` header. */
+export function McpApiKeyField({ form }: Pick<FieldsProps, 'form'>) {
+  const { t } = useTranslation()
+  const [visible, setVisible] = useState(false)
+
+  return (
+    <FormField
+      control={form.control}
+      name="apiKey"
+      render={({ field }) => (
+        <FormItem className="min-w-0 gap-3">
+          <FormLabel className="flex items-center gap-1">
+            {t('settings.provider.api_key.label')}
+            <InfoTooltip content={t('settings.mcp.apiKeyTooltip')} />
+          </FormLabel>
+          <div className="relative">
+            <FormControl>
+              <Input
+                type={visible ? 'text' : 'password'}
+                placeholder={t('settings.provider.api_key.placeholder')}
+                className="pr-10"
+                autoComplete="off"
+                spellCheck={false}
+                {...field}
+              />
+            </FormControl>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              aria-label={t(visible ? 'settings.provider.api_key.hide_key' : 'settings.provider.api_key.show_key')}
+              onClick={() => setVisible((current) => !current)}
+              className="absolute top-1/2 right-0 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+              {visible ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+            </Button>
+          </div>
+          <FormMessage />
         </FormItem>
       )}
     />

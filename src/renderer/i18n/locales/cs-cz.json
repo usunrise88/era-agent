@@ -5888,6 +5888,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "Vybrat soubor MCPB",
   "settings.mcp.addServer.importFrom.tooltip": "Zkopírujte konfigurační JSON (přednostně konfigurace NPX nebo UVX) ze stránky s úvodem k MCP Servers a vložte jej do vstupního pole.",
   "settings.mcp.addSuccess": "Server byl úspěšně přidán",
+  "settings.mcp.apiKeyInvalid": "Klíč může obsahovat jen písmena latinky, číslice a interpunkci, bez mezer a zalomení řádků.",
+  "settings.mcp.apiKeyTooltip": "Volitelné. Odesílá se v hlavičce „Authorization: Bearer“ a ukládá se do hlaviček serveru; nahradí tam zapsanou hlavičku Authorization.",
   "settings.mcp.args": "Argumenty",
   "settings.mcp.argsTooltip": "Každý argument na samostatném řádku",
   "settings.mcp.baseUrlTooltip": "Základní URL vzdáleného serveru",

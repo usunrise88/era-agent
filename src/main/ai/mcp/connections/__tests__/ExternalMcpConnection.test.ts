@@ -731,6 +731,42 @@ describe('ExternalMcpConnection legacy probe rejection', () => {
     expect(error).toMatchObject({ code: SdkErrorCode.ClientHttpAuthentication, status: 401 })
   })
 
+  it.each(['streamableHttp', 'sse'] as const)(
+    'reports a rejected API key over %s without opening sign-in or logging the key',
+    async (type) => {
+      const requests: Request[] = []
+      fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push(new Request(input, init))
+        return new Response(null, { status: 401, headers: { 'www-authenticate': 'Bearer' } })
+      })
+      const log = createLog()
+      const onAuthorizationStarted = vi.fn()
+      const error = await createExternalMcpConnection({
+        server: { ...server, type, headers: { Authorization: 'Bearer invented-mcp-key' } },
+        appVersion: '0.0.0-test',
+        events,
+        log,
+        onAuthorizationStarted,
+        connectTimeoutMs: 5_000
+      }).then(
+        () => null,
+        (rejection: unknown) => rejection
+      )
+
+      expect(String(error)).toContain('401')
+      expect(requests.map((request) => request.headers.get('authorization'))).toEqual(
+        requests.map(() => 'Bearer invented-mcp-key')
+      )
+      // No OAuth discovery, registration or browser step follows the challenge.
+      expect(requests.map((request) => new URL(request.url).pathname)).toEqual(requests.map(() => '/mcp'))
+      expect(onAuthorizationStarted).not.toHaveBeenCalled()
+      expect(String(error)).not.toContain('invented-mcp-key')
+      expect(JSON.stringify([log.info.mock.calls, log.warn.mock.calls, events.log.mock.calls])).not.toContain(
+        'invented-mcp-key'
+      )
+    }
+  )
+
   it.each([
     ['reporter wrapper', probeRejectionBody],
     ['standard error envelope', '{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"missing handler"}}'],

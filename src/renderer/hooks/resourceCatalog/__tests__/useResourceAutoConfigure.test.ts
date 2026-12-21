@@ -32,7 +32,13 @@ vi.mock('@renderer/hooks/useMcpServer', () => ({
   useMcpServers: () => ({
     isLoading: false,
     mcpServers: [
-      { id: 'mcp-github', name: 'GitHub', type: 'stdio', isActive: true },
+      {
+        id: 'mcp-github',
+        name: 'GitHub',
+        type: 'streamableHttp',
+        isActive: true,
+        headers: { Authorization: 'Bearer invented-mcp-key' }
+      },
       { id: 'mcp-inactive', name: 'Inactive', type: 'stdio', isActive: false },
       { id: 'mcp-browser', name: '@cherry/browser', type: 'inMemory', isActive: true },
       {
@@ -79,7 +85,7 @@ describe('useResourceAutoConfigure', () => {
       knowledgeBaseIds: ['kb-docs']
     })
     const offered = fetchGenerate.mock.calls[0][0].content
-    for (const hidden of ['skill-builtin', 'skill-off', 'mcp-inactive', 'mcp-browser']) {
+    for (const hidden of ['skill-builtin', 'skill-off', 'mcp-inactive', 'mcp-browser', 'invented-mcp-key']) {
       expect(offered).not.toContain(hidden)
     }
   })

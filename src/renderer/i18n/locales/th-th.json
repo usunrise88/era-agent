@@ -5858,6 +5858,8 @@
   "settings.mcp.addServer.importFrom.selectMcpbFile": "เลือกไฟล์ MCPB",
   "settings.mcp.addServer.importFrom.tooltip": "กรุณาคัดลอกคอนฟิก JSON (เลือกใช้ NPX หรือ UVX configurations) จากหน้าข้อมูล MCP Servers และวางในกล่องอินพุต",
   "settings.mcp.addSuccess": "เพิ่มเซิร์ฟเวอร์สำเร็จ",
+  "settings.mcp.apiKeyInvalid": "คีย์ใช้ได้เฉพาะตัวอักษรละติน ตัวเลข และเครื่องหมายวรรคตอน โดยไม่มีช่องว่างหรือการขึ้นบรรทัดใหม่",
+  "settings.mcp.apiKeyTooltip": "ไม่บังคับ ระบบจะส่งในส่วนหัว “Authorization: Bearer” และบันทึกไว้ในส่วนหัวของเซิร์ฟเวอร์ โดยแทนที่ส่วนหัว Authorization ที่กรอกไว้ตรงนั้น",
   "settings.mcp.args": "อาร์กิวเมนต์",
   "settings.mcp.argsTooltip": "แต่ละอาร์กิวเมนต์ในบรรทัดใหม่",
   "settings.mcp.baseUrlTooltip": "URL ฐานของเซิร์ฟเวอร์ระยะไกล",
